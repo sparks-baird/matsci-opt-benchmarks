@@ -339,19 +339,58 @@ jobs:
 
       # Optional, recommended if you set show_full_output=True. Artifact names
       # have to differ, so the two attempts upload separately.
+      # GitHub masks registered secrets in the log but never in artifacts, and
+      # anyone signed in can download a public repo's artifacts. So unless the
+      # repo is private, each execution file is encrypted to the lab's age key
+      # (vars.CLAUDE_TRANSCRIPT_AGE_RECIPIENT, else the public key below; only
+      # Sterling and the byu-vcl transcript archive hold the private key), and
+      # only the .age file is uploaded. If encryption fails, nothing is.
+      # Decrypt a download with: age -d -i <key file> claude-execution-output.json.age
+      - name: Prepare execution logs for upload
+        if: always() && (steps.claude.outputs.execution_file != '' || steps.fallback.outputs.execution_file != '')
+        continue-on-error: true
+        env:
+          REPO_PRIVATE: ${{ github.event.repository.private }}
+          AGE_RECIPIENT: ${{ vars.CLAUDE_TRANSCRIPT_AGE_RECIPIENT || 'age1kf0wgmqu2h03tmr3v5q48ql4dwafyhf7m7fdamhlns7kdlqv03kq2e69pf' }}
+          FIRST_FILE: ${{ steps.claude.outputs.execution_file }}
+          RETRY_FILE: ${{ steps.fallback.outputs.execution_file }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/claude-execution-logs"
+          rm -rf "$out"; mkdir -p "$out/first" "$out/retry"
+          if [ "$REPO_PRIVATE" != "true" ]; then
+            v=1.3.2   # pinned and checksum-verified
+            curl -sSfL --retry 3 -o "$RUNNER_TEMP/age.tgz" \
+              "https://github.com/FiloSottile/age/releases/download/v$v/age-v$v-linux-amd64.tar.gz"
+            echo "cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10  $RUNNER_TEMP/age.tgz" | sha256sum -c - >/dev/null
+            tar -xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP" age/age
+          fi
+          for which in first retry; do
+            if [ "$which" = first ]; then f="$FIRST_FILE"; else f="$RETRY_FILE"; fi
+            if [ -z "$f" ] || [ ! -f "$f" ]; then continue; fi
+            if [ "$REPO_PRIVATE" = "true" ]; then
+              cp "$f" "$out/$which/"
+            else
+              "$RUNNER_TEMP/age/age" -r "$AGE_RECIPIENT" -o "$out/$which/$(basename "$f").age" "$f"
+              echo "$which attempt: uploading $(basename "$f").age (encrypted, as this repo is public)"
+            fi
+          done
+
       - name: Upload Claude execution log
         if: always() && steps.claude.outputs.execution_file != ''
         uses: actions/upload-artifact@v4
         with:
           name: claude-execution-log
-          path: ${{ steps.claude.outputs.execution_file }}
+          path: ${{ runner.temp }}/claude-execution-logs/first/
+          if-no-files-found: ignore
 
       - name: Upload fallback execution log
         if: always() && steps.fallback.outputs.execution_file != ''
         uses: actions/upload-artifact@v4
         with:
           name: claude-execution-log-fallback
-          path: ${{ steps.fallback.outputs.execution_file }}
+          path: ${{ runner.temp }}/claude-execution-logs/retry/
+          if-no-files-found: ignore
 
       # continue-on-error above hides the first attempt's failure from the job
       # status, so put it back when nothing succeeded.
