@@ -170,6 +170,9 @@ A `@claude-orc` ping (job `claude-orc` in `.github/workflows/claude.yml`) starts
   work in its own folder, `~/matsci_runs/runs/<thread>-<run id>` (the job's prompt names it), with a worktree
   (`git -C ~/matsci-opt-benchmarks worktree add -q --detach <folder>/repo <commit>`). Leave the shared clone on
   `main`, and don't run two sessions on the same CrabNet design.
+- While another run is still pushing to a PR, post the `@claude-orc` ping on its issue instead: the Claude action won't
+  start a PR run once commits land after the ping, so a slow approval ends it. Start the ORC session's branch from the
+  PR's head and merge it into the PR afterwards.
 - To bring results back, `scp orc:crabnet_rerun/<design>/results_v2.csv <path>` and commit them.
 - The repository is public and so is this run's log. Keep ORC output in the thread short (counts, job ids, summary tables) and leave out the ORC username and home directory paths.
 - Ask before anything that deletes files on ORC or cancels jobs you did not submit in this session.
