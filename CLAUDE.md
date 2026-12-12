@@ -161,7 +161,7 @@ Install MiKTeX instead of TeXLive to reduce download size and time. In the first
 
 ## BYU supercomputer (ORC)
 
-A `@claude-orc` ping (job `claude-orc` in `.github/workflows/claude.yml`) starts a session with an open SSH connection to BYU's Office of Research Computing. The connection was opened before the session started, from a verification code the operator posted in the thread. The session has no ORC password, and none is needed.
+A `@claude-orc` ping (job `claude-orc` in `.github/workflows/claude.yml`) starts a session with an open SSH connection to BYU's Office of Research Computing. The connection was opened before the session started, from a verification code the operator typed in the `byu-rc` approval's comment box or, if that one had expired, posted in the thread. The session has no ORC password, and none is needed.
 
 - Run commands as `ssh orc 'bash -lc "<command>"'`. The login shell (`-lc`) is what puts `sbatch`, `squeue` and `module` on the PATH.
 - Check the connection with `ssh -O check orc`. If it is gone, say so in the thread and stop; the operator pings `@claude-orc` again for a new one. Do not try to log in yourself, and do not ask for the password.

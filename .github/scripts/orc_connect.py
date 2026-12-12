@@ -1,11 +1,14 @@
 """Open an SSH connection to BYU's supercomputer (ORC) for a @claude-orc session.
 
 ORC takes no SSH keys: every login asks for the account password and a 6-digit
-verification code from the operator's authenticator app. This posts one comment
-asking the operator for a code, then checks the thread every 2 seconds for a
-comment from the operator, new or edited since that request, that holds just a
-code. It logs in as soon as one appears. If ORC rejects the code, the request
-comment says so and the operator edits their comment with a fresh code.
+verification code from the operator's authenticator app. The operator can type
+the code into the comment box of the byu-rc deployment approval, and this tries
+it first. Codes last about 30 seconds, so it may have expired by then. If there
+is none, or ORC rejects it, this posts one comment asking for a code, then checks
+the thread every 2 seconds for a comment from the operator, new or edited since
+that request, that holds just a code. It logs in as soon as one appears. If ORC
+rejects that code too, the request comment says so and the operator posts or
+edits a comment with a fresh one.
 
 The login leaves an OpenSSH master connection (Host orc in ~/.ssh/config) that
 later steps reuse with plain `ssh orc ...` until the job ends. The password is
@@ -81,16 +84,49 @@ def login(code):
     return ok
 
 
-request = gh(
-    "-X", "POST", f"repos/{repo}/issues/{issue}/comments", "-f",
-    f"body=ORC login is waiting for a verification code. @{operator}, reply with just the "
-    "current 6-digit code from your authenticator app, or edit an earlier code comment of "
-    f"yours to hold the new code. Waiting {wait_minutes} minutes.",
-)
-print(f"asked for a code in {request['html_url']}")
-tried = set()
-deadline = time.time() + wait_minutes * 60
+def approval_code():
+    """The 6-digit code the operator typed into the byu-rc approval's comment box, if any."""
+    try:
+        approvals = gh(f"repos/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}/approvals")
+    except subprocess.CalledProcessError as e:
+        print(f"could not read this run's approvals: {e.stderr.strip()[:200]}")
+        return None
+    for a in reversed(approvals):
+        if a.get("state") == "approved" and a["user"]["login"] == operator:
+            m = re.search(r"(?<!\d)(\d{6})(?!\d)", a.get("comment") or "")
+            return m.group(1) if m else None
+    return None
+
+
+def now_utc():
+    return datetime.now(timezone.utc).strftime("%H:%M UTC")
+
+
+def post(text):
+    return gh("-X", "POST", f"repos/{repo}/issues/{issue}/comments", "-f", f"body={text}")
+
+
 try:
+    code = approval_code()
+    if code:
+        print("trying the code from the deployment approval comment")
+        if login(code):
+            post(f"Connected to ORC at {now_utc()} with the code from the deployment approval. "
+                 "The connection stays open until this job ends.")
+            print("connected")
+            raise SystemExit(0)
+        note = ("The code in the deployment approval was not accepted (codes last about "
+                "30 seconds). ")
+    else:
+        note = ""
+    request = post(
+        f"ORC login is waiting for a verification code. {note}@{operator}, reply with just the "
+        "current 6-digit code from your authenticator app, or edit an earlier code comment of "
+        f"yours to hold the new code. Waiting {wait_minutes} minutes."
+    )
+    print(f"asked for a code in {request['html_url']}")
+    tried = set()
+    deadline = time.time() + wait_minutes * 60
     while time.time() < deadline:
         comments = gh(
             f"repos/{repo}/issues/{issue}/comments?since={request['created_at']}&per_page=100"
@@ -106,13 +142,12 @@ try:
             tried.add(new[-1])
             print(f"trying the code from comment {new[-1][1]} ({new[-1][0]})")
             if login(new[-1][2]):
-                now = datetime.now(timezone.utc).strftime("%H:%M UTC")
-                say(f"Connected to ORC at {now}. The connection stays open until this job ends.")
+                say(f"Connected to ORC at {now_utc()}. The connection stays open until this job ends.")
                 print("connected")
                 break
             say(
                 f"ORC did not accept that code (they last about 30 seconds). @{operator}, "
-                "edit your comment with a fresh code. Waiting until "
+                "post or edit a comment with a fresh code. Waiting until "
                 f"{datetime.fromtimestamp(deadline, timezone.utc).strftime('%H:%M UTC')}."
             )
         time.sleep(2)
