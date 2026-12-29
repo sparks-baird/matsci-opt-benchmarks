@@ -1,0 +1,8 @@
+173203 of 173203 runs done, 0 failed, 0 to go
+median MAE by fold (no downward trend expected): [0.576 0.637 0.636 0.591 0.587]
+median v2 / v1 MAE: 1.235
+median v2 / v1 RMSE: 1.139
+Spearman(v1 MAE, v2 MAE) over 41543 sets: 0.973
+best 2077 sets by v1 MAE that are also best 2077 by v2: 1627
+v1's best set ranks 140 of 41543 in v2
+median runtime ratio v2 / v1 (2080 Ti) by GPU: {'NVIDIA A100-SXM4-80GB': 0.72, 'NVIDIA L40S': 0.4, 'Tesla P100-PCIE-16GB': 1.36}
