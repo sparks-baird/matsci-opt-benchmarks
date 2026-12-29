@@ -33,6 +33,9 @@ results += ["### Without noise", "", get("Gain (rank interval), no noise"), ""]
 results += ["### How sharply each benchmark separates the strategies", "",
             "epsilon2: share of the rank variance of the gain explained by the strategy (Kruskal-Wallis H / (n - 1)); eta2: the same on the raw gains, which long tails inflate; pairs: strategy pairs that differ (Mann-Whitney U, Holm-adjusted p < 0.05).", "",
             get("Separation"), ""]
+results += ["### Separation among the three model-based strategies (own noise)", "",
+            "Mean gain (campaigns); epsilon2 and pairs (Holm-adjusted Mann-Whitney U, p < 0.05) over Ax, Ax + SAASBO and BoFire only.", "",
+            get("Separation among"), ""]
 W = s["kendall_w"]
 agree = [f"- Kendall's W over the nine benchmarks, own noise: {W['noisy']['kendall_w']:.2f} (95% bootstrap interval {W['noisy']['ci'][0]:.2f} to {W['noisy']['ci'][1]:.2f}); without CrabNet {W['noisy']['kendall_w_without_crabnet']:.2f}; Spearman correlation of CrabNet's ranking with the mean ranking of the other eight {W['noisy']['spearman_crabnet_vs_consensus_of_others']:.2f} ({len(W['noisy']['methods'])} strategies).",
          f"- Without noise: W = {W['none']['kendall_w']:.2f}, without CrabNet {W['none']['kendall_w_without_crabnet']:.2f}, CrabNet against the others {W['none']['spearman_crabnet_vs_consensus_of_others']:.2f}.",

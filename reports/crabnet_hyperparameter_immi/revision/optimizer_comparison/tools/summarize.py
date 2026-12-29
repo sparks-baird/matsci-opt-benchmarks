@@ -108,6 +108,25 @@ for m in METHODS:
     c = row[0]
     if not len(c):
         continue
-    print(f"| {LAB[m]} | {len(c)} | {c.final_best.mean():.4f} ({c.final_best.std():.4f}) | {c.incumbent_loss.mean():.4f} | {row[1].final_best.mean():.4f} | {row[2].final_best.mean():.4f} | {c.wall_time_s.median():.0f} |")
+    print(f"| {LAB[m]} | {len(c)} | {c.final_best.mean():.4f} ({c.final_best.std():.4f}) | {c.incumbent_loss.mean():.4f} | {row[1].final_best.mean():.4f} | {row[2].final_best.mean():.4f} | {c.wall_time_s.median():.0f} |".replace("| 0 |", "| <1 |"))
 r = ref[ref.benchmark == "crabnet"].iloc[0]
-print("reference", r.reference, "study_best", r.study_best, "sobol", r.sobol_16384_best, "dataset_emulated", r.get("dataset_emulated_best"), "measured", r.get("dataset_measured_best"), "random median", r.random_median)
+print(f"\nReference: {r.reference:.4f} eV (best of the study {r.study_best:.4f}, of 16,384 Sobol points {r.sobol_16384_best:.4f}, of the surrogate at the deposited sets {r.get('dataset_emulated_best', float('nan')):.4f}); best measured set mean {r.get('dataset_measured_best', float('nan')):.4f} eV; median of random search {r.random_median:.4f} eV.")
+
+print("\n## Separation among the model-based strategies (own noise)\n")
+from scipy import stats
+
+print("| Benchmark | Ax | Ax + SAASBO | BoFire | epsilon2 (3 strategies) | pairs different (of 3) | spread |")
+print("|---|---|---|---|---|---|---|")
+for b in BEN:
+    g = camp[(camp.benchmark == b) & (camp.noise == OWN[b])]
+    G = {m: g.loc[g.method == m, "gain"].to_numpy() for m in ["ax", "ax_saasbo", "bofire"] if (g.method == m).sum() > 1}
+    if len(G) < 2:
+        continue
+    allg = np.concatenate(list(G.values()))
+    eps = stats.kruskal(*G.values()).statistic / (len(allg) - 1)
+    ms = list(G)
+    p = sorted(stats.mannwhitneyu(G[a], G[c]).pvalue for i, a in enumerate(ms) for c in ms[i + 1:])
+    holm = np.maximum.accumulate([min(1.0, (len(p) - k) * pk) for k, pk in enumerate(p)])
+    means = {m: G[m].mean() for m in ms}
+    cells = [f"{f(means[m])} (n={len(G[m])})" if m in G else "" for m in ["ax", "ax_saasbo", "bofire"]]
+    print(f"| {BL[b]} | " + " | ".join(cells) + f" | {f(eps)} | {int((holm < 0.05).sum())} | {f(max(means.values()) - min(means.values()))} |")

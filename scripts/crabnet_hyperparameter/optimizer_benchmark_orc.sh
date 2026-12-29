@@ -7,7 +7,8 @@
 #   bash optimizer_benchmark_orc.sh submit           # submit every task with work left
 #   bash optimizer_benchmark_orc.sh watch            # submit every 10 min until done (detached)
 #   bash optimizer_benchmark_orc.sh status           # queue, campaigns done, orcquota
-#   bash optimizer_benchmark_orc.sh collect          # pack logs, tables and figures
+#   bash optimizer_benchmark_orc.sh collect          # tables and figures
+#   bash optimizer_benchmark_orc.sh pack             # all logs in one .tar.gz
 #
 # A task stops itself before its time limit; the next submit sends it again and it
 # resumes from its log. submit is safe to repeat and catches everything else
@@ -191,13 +192,20 @@ status)
     py status
     orcquota 2>/dev/null | grep -A6 "USER HOME" | grep -E "File Usage|Block Usage" || true
     ;;
+pack)
+    # every log in one archive (home is near its file limit); the loose copies are left
+    # in place: remove results/ and logs/ only after checking the archive
+    ARCHIVE="$BENCH_DIR/optimizer_benchmark_logs_$(date -u +%Y%m%d).tar.gz"
+    tar czf "$ARCHIVE" -C "$BENCH_DIR" results logs manifest.json timing.json
+    echo "$(tar tzf "$ARCHIVE" | wc -l) entries, $(du -h "$ARCHIVE" | cut -f1)"
+    ;;
 collect)
     # CRABNET_DATA: the v2 data (adds the surrogate at the deposited sets as a reference)
     export CRABNET_DATA="${CRABNET_DATA:-$HOME/crabnet_rerun/zenodo_v2/crabnet_hyperparameter_v2.parquet}"
     py collect "${2:-$BENCH_DIR/collected}"
     ;;
 *)
-    echo "usage: bash optimizer_benchmark_orc.sh {setup|export|manifest|submit|watch|status|collect}" >&2
+    echo "usage: bash optimizer_benchmark_orc.sh {setup|export|manifest|submit|watch|status|collect|pack}" >&2
     exit 2
     ;;
 esac

@@ -69,6 +69,22 @@ epsilon2: share of the rank variance of the gain explained by the strategy (Krus
 | Styblinski-Tang | gauss | 0.62 | 0.98 | 20/28 | Ax (0.30) | 3.22 |
 | Styblinski-Tang | none | 0.59 | 0.99 | 17/28 | Ax (0.26) | 3.18 |
 
+### Separation among the three model-based strategies (own noise)
+
+Mean gain (campaigns); epsilon2 and pairs (Holm-adjusted Mann-Whitney U, p < 0.05) over Ax, Ax + SAASBO and BoFire only.
+
+| Benchmark | Ax | Ax + SAASBO | BoFire | epsilon2 (3 strategies) | pairs different (of 3) | spread |
+|---|---|---|---|---|---|---|
+| CrabNet v2 |  | 0.48 (n=2) | 0.16 (n=20) | 0.08 | 0 | 0.31 |
+| Particle packing | 0.04 (n=20) | 0.03 (n=20) | 0.03 (n=20) | 0.01 | 0 | 0.01 |
+| Fullerenes | 0.66 (n=20) | 0.67 (n=20) | 0.68 (n=20) | 0.00 | 0 | 0.02 |
+| Suzuki i | 0.53 (n=20) | 0.76 (n=20) | 0.86 (n=20) | 0.12 | 0 | 0.33 |
+| HPLC | 0.40 (n=20) | 0.40 (n=20) | 0.28 (n=20) | 0.01 | 0 | 0.12 |
+| OER plate | 0.78 (n=20) | 0.82 (n=20) | 0.69 (n=20) | 0.06 | 0 | 0.14 |
+| Branin | 0.89 (n=20) | 0.86 (n=20) | 0.90 (n=20) | 0.02 | 0 | 0.05 |
+| Levy | 0.69 (n=20) | 0.77 (n=20) | 0.72 (n=20) | 0.04 | 0 | 0.08 |
+| Styblinski-Tang | 0.30 (n=20) | 0.13 (n=20) | 0.26 (n=20) | 0.29 | 2 | 0.17 |
+
 ### Agreement between benchmarks
 
 - Kendall's W over the nine benchmarks, own noise: 0.60 (95% bootstrap interval 0.45 to 0.64); without CrabNet 0.58; Spearman correlation of CrabNet's ranking with the mean ranking of the other eight 0.86 (7 strategies).
@@ -96,14 +112,15 @@ Change in mean gain when the benchmark's own noise is added (paired by seed): be
 
 | Strategy | n | rank noise: mean best MAE (SD) | picked (mean) | none | gauss | median wall time (s) |
 |---|---|---|---|---|---|---|
-| Random | 20 | 0.3817 (0.0125) | 0.3830 | 0.3817 | 0.3817 | 0 |
-| Grid | 20 | 0.4132 (0.0248) | 0.4139 | 0.4132 | 0.4132 | 0 |
-| Sobol | 20 | 0.3789 (0.0070) | 0.3803 | 0.3789 | 0.3789 | 0 |
-| LHS | 20 | 0.3824 (0.0102) | 0.3830 | 0.3824 | 0.3824 | 0 |
-| GA | 20 | 0.3784 (0.0172) | 0.3797 | 0.3795 | 0.3799 | 0 |
+| Random | 20 | 0.3817 (0.0125) | 0.3830 | 0.3817 | 0.3817 | <1 |
+| Grid | 20 | 0.4132 (0.0248) | 0.4139 | 0.4132 | 0.4132 | <1 |
+| Sobol | 20 | 0.3789 (0.0070) | 0.3803 | 0.3789 | 0.3789 | <1 |
+| LHS | 20 | 0.3824 (0.0102) | 0.3830 | 0.3824 | 0.3824 | <1 |
+| GA | 20 | 0.3784 (0.0172) | 0.3797 | 0.3795 | 0.3799 | <1 |
 | Ax + SAASBO | 2 | 0.3615 (0.0046) | 0.3620 | 0.3638 | 0.3689 | 3021 |
 | BoFire | 20 | 0.3731 (0.0133) | 0.3741 | 0.3730 | 0.3755 | 1642 |
-reference 0.34209953113201425 study_best 0.3543720337634224 sobol 0.3628743317695613 dataset_emulated 0.34209953113201425 measured 0.34579727432039087 random median 0.379037137713362
+
+Reference: 0.3421 eV (best of the study 0.3544, of 16,384 Sobol points 0.3629, of the surrogate at the deposited sets 0.3421); best measured set mean 0.3458 eV; median of random search 0.3790 eV.
 
 ### Reference values (benchmark units)
 
