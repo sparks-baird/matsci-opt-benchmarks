@@ -1,0 +1,328 @@
+# Optimizer comparison: CrabNet v2, particle packing and Olympus
+
+Reviewer 2 asked whether optimization algorithms behave differently, or more
+informatively, on this dataset than on established benchmarks such as Olympus or the
+particle-packing benchmark. This folder holds a side-by-side comparison of the eight
+strategies of Figure 5 on nine benchmarks, run on BYU ORC (issue 73).
+
+Code: `scripts/crabnet_hyperparameter/optimizer_benchmark.py` (campaigns, tables and
+figures), `olympus_bridge.py` (Olympus in its own Python 3.7 container) and
+`optimizer_benchmark_orc.sh` (containers, Slurm submission, resubmission, collect).
+
+## Results (interim, collected 22:33 UTC on 29 December 2026: 2,934 of 3,040 campaigns)
+
+**Interim.** Every benchmark is complete except CrabNet with Ax and with Ax + SAASBO, whose campaigns were still running (finished when this was collected: Ax 1 of 60 and Ax + SAASBO 14 of 60, over the three noise settings). The CrabNet numbers below change when they finish; the rest are final.
+
+**Result in plain terms.** CrabNet does not rank or separate the optimizers more informatively than the established benchmarks. Its ranking of the strategies agrees with the consensus of the other eight benchmarks (Spearman 0.86), and the strategy explains less of the variation in the gain on CrabNet (epsilon squared 0.37) than on any Olympus emulator or test function (0.56 to 0.71). On almost every benchmark the model-based strategies lead, the space-filling designs and the GA stay near random search, and grid search is erratic (good on fullerenes and suzuki_i, whose best points lie on the bounds of the space, which the grid levels include, and far below random on HPLC, Levy and Styblinski-Tang). What distinguishes CrabNet is difficulty and noise: the best strategy closes only part of the gap between random search and the best known value after 50 evaluations, as on HPLC and the 23-D Styblinski-Tang function, and its measured noise is small next to the spread of MAE over the space (RMS 0.009 eV against an SD of 0.134 eV), so it barely changes the outcome and rank-conditioned noise behaves like constant Gaussian noise of the same size. The particle-packing surrogate is the opposite case: at 1,000 particles its noise is six times the spread of its noise-free values, and with that noise the model-based strategies lose their whole advantage (mean gain 0.82 without noise, 0.03 with it).
+
+### Gain over random search after 50 evaluations, each benchmark's own noise
+
+Mean gain over the campaigns, with the 95% bootstrap interval of the strategy's rank (1 = best) in parentheses.
+
+| Strategy | CrabNet v2 | Particle packing | Fullerenes | Suzuki i | HPLC | OER plate | Branin | Levy | Styblinski-Tang |
+|---|---|---|---|---|---|---|---|---|---|
+| Random | −0.07 (3-6) | 0.04 (1-5) | −0.01 (5-8) | −0.12 (5-8) | −0.09 (4-6) | 0.01 (6-7) | −0.32 (4-7) | −0.05 (4-7) | 0.02 (6-7) |
+| Grid | −0.93 (7) | −0.12 (6-8) | 0.64 (1-4) | 0.53 (3-4) | −2.99 (8) | −0.19 (8) | −0.37 (4-7) | −5.32 (8) | −2.92 (8) |
+| Sobol | 0.00 (3-6) | 0.01 (1-6) | −0.09 (5-8) | −0.16 (5-8) | −0.13 (4-6) | 0.16 (5-6) | −0.34 (4-8) | −0.22 (5-7) | 0.07 (5-7) |
+| LHS | −0.09 (3-6) | −0.02 (2-7) | −0.13 (5-8) | −0.11 (5-8) | −0.34 (5-7) | 0.22 (4-6) | −0.76 (4-8) | −0.28 (5-7) | 0.12 (3-6) |
+| GA | 0.02 (2-6) | −0.25 (7-8) | −0.00 (5-8) | 0.11 (5-7) | −0.76 (6-7) | 0.40 (4-5) | −1.42 (4-8) | 0.09 (4-5) | 0.15 (3-5) |
+| Ax |  | 0.04 (1-6) | 0.66 (1-4) | 0.53 (3-4) | 0.40 (1-3) | 0.78 (1-3) | 0.89 (1-3) | 0.69 (2-3) | 0.30 (1-2) |
+| Ax + SAASBO | 0.48 (1) | 0.03 (1-6) | 0.67 (1-4) | 0.76 (2) | 0.40 (1-3) | 0.82 (1-2) | 0.86 (1-3) | 0.77 (1-2) | 0.13 (3-6) |
+| BoFire | 0.16 (2-4) | 0.03 (1-6) | 0.68 (1-4) | 0.86 (1) | 0.28 (1-3) | 0.69 (2-3) | 0.90 (1-3) | 0.72 (1-3) | 0.26 (1-2) |
+
+### Without noise
+
+| Strategy | CrabNet v2 | Particle packing | Fullerenes | Suzuki i | HPLC | OER plate | Branin | Levy | Styblinski-Tang |
+|---|---|---|---|---|---|---|---|---|---|
+| Random | −0.07 (3-6) | 0.04 (4-6) | −0.05 (5-7) | −0.06 (5-8) | −0.10 (4-6) | 0.02 (6-7) | −0.32 (4-8) | −0.05 (4-6) | 0.02 (6-7) |
+| Grid | −0.93 (7) | −0.12 (6-8) | 0.56 (4) | 0.55 (4) | −3.06 (8) | −0.18 (8) | −0.37 (4-7) | −5.32 (8) | −2.92 (8) |
+| Sobol | 0.00 (2-6) | 0.01 (4-7) | −0.25 (6-8) | −0.09 (5-8) | −0.15 (4-6) | 0.18 (5-6) | −0.34 (4-8) | −0.22 (5-7) | 0.07 (5-7) |
+| LHS | −0.09 (3-6) | −0.02 (4-7) | −0.27 (6-8) | −0.07 (5-8) | −0.36 (5-7) | 0.23 (4-6) | −0.76 (4-8) | −0.28 (5-7) | 0.12 (3-6) |
+| GA | −0.01 (2-6) | −0.08 (5-8) | −0.10 (5-8) | 0.10 (5-8) | −0.69 (5-7) | 0.39 (4-5) | −1.17 (4-8) | 0.04 (4-6) | 0.14 (3-5) |
+| Ax |  | 0.79 (1-3) | 0.77 (1-2) | 0.82 (2-3) | 0.41 (2-3) | 0.87 (1-3) | 1.00 (1-2) | 0.72 (2-3) | 0.26 (1-2) |
+| Ax + SAASBO | 0.41 (1) | 0.83 (1-3) | 0.72 (1-3) | 0.86 (2-3) | 0.71 (1) | 0.90 (1-2) | 1.00 (2-3) | 0.81 (1-3) | 0.17 (3-5) |
+| BoFire | 0.16 (2-4) | 0.82 (1-3) | 0.72 (1-3) | 0.92 (1-2) | 0.42 (2-3) | 0.86 (2-3) | 1.00 (2-3) | 0.84 (1-2) | 0.25 (1-2) |
+
+### How sharply each benchmark separates the strategies
+
+epsilon2: share of the rank variance of the gain explained by the strategy (Kruskal-Wallis H / (n - 1)); eta2: the same on the raw gains, which long tails inflate; pairs: strategy pairs that differ (Mann-Whitney U, Holm-adjusted p < 0.05).
+
+| Benchmark | noise | epsilon2 | eta2 | pairs different | best method (gain) | spread |
+|---|---|---|---|---|---|---|
+| CrabNet v2 | rank | 0.37 | 0.45 | 5/21 | Ax + SAASBO (0.48) | 1.40 |
+| CrabNet v2 | none | 0.41 | 0.47 | 11/21 | Ax + SAASBO (0.41) | 1.34 |
+| CrabNet v2 | gauss | 0.35 | 0.44 | 6/28 | Ax (0.41) | 1.33 |
+| Particle packing | rank | 0.16 | 0.19 | 4/28 | Random (0.04) | 0.29 |
+| Particle packing | none | 0.73 | 0.86 | 15/28 | Ax + SAASBO (0.83) | 0.95 |
+| Fullerenes | bnn | 0.68 | 0.61 | 16/28 | BoFire (0.68) | 0.80 |
+| Fullerenes | none | 0.73 | 0.62 | 17/28 | Ax (0.77) | 1.04 |
+| Suzuki i | bnn | 0.57 | 0.44 | 17/28 | BoFire (0.86) | 1.01 |
+| Suzuki i | none | 0.69 | 0.52 | 19/28 | BoFire (0.92) | 1.00 |
+| HPLC | bnn | 0.59 | 0.77 | 17/28 | Ax + SAASBO (0.40) | 3.39 |
+| HPLC | none | 0.64 | 0.77 | 20/28 | Ax + SAASBO (0.71) | 3.77 |
+| OER plate | bnn | 0.67 | 0.65 | 20/28 | Ax + SAASBO (0.82) | 1.02 |
+| OER plate | none | 0.77 | 0.75 | 19/28 | Ax + SAASBO (0.90) | 1.08 |
+| Branin | gauss | 0.56 | 0.21 | 15/28 | BoFire (0.90) | 2.32 |
+| Branin | none | 0.71 | 0.17 | 16/28 | Ax (1.00) | 2.17 |
+| Levy | gauss | 0.71 | 0.86 | 19/28 | Ax + SAASBO (0.77) | 6.09 |
+| Levy | none | 0.74 | 0.86 | 19/28 | BoFire (0.84) | 6.16 |
+| Styblinski-Tang | gauss | 0.62 | 0.98 | 20/28 | Ax (0.30) | 3.22 |
+| Styblinski-Tang | none | 0.59 | 0.99 | 17/28 | Ax (0.26) | 3.18 |
+
+### Agreement between benchmarks
+
+- Kendall's W over the nine benchmarks, own noise: 0.60 (95% bootstrap interval 0.45 to 0.64); without CrabNet 0.58; Spearman correlation of CrabNet's ranking with the mean ranking of the other eight 0.86 (7 strategies).
+- Without noise: W = 0.69, without CrabNet 0.68, CrabNet against the others 0.86.
+- Pairwise Spearman correlations with intervals: `results/agreement.csv`.
+
+### Effect of noise
+
+Change in mean gain when the benchmark's own noise is added (paired by seed): best point evaluated / point a user would pick (best observed). `*`: 95% bootstrap interval of the first excludes 0. Designs: mean change of the picked score for the four designs (their evaluated points do not depend on the noise). Last column: Spearman correlation of the strategies' mean gains with and without noise.
+
+| Benchmark | comparison | GA | Ax | Ax + SAASBO | BoFire | designs (picked) | ranking rho |
+|---|---|---|---|---|---|---|---|
+| CrabNet v2 | rank - none | 0.03 / −0.01 |  |  | −0.00 / −0.03 | −0.03 | 0.94 |
+| CrabNet v2 | rank - gauss | 0.04 / 0.07 |  |  | 0.07 / 0.15 | 0.08 | 0.94 |
+| Particle packing | rank - none | −0.17* / −0.50 | −0.75* / −1.17 | −0.80* / −1.53 | −0.79* / −1.38 | −0.56 | 0.74 |
+| Fullerenes | bnn - none | 0.09 / −0.44 | −0.11* / −0.49 | −0.06 / −0.41 | −0.04 / −0.72 | −0.43 | 0.88 |
+| Suzuki i | bnn - none | 0.01 / −0.26 | −0.30* / −0.46 | −0.10* / −0.31 | −0.06* / −0.29 | −0.28 | 0.95 |
+| HPLC | bnn - none | −0.08 / −0.12 | −0.01 / −0.11 | −0.31* / −0.43 | −0.15 / −0.27 | 0.01 | 0.98 |
+| OER plate | bnn - none | 0.01 / −0.07 | −0.09 / −0.22 | −0.08* / −0.19 | −0.17* / −0.27 | −0.04 | 1.00 |
+| Branin | gauss - none | −0.25 / −3.47 | −0.11* / −1.92 | −0.14* / −2.14 | −0.09* / −1.45 | −2.17 | 0.93 |
+| Levy | gauss - none | 0.06 / −0.02 | −0.03 / −0.19 | −0.04 / −0.27 | −0.12* / −0.18 | −0.05 | 0.98 |
+| Styblinski-Tang | gauss - none | 0.01 / 0.01 | 0.04 / 0.03 | −0.04 / −0.04 | 0.01 / 0.00 | −0.00 | 0.98 |
+
+### CrabNet v2 in eV
+
+| Strategy | n | rank noise: mean best MAE (SD) | picked (mean) | none | gauss | median wall time (s) |
+|---|---|---|---|---|---|---|
+| Random | 20 | 0.3817 (0.0125) | 0.3830 | 0.3817 | 0.3817 | 0 |
+| Grid | 20 | 0.4132 (0.0248) | 0.4139 | 0.4132 | 0.4132 | 0 |
+| Sobol | 20 | 0.3789 (0.0070) | 0.3803 | 0.3789 | 0.3789 | 0 |
+| LHS | 20 | 0.3824 (0.0102) | 0.3830 | 0.3824 | 0.3824 | 0 |
+| GA | 20 | 0.3784 (0.0172) | 0.3797 | 0.3795 | 0.3799 | 0 |
+| Ax + SAASBO | 2 | 0.3615 (0.0046) | 0.3620 | 0.3638 | 0.3689 | 3021 |
+| BoFire | 20 | 0.3731 (0.0133) | 0.3741 | 0.3730 | 0.3755 | 1642 |
+reference 0.34209953113201425 study_best 0.3543720337634224 sobol 0.3628743317695613 dataset_emulated 0.34209953113201425 measured 0.34579727432039087 random median 0.379037137713362
+
+### Reference values (benchmark units)
+
+`reference` is y_ref of the gain; `random_median` is R. `dataset_measured_best` is the best measured value in the dataset (CrabNet: best mean MAE of a set run at train_frac >= 0.99), shown for scale only.
+
+| benchmark        | direction   |   reference |   random_median |   study_best |   sobol_16384_best |   dataset_emulated_best |   dataset_measured_best |   known_optimum |
+|:-----------------|:------------|------------:|----------------:|-------------:|-------------------:|------------------------:|------------------------:|----------------:|
+| crabnet          | minimize    |     0.3421  |          0.379  |       0.3544 |             0.3629 |                  0.3421 |                  0.3458 |       nan       |
+| particle_packing | maximize    |     0.5634  |          0.5609 |       0.5634 |             0.5616 |                nan      |                nan      |       nan       |
+| fullerenes       | maximize    |     0.9509  |          0.9429 |       0.9509 |             0.9499 |                  0.9471 |                  0.9531 |       nan       |
+| suzuki_i         | maximize    |    87.46    |         75.02   |      87.46   |            84.6    |                 87.25   |                 98.7    |       nan       |
+| hplc             | maximize    |  2558       |       2171      |    2558      |          2428      |               2283      |               2570      |       nan       |
+| oer_plate_3496   | minimize    |     0.3407  |          0.3582 |       0.3407 |             0.3566 |                  0.3434 |                  0.3402 |       nan       |
+| branin           | minimize    |     0.3979  |          1.12   |       0.398  |             0.3998 |                nan      |                nan      |         0.3979  |
+| levy             | minimize    |     1.5e-32 |         10.16   |       0.2645 |             1.019  |                nan      |                nan      |         1.5e-32 |
+| styblinski_tang  | minimize    |  -900.8     |       -367.3    |    -655.1    |          -534.8    |                nan      |                nan      |      -900.8     |
+
+### Failed campaigns
+
+| Campaign | Evaluations before the failure | Error |
+|---|---|---|
+| `particle_packing/none/bofire/18` | 33 | botorch.exceptions.errors.ModelFittingError: All attempts to fit the model have failed. |
+| `particle_packing/none/bofire/9` | 43 | botorch.exceptions.errors.ModelFittingError: All attempts to fit the model have failed. |
+
+A failed campaign keeps its evaluations and its best value is carried forward to 50 evaluations.
+
+## Design
+
+- **Campaigns.** 9 benchmarks, 8 strategies, 20 campaigns per strategy (seeds 0 to
+  19), every campaign once with the benchmark's own noise and once without; CrabNet
+  also with constant Gaussian noise. 3,040 campaigns of 50 evaluations each.
+- **Budget.** 50 evaluations; the model-based methods (Ax, Ax + SAASBO, BoFire) start
+  from 10 initial points (Sobol for Ax, BoFire's `RandomStrategy` for BoFire), then
+  propose one point at a time.
+- **Seeds.** Seed `s` fixes the design, the initial points and the method's own random
+  state, and is shared by all methods, benchmarks and noise settings. On CrabNet and
+  particle packing the noise of evaluation `i` of campaign `s` comes from
+  `numpy.random.default_rng([1000 s + i, 2023])`, so the same evaluation number sees
+  the same noise draw in every method and noise setting. The Olympus test functions
+  seed NumPy's global generator with `1000 s + i` of the first point of each batch
+  (batches of 10 for the designs and the GA, single points for the model-based
+  methods). The Olympus emulators draw their network weights from TensorFlow's
+  unseeded generator: the draws are logged but would not repeat on a rerun, and the
+  noise-free value (the mean of 100 draws) carries a Monte Carlo error of about a tenth
+  of the noise standard deviation.
+- **Scoring.** Every evaluation logs the value the optimizer saw and the noise-free
+  value. A campaign is scored by the best noise-free value among its 50 points
+  ("found"); the tables also give the noise-free value of the point a user would pick,
+  the best observed one ("picked").
+
+## Benchmarks
+
+| Benchmark | Dim. | Variables | Constraints | Objectives (used first) | Noise | Noise ratio | Fidelity | Source |
+|---|---|---|---|---|---|---|---|---|
+| CrabNet v2 (this work) | 23 | 10 continuous, 10 integer, 3 categorical (2, 2 and 3 levels) | betas1 <= betas2; emb_scaler + pos_scaler <= 1 | MAE (min); RMSE, runtime, model size | heteroskedastic, from measured repeats (rank-conditioned surrogate) | 0.067 | `train_frac` (fixed at 1) | computational: 173,203 CrabNet trainings, random-forest surrogate |
+| Particle packing | 8 | 8 continuous | std1 <= std2 <= std3; comp1 + comp2 <= 1 | FBA packing fraction (max); LS packing fraction, runtimes | heteroskedastic, from simulated repeats (rank-conditioned surrogate) | 6.0 | particle count, box safety factor (fixed at 1,000 and 2.0) | simulated, random-forest surrogate |
+| Olympus `fullerenes` | 3 | 3 continuous | none | mole fraction of the product (max) | BNN emulator, one weight draw | 0.084 | none | experimental (246 points), BNN emulator |
+| Olympus `suzuki_i` | 4 | 3 continuous, 1 categorical (8 ligands) | none | yield (max); turnover number | BNN emulator | 0.29 | none | experimental (89), BNN emulator |
+| Olympus `hplc` | 6 | 6 continuous | none | peak area (max) | BNN emulator | 0.074 | none | experimental (1,386), BNN emulator |
+| Olympus `oer_plate_3496` | 5 | 5 continuous (6 metal loadings) | loadings sum to 1 | overpotential (min) | BNN emulator | 0.097 | none | experimental (2,121), BNN emulator |
+| Branin | 2 | 2 continuous | none | min | Gaussian, 10% of SD | 0.10 | none | analytic |
+| Levy | 6 | 6 continuous | none | min | Gaussian, 10% of SD | 0.10 | none | analytic |
+| Styblinski-Tang | 23 | 23 continuous | none | min | Gaussian, 10% of SD | 0.10 | none | analytic |
+
+Noise ratio: root-mean-square deviation of the benchmark's own noise from the noise-free
+value (500 feasible Sobol points), divided by the standard deviation of the noise-free
+value over the feasible space (16,384 Sobol points). The same table in LaTeX:
+`feature_table.tex`.
+
+Why these:
+
+- **CrabNet v2**: the v2 random-forest surrogate (`~/crabnet_rerun/surrogates_v2/rf/mae.pkl`,
+  scikit-learn 1.4.1.post1, refit on the v2 runs with a new network per Matbench fold),
+  MAE at `train_frac` = 1, both native constraints. The released v1 surrogate was not
+  used (its training data had the fold leak).
+- **Particle packing**: this repository's other benchmark, with the published surrogate
+  (Zenodo 7696165, `fba` packing fraction, rank noise `fba_rank`) at 1,000 particles
+  and safety factor 2.0, the module's composition (comp3 = 1 - comp1 - comp2) and the
+  dataset's ordering of the log-normal widths (std1 <= std2 <= std3).
+- **Olympus `fullerenes`**: the low-dimensional (3-D) continuous emulator.
+- **Olympus `suzuki_i`**: mixed variable types (8 ligands and 3 continuous conditions),
+  as in CrabNet; objective yield (the first of its two targets).
+- **Olympus `hplc`**: the largest unconstrained continuous emulator (6-D).
+- **Olympus `oer_plate_3496`**: the only Olympus emulators with a constraint are the
+  four OER plates, whose six metal loadings sum to one; plate 3496 was taken as the
+  first of the four (they share the same space).
+- **Branin (2-D)**: the standard low-dimensional test function.
+- **Levy (6-D)**: multimodal, at the dimension of `hplc` and close to particle packing.
+- **Styblinski-Tang (23-D)**: CrabNet's dimension; its optimum is off-center, so grid
+  and center points get no free win.
+
+## Strategies, constraints and mixed spaces
+
+All strategies use their library's built-in methods and default settings; nothing is
+hand-written beyond the mapping to each library's interface.
+
+| Strategy | Library | Constraints | Categorical and integer variables |
+|---|---|---|---|
+| Random | NumPy | rejection: the first 50 feasible points | equal-width bins of a uniform code |
+| Grid | NumPy | full-factorial grid with L levels per numeric variable (the smallest L >= 3 with at least 50 feasible points), all categorical levels, random order, first 50 feasible points; for more than 2 million grid points, 20,000 random grid points | all levels |
+| Sobol | SciPy `qmc.Sobol` (scrambled) | rejection | bins |
+| Latin hypercube | SciPy `qmc.LatinHypercube` | rejection | bins |
+| GA | pymoo 0.6.2 `GA`, population 10 (the default of 100 exceeds the budget), duplicates eliminated | repair operator: sort chained order constraints, rescale sums above 1 | bins |
+| Ax | Ax 1.3.1 `Client`, 10 Sobol points then the default `BOTORCH_MODULAR` generator | native linear constraints | native unordered choice parameters |
+| Ax + SAASBO | same, with `SaasFullyBayesianSingleTaskGP` as the surrogate (default NUTS settings) | native | native |
+| BoFire | BoFire 0.5.0 `SoboStrategy` (defaults) after 10 `RandomStrategy` points | native `LinearInequalityConstraint` | native `CategoricalInput` |
+
+CrabNet's 10 integer hyperparameters are searched as continuous values by every
+strategy and rounded before evaluation. The OER plate compositions are discrete steps
+in the dataset; here the five free loads are continuous with sum <= 1 and the sixth is
+one minus their sum. Particle-packing simulation failures are not modeled (the
+surrogate predicts a packing fraction everywhere). Every strategy was applicable to
+every benchmark.
+
+## Noise models
+
+- **CrabNet `rank`**: each evaluation draws `mae_rank ~ U(0, 1)`; the noise-free value is
+  the surrogate at rank 0.5. **`gauss`**: the noise-free value plus Gaussian noise with a
+  constant standard deviation equal to the root-mean-square deviation of the rank noise
+  (0.0084 eV over 4,000 random feasible points and 16 ranks each). The rank noise is
+  uneven: its per-point standard deviation runs from 0.0026 to 0.0146 eV (5th to 95th
+  percentile).
+- **Particle packing `rank`**: `fba_rank ~ U(0, 1)`, noise-free at 0.5 (RMS 0.0179;
+  per-point standard deviation 0.0076 to 0.0213).
+- **Olympus emulators `bnn`**: one draw of the Bayesian neural network weights, which is
+  Olympus's default emulator output; noise-free: the mean of 100 draws.
+- **Olympus test functions `gauss`**: Olympus `GaussianNoise` with a scale of 10% of the
+  function's standard deviation over uniform random inputs.
+
+## Gain over random search
+
+Each benchmark has its own units and scale, so campaigns are put on one scale:
+
+    g = (R - y) / (R - y_ref)
+
+with `y` the campaign's best noise-free value after 50 evaluations (as a loss:
+maximized objectives are negated), `R` the median of the 20 random-search campaigns on
+the same benchmark and noise setting, and `y_ref` the best value known for the
+benchmark: the best of the whole study, a 16,384-point scrambled Sobol sample of the
+feasible space, the benchmark evaluated at its dataset's points (CrabNet: the 41,543
+deposited v2 hyperparameter sets at `train_frac` = 1; Olympus emulators: their dataset
+points) and, for the test functions, the known optimum. `g = 0` is the median random
+campaign and `g = 1` reaches the best known value; `g` can be negative.
+
+## Files
+
+In this folder:
+
+| File | Contents |
+|---|---|
+| `results/campaigns.csv` | one row per campaign: benchmark, noise, strategy, seed, best noise-free value after 50 evaluations, gain, gain of the point a user would pick, wall time, failure |
+| `results/rankings.csv` | per benchmark, noise setting and strategy: mean gain with 95% bootstrap interval, rank with interval, probability of rank 1, best values in benchmark units |
+| `results/separation.csv` | per benchmark and noise setting: epsilon squared, eta squared, Kruskal-Wallis p, strategy pairs that differ |
+| `results/agreement.csv` | Spearman correlation of the strategies' mean gains for every pair of benchmarks, with bootstrap intervals |
+| `results/noise_effect.csv` | paired change in gain with noise for every benchmark and strategy (CrabNet also rank against Gaussian noise) |
+| `results/references.csv` | reference values, random-search medians, noise sizes |
+| `results/summary.json` | Kendall's W, ranking correlations with and without noise, failed campaigns, definitions |
+| `results/evaluations.csv.gz` | every evaluation: observed and noise-free value, attempt, wall time, constraint violation (parameters are in the logs on ORC) |
+| `manuscript_section4_optimizers.tex` | drop-in paragraph and figure environments for Section 4 |
+| `feature_table.tex` | the benchmark table |
+| `response_reviewer2_utility.tex` | draft answer to Reviewer 2's point on practical utility |
+
+Figures, in `reports/crabnet_hyperparameter_immi/figures/` (PDF and PNG):
+`optimizer_crabnet_convergence` (CrabNet in eV; replaces Figure 5),
+`optimizer_comparison` (gain over random, agreement, effect of noise) and
+`optimizer_convergence` (gain against evaluations for every benchmark).
+
+On ORC, in `~/matsci_runs/optimizer_benchmark/` (not in git):
+
+| Path | Size | Contents |
+|---|---|---|
+| `results/task_*.jsonl` (522 files) | 66 MB | every evaluation of every campaign with its parameters, observed and noise-free values, attempt and wall time; reference rows; completion and failure records. The campaign key `benchmark/noise/strategy/seed` gives the seed |
+| `logs/` (524 files) | 1 MB | Slurm output of every task and `watch.log` |
+| `collected/` | about 15 MB | output of `collect`, including `evaluations.csv.gz` with the parameters |
+| `manifest.json`, `timing.json` | small | task list (campaigns per array task) and timing |
+| `forests/crabnet/`, `forests/particle_packing/` | 544 MB, 1.5 GB | the two random forests as NumPy arrays (21.9 and 59.8 million nodes) |
+| `particle_packing/surrogate_models.pkl` | 3.7 GB | the Zenodo 7696165 surrogate |
+| `env/main.sif`, `olympus.sif`, `export.sif`, `export14.sif` | 697, 396, 144, 145 MB | containers |
+
+Versions: Python 3.12.16, NumPy 2.4.6, SciPy 1.18.1, pandas 3.1.2, PyTorch 2.14.0 (CPU),
+GPyTorch 1.16, BoTorch 0.18.1, Ax 1.3.1, BoFire 0.5.0, pymoo 0.6.2; Olympus at commit
+`440b6b5` with Python 3.7.17, NumPy 1.18.5, TensorFlow 1.15.5 and TensorFlow
+Probability 0.8.0.
+
+## Running, resuming and collecting on ORC
+
+The containers are single files (home is near its 2-million-file limit):
+
+    bash scripts/crabnet_hyperparameter/optimizer_benchmark_orc.sh setup      # login node, once
+    bash scripts/crabnet_hyperparameter/optimizer_benchmark_orc.sh export     # forests -> .npy (CRABNET_PKL=...)
+    bash scripts/crabnet_hyperparameter/optimizer_benchmark_orc.sh manifest timing   # then: timing, manifest full
+    bash scripts/crabnet_hyperparameter/optimizer_benchmark_orc.sh submit     # safe to repeat
+    bash scripts/crabnet_hyperparameter/optimizer_benchmark_orc.sh status
+    bash scripts/crabnet_hyperparameter/optimizer_benchmark_orc.sh collect    # tables and figures
+
+Each Slurm array task runs a group of campaigns for under an hour on the preemptable
+standby QOS, logs every evaluation as it happens, stops before its limit and requeues
+itself. A model-based campaign resumes from its log (the logged evaluations are
+replayed into Ax or BoFire); the fast strategies rerun from the start. `submit` sends
+every task that has unfinished campaigns and is not queued, so it also catches
+preempted, cancelled or failed tasks.
+
+ORC note (29 December 2026): tasks that Slurm requeued, and new tasks placed on node
+cs-1-1, were held with "user env retrieval failed". The job script therefore no longer
+requeues itself; `submit` cancels held tasks and sends every unfinished task as a new
+job, `watch` runs `submit` every 5 minutes from a login node, and `EXCLUDE=cs-1-1` keeps
+tasks off that node. Two BoFire campaigns failed in the library (see Results); a
+method failure ends the campaign and is recorded, an infrastructure error fails the
+task so that `submit` resends it.
+
+## Updating the results
+
+When `status` reports all 3,040 campaigns done:
+
+    bash scripts/crabnet_hyperparameter/optimizer_benchmark_orc.sh collect        # on ORC
+    cd reports/crabnet_hyperparameter_immi/revision/optimizer_comparison
+    bash tools/fetch.sh                       # tables, figures and evaluations from ORC
+    python tools/fill.py results .            # drop-in text from templates/
+    python tools/make_readme.py results README.md templates/summary.md "collected <date>"
+
+`templates/summary.md` is the plain-language summary at the top of the Results, written
+by hand: check it against the new numbers before committing.

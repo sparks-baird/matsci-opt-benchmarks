@@ -1,0 +1,225 @@
+{
+  "budget": 50,
+  "initial_points_model_based": 10,
+  "campaigns": 2934,
+  "campaigns_per_cell": {
+    "count": 150.0,
+    "mean": 19.56,
+    "std": 2.655828085323285,
+    "min": 1.0,
+    "25%": 20.0,
+    "50%": 20.0,
+    "75%": 20.0,
+    "max": 20.0
+  },
+  "kendall_w": {
+    "noisy": {
+      "kendall_w": 0.6022927689594356,
+      "ci": [
+        0.4457451499118166,
+        0.6428571428571429
+      ],
+      "benchmarks": [
+        "crabnet",
+        "particle_packing",
+        "fullerenes",
+        "suzuki_i",
+        "hplc",
+        "oer_plate_3496",
+        "branin",
+        "levy",
+        "styblinski_tang"
+      ],
+      "methods": [
+        "random",
+        "grid",
+        "sobol",
+        "lhs",
+        "ga",
+        "ax_saasbo",
+        "bofire"
+      ],
+      "kendall_w_without_crabnet": 0.5814732142857143,
+      "spearman_crabnet_vs_consensus_of_others": 0.8571428571428573
+    },
+    "none": {
+      "kendall_w": 0.6869488536155203,
+      "ci": [
+        0.5987654320987654,
+        0.7041666666666666
+      ],
+      "benchmarks": [
+        "crabnet",
+        "particle_packing",
+        "fullerenes",
+        "suzuki_i",
+        "hplc",
+        "oer_plate_3496",
+        "branin",
+        "levy",
+        "styblinski_tang"
+      ],
+      "methods": [
+        "random",
+        "grid",
+        "sobol",
+        "lhs",
+        "ga",
+        "ax_saasbo",
+        "bofire"
+      ],
+      "kendall_w_without_crabnet": 0.6763392857142857,
+      "spearman_crabnet_vs_consensus_of_others": 0.8571428571428573
+    }
+  },
+  "failed_campaigns": {
+    "particle_packing/none/bofire/18": {
+      "after_evaluations": 33,
+      "error": "botorch.exceptions.errors.ModelFittingError: All attempts to fit the model have failed."
+    },
+    "particle_packing/none/bofire/9": {
+      "after_evaluations": 43,
+      "error": "botorch.exceptions.errors.ModelFittingError: All attempts to fit the model have failed."
+    }
+  },
+  "ranking_correlation_noise_vs_baseline": {
+    "crabnet/rank_vs_none": {
+      "spearman": 0.942857142857143,
+      "methods": [
+        "random",
+        "grid",
+        "sobol",
+        "lhs",
+        "ga",
+        "bofire"
+      ]
+    },
+    "crabnet/rank_vs_gauss": {
+      "spearman": 0.942857142857143,
+      "methods": [
+        "random",
+        "grid",
+        "sobol",
+        "lhs",
+        "ga",
+        "bofire"
+      ]
+    },
+    "crabnet/gauss_vs_none": {
+      "spearman": 1.0,
+      "methods": [
+        "random",
+        "grid",
+        "sobol",
+        "lhs",
+        "ga",
+        "bofire"
+      ]
+    },
+    "particle_packing/rank_vs_none": {
+      "spearman": 0.7380952380952381,
+      "methods": [
+        "random",
+        "grid",
+        "sobol",
+        "lhs",
+        "ga",
+        "ax",
+        "ax_saasbo",
+        "bofire"
+      ]
+    },
+    "fullerenes/bnn_vs_none": {
+      "spearman": 0.880952380952381,
+      "methods": [
+        "random",
+        "grid",
+        "sobol",
+        "lhs",
+        "ga",
+        "ax",
+        "ax_saasbo",
+        "bofire"
+      ]
+    },
+    "suzuki_i/bnn_vs_none": {
+      "spearman": 0.9523809523809524,
+      "methods": [
+        "random",
+        "grid",
+        "sobol",
+        "lhs",
+        "ga",
+        "ax",
+        "ax_saasbo",
+        "bofire"
+      ]
+    },
+    "hplc/bnn_vs_none": {
+      "spearman": 0.9761904761904763,
+      "methods": [
+        "random",
+        "grid",
+        "sobol",
+        "lhs",
+        "ga",
+        "ax",
+        "ax_saasbo",
+        "bofire"
+      ]
+    },
+    "oer_plate_3496/bnn_vs_none": {
+      "spearman": 1.0,
+      "methods": [
+        "random",
+        "grid",
+        "sobol",
+        "lhs",
+        "ga",
+        "ax",
+        "ax_saasbo",
+        "bofire"
+      ]
+    },
+    "branin/gauss_vs_none": {
+      "spearman": 0.9285714285714287,
+      "methods": [
+        "random",
+        "grid",
+        "sobol",
+        "lhs",
+        "ga",
+        "ax",
+        "ax_saasbo",
+        "bofire"
+      ]
+    },
+    "levy/gauss_vs_none": {
+      "spearman": 0.9761904761904763,
+      "methods": [
+        "random",
+        "grid",
+        "sobol",
+        "lhs",
+        "ga",
+        "ax",
+        "ax_saasbo",
+        "bofire"
+      ]
+    },
+    "styblinski_tang/gauss_vs_none": {
+      "spearman": 0.9761904761904763,
+      "methods": [
+        "random",
+        "grid",
+        "sobol",
+        "lhs",
+        "ga",
+        "ax",
+        "ax_saasbo",
+        "bofire"
+      ]
+    }
+  },
+  "gain_definition": "g = (R - y) / (R - y_ref) on losses (maximized objectives negated); R = median best of random search after 50 evaluations on the same benchmark and noise setting, y_ref = best known value (references.csv)"
+}
