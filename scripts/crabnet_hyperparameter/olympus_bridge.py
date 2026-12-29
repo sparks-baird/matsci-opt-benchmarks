@@ -18,8 +18,11 @@ import json
 import os
 import socket
 import sys
+import tempfile
 
 import numpy as np
+
+os.environ.setdefault("OLYMPUS_SCRATCH", tempfile.mkdtemp(prefix="olympus_"))  # image is read-only
 from olympus.datasets import Dataset
 from olympus.emulators import Emulator
 from olympus.noises import GaussianNoise
@@ -48,7 +51,7 @@ def load(name):
         "target": target,
         "n_dataset": len(X),
         "dataset_measured": data.data[target].tolist(),
-        "dataset_emulated": bench["emulator"].run(X, num_samples=N_MEAN)[0][:, 0].tolist(),
+        "dataset_emulated": np.asarray(bench["emulator"].run(X, num_samples=N_MEAN)[0][:, 0], dtype=float).tolist(),
     }
 
 
@@ -59,8 +62,8 @@ def evaluate(x, seed):
         noisy = np.array([bench["noise"]._add_noise(v) for v in clean])
     else:
         # one weight draw per point, as when the points are run one at a time
-        noisy = np.array([bench["emulator"].run([xi], num_samples=1)[0][0, 0] for xi in x])
-        clean = bench["emulator"].run(x, num_samples=N_MEAN)[0][:, 0]
+        noisy = np.array([bench["emulator"].run([xi], num_samples=1)[0][0, 0] for xi in x], dtype=float)
+        clean = np.asarray(bench["emulator"].run(x, num_samples=N_MEAN)[0][:, 0], dtype=float)
     return {"observed": noisy.tolist(), "noise_free": clean.tolist()}
 
 

@@ -8,7 +8,8 @@ benchmarks and noise settings. ``optimizer_benchmark_orc.sh`` runs it on BYU ORC
 
 Benchmarks (``BENCHMARKS``):
 
-- ``crabnet``: CrabNet v2 surrogate MAE (minimize) at train_frac = 1 over 20 numeric
+- ``crabnet``: CrabNet v2 surrogate MAE (minimize; the random forest refit on the v2
+  data, ``surrogates_v2/rf/mae.pkl``) at train_frac = 1 over 20 numeric
   and 3 categorical hyperparameters with betas1 <= betas2 and
   emb_scaler + pos_scaler <= 1. Noise ``rank``: mae_rank ~ U(0, 1) (the deposited
   repeats); ``gauss``: constant Gaussian with the same root-mean-square deviation from
@@ -38,6 +39,7 @@ Usage (from the repository root, ``BENCH_DIR`` holds forests, manifest and resul
     python optimizer_benchmark.py campaign BENCH NOISE METHOD SEED OUT.jsonl
     python optimizer_benchmark.py worker TASK_ID              # one Slurm array task
     python optimizer_benchmark.py manifest PHASE              # timing | full | crabnet
+    python optimizer_benchmark.py timing                      # seconds per campaign
     python optimizer_benchmark.py todo                        # tasks with work left
     python optimizer_benchmark.py status
     python optimizer_benchmark.py collect OUT_DIR             # tables and figures
@@ -221,10 +223,11 @@ cache = {}
 
 def forest_features(bench, p, rank):
     if bench == "crabnet":
+        # the 27 columns of ~/crabnet_rerun/surrogates_v2/rf/mae.pkl (feature_names_in_)
         x = [float(np.round(p[k])) if k in CRABNET_INTEGER else float(p[k]) for k in CRABNET]
-        x += [1.0, p["bias"] == "True", p["criterion"] == "RobustL1", p["criterion"] == "RobustL2"]
+        x += [1.0, p["bias"] == "True", p["criterion"] == "RobustL1"]  # train_frac, bias, use_RobustL1
         x += [p["elem_prop"] == e for e in ("magpie", "mat2vec", "onehot")]
-        return x + [1.0, rank]  # train_frac ... hardware_2080ti, mae_rank
+        return x + [rank]  # mae_rank
     x = [p[k] for k in ("mu1", "mu2", "mu3", "std1", "std2", "std3", "comp1", "comp2")]
     return x + [max(0.0, 1.0 - p["comp1"] - p["comp2"]), 1000.0, 2.0, rank]
 
@@ -634,6 +637,23 @@ elif mode == "manifest":
     manifest["tasks"] += [t for t in new if t]
     manifest_file.write_text(json.dumps(manifest, indent=0))
     print(f"{len([t for t in new if t])} new tasks, {len(manifest['tasks'])} in total")
+
+elif mode == "timing":
+    # seconds per model-based campaign, from the seed-0 campaigns of the timing phase;
+    # unfinished ones are extrapolated from their BO iterations (cost grows with n)
+    rows = [r for r in results() if "iteration" in r]
+    timing = {}
+    for bench in BENCHMARKS:
+        for method in MODEL_BASED:
+            key = f"{bench}/{BENCHMARKS[bench]['noise'][1]}/{method}/0"
+            r = sorted((x for x in rows if x["campaign"] == key), key=lambda x: x["iteration"])
+            if len(r) == N_EVAL:
+                timing[f"{bench}/{method}"] = r[-1]["wall_time_s"]
+            elif len(r) > N_INIT + 1:
+                per = (r[-1]["wall_time_s"] - r[N_INIT - 1]["wall_time_s"]) / (len(r) - N_INIT)
+                timing[f"{bench}/{method}"] = r[N_INIT - 1]["wall_time_s"] + 1.5 * per * (N_EVAL - N_INIT)
+            print(key, len(r), "evaluations", round(timing.get(f"{bench}/{method}", float("nan"))), "s")
+    (BENCH_DIR / "timing.json").write_text(json.dumps(timing, indent=2))
 
 elif mode == "todo":
     # tasks with unfinished campaigns, minus --exclude (queued), at most --limit, as

@@ -44,7 +44,7 @@ From: python:3.12-slim
 
 %post
     export PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
-    pip install torch --index-url https://download.pytorch.org/whl/cpu
+    pip install "torch==2.14.0" --index-url https://download.pytorch.org/whl/cpu
     pip install "ax-platform==1.3.1" "botorch[fully_bayesian]==0.18.1" "bofire[optimization]==0.5.0" \
         "pymoo==0.6.2" matplotlib joblib pyarrow
 
