@@ -38,6 +38,20 @@ v = {
     "PP_NONE": f2(bo["particle_packing", "none"]),
     "PP_RANK": f2(bo["particle_packing", "rank"]),
 }
+# CrabNet noise near the optimum: rank-noise size among the best tenth of the points that
+# random search and the space-filling designs evaluated, and what each noise costs the
+# point a user would pick (best observation) for the non-adaptive designs, whose
+# evaluated points are the same with and without noise
+ev = pd.read_csv(d / "evaluations.csv.gz", usecols=["benchmark", "noise", "method", "observed", "noise_free"])
+ev = ev[(ev.benchmark == "crabnet") & (ev.noise == "rank") & ev.method.isin(["random", "sobol", "lhs"])]
+dev = ev.observed - ev.noise_free
+best = ev.noise_free <= ev.noise_free.quantile(0.1)
+v["RMS_BEST10"] = f"{(dev[best] ** 2).mean() ** 0.5:.3f}"
+v["RMS_ALL"] = f"{(dev ** 2).mean() ** 0.5:.3f}"
+ne = pd.read_csv(d / "noise_effect.csv")
+ne = ne[(ne.benchmark == "crabnet") & (ne.baseline == "none") & ne.method.isin(["random", "grid", "sobol", "lhs"])]
+for key, nz in (("PICK_RANK", "rank"), ("PICK_GAUSS", "gauss")):
+    v[key] = f2(-ne.loc[ne.noise == nz, "difference_incumbent"].mean())
 c = camp[(camp.benchmark == "crabnet") & (camp.noise == "rank")].groupby("method").agg(n=("final_best", "size"), mae=("final_best", "mean"), g=("gain", "mean"))
 parts = []
 for i, m in enumerate(sorted([m for m in BO if m in c.index], key=lambda m: c.loc[m, "mae"])):
