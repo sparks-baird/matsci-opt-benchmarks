@@ -8,9 +8,10 @@
 #   bash optimizer_benchmark_orc.sh status           # queue, campaigns done, orcquota
 #   bash optimizer_benchmark_orc.sh collect          # pack logs, tables and figures
 #
-# submit is safe to repeat and is how preempted or paused tasks get rerun: it sends
-# every task that has unfinished campaigns and is not pending or running. A task
-# stops itself before its time limit and the next submit resumes it from its log.
+# A task stops itself before its time limit and requeues itself (scontrol requeue),
+# resuming from its log. submit is safe to repeat and catches everything else
+# (preempted and cancelled tasks, failures): it sends every task that has unfinished
+# campaigns and is not pending or running.
 # Settings: BENCH_DIR (default ~/matsci_runs/optimizer_benchmark), QOS (standby),
 # TIME (00:59:00), MEM (6G), MAX_QUEUED (800 array tasks), THROTTLE (running at once).
 #
@@ -136,9 +137,17 @@ BRIDGE=$!
 for i in $(seq 180); do [ -S "$SOCK" ] && break; sleep 1; done
 echo "task $SLURM_ARRAY_TASK_ID job $SLURM_JOB_ID on $(hostname) at $(date -u +%FT%TZ)"
 OLYMPUS_SOCKET="$SOCK" apptainer exec "$ENV/main.sif" python "$CODE/optimizer_benchmark.py" \
-    worker "$SLURM_ARRAY_TASK_ID" 2>&1 | grep -v -i "warn" || true
+    worker "$SLURM_ARRAY_TASK_ID" > "$SOCK.out" 2>&1
+rc=$?
+grep -v -i "warn" "$SOCK.out" | grep -v "^\[INFO" | tail -n 200
 kill "$BRIDGE" 2>/dev/null || true
-rm -f "$SOCK"
+rm -f "$SOCK" "$SOCK.out"
+# exit code 3: the worker paused before the time limit with campaigns left; put the
+# task back in the queue (at most 40 times) so it resumes from its log
+if [ "$rc" = 3 ] && [ "${SLURM_RESTART_COUNT:-0}" -lt 40 ]; then
+    echo "paused; requeue $((${SLURM_RESTART_COUNT:-0} + 1))"
+    scontrol requeue "${SLURM_ARRAY_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
+fi
 EOF
     ;;
 status)

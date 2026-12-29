@@ -596,7 +596,7 @@ elif mode == "worker":
             continue
         if time.time() - T_START > TIME_LIMIT - 120:
             print("out of time before", key)
-            break
+            sys.exit(3)
         t = time.perf_counter()
         if key.endswith("/reference"):
             reference(key.split("/")[0], log_path)
@@ -606,7 +606,7 @@ elif mode == "worker":
             status = run_campaign(bench, noise, method, int(seed), log_path, [r for r in previous if r["campaign"] == key])
         print(key, status, f"{time.perf_counter() - t:.1f} s", flush=True)
         if status == "paused":
-            break
+            sys.exit(3)  # the job script requeues the task
 
 elif mode == "manifest":
     # tasks are only ever appended, so a task id keeps its campaigns
@@ -625,8 +625,11 @@ elif mode == "manifest":
         todo = [k for k in campaign_keys(benches, MODEL_BASED) if k not in listed]
         budget = float(os.environ.get("TASK_BUDGET_S", "2400"))
         tasks, current, used = [], [], 0.0
-        for k in sorted(todo, key=lambda k: timing["/".join(k.split("/")[i] for i in (0, 2))]):
-            est = timing["/".join(k.split("/")[i] for i in (0, 2))]
+        def est_s(k):
+            return timing.get("/".join(k.split("/")[i] for i in (0, 2)), 3600.0)
+
+        for k in sorted(todo, key=est_s):
+            est = est_s(k)
             if current and used + est > budget:
                 tasks.append(current)
                 current, used = [], 0.0
@@ -679,3 +682,185 @@ elif mode == "status":
     df["done"] = [k in complete for k in keys]
     print(df.pivot_table(index=["benchmark", "noise"], columns="method", values="done", aggfunc="sum").fillna(0).astype(int).to_string())
     print(f"{df['done'].sum()} of {len(df)} campaigns done")
+
+elif mode == "collect":
+    # Score every finished campaign by its best noise-free value and put all
+    # benchmarks on one scale: gain over random search,
+    #   g = (R - y) / (R - y*),
+    # with y the best noise-free value after N_EVAL evaluations (as a loss, so
+    # maximized objectives are negated), R the median of random search on the same
+    # benchmark and y* the best value known for it (best of the study, a 16,384-point
+    # Sobol sample, the emulated dataset points and the known optimum). g = 0 is the
+    # median random campaign and g = 1 reaches the reference.
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from scipy import stats
+
+    out = Path(sys.argv[2])
+    out.mkdir(parents=True, exist_ok=True)
+    rows = results()
+    complete = finished(rows)
+    refs = {r["campaign"].split("/")[0]: r for r in rows if "best_noise_free" in r}
+    ev = pd.DataFrame([r for r in rows if "iteration" in r and r["campaign"] in complete])
+    ev = ev[ev["attempt"] == ev.groupby("campaign")["attempt"].transform("max")]
+    ev = ev.drop_duplicates(["campaign", "iteration"]).sort_values(["campaign", "iteration"], ignore_index=True)
+    ev[["benchmark", "noise", "method", "seed"]] = ev["campaign"].str.split("/", expand=True)
+    ev["seed"] = ev["seed"].astype(int)
+    sign = ev["benchmark"].map({b: 1.0 if s["minimize"] else -1.0 for b, s in BENCHMARKS.items()})
+    ev["loss"] = sign * ev["noise_free"]
+    ev["best_loss"] = ev.groupby("campaign")["loss"].cummin()
+    # noise-free value of the point a user would pick: the best observed so far
+    obs = (sign * ev["observed"]).to_numpy()
+    pick = np.arange(len(ev))
+    for i in range(1, len(ev)):
+        same = ev["campaign"].iat[i] == ev["campaign"].iat[i - 1]
+        pick[i] = pick[i - 1] if same and obs[pick[i - 1]] <= obs[i] else i
+    ev["incumbent_loss"] = ev["loss"].to_numpy()[pick]
+    cols = ["benchmark", "noise", "method", "seed", "attempt", "iteration", "observed", "noise_free"]
+    packed = ev[cols + ["wall_time_s", "violation"]].assign(params=ev["params"].map(json.dumps))
+    packed.to_csv(out / "evaluations.csv.gz", index=False)
+
+    camp = ev[ev["iteration"] == N_EVAL].copy()
+    ref_rows, ref_loss = [], {}
+    for b in [b for b in BENCHMARKS if b in set(camp["benchmark"])]:
+        s = 1.0 if BENCHMARKS[b]["minimize"] else -1.0
+        info = refs.get(b, {}).get("info", {})
+        cand = {"study_best": ev.loc[ev["benchmark"] == b, "loss"].min()}
+        if b in refs:
+            cand["sobol_16384_best"] = s * refs[b]["best_noise_free"]
+        if "known_optimum" in info:
+            cand["known_optimum"] = s * info["known_optimum"]
+        if "dataset_emulated" in info:
+            cand["dataset_emulated_best"] = min(s * v for v in info["dataset_emulated"])
+        ref_loss[b] = min(cand.values())
+        row = {"benchmark": b, "direction": "minimize" if s > 0 else "maximize"}
+        row |= {k: s * v for k, v in cand.items()} | {"reference": s * ref_loss[b]}
+        row["random_median"] = s * camp.loc[(camp["benchmark"] == b) & (camp["method"] == "random"), "best_loss"].median()
+        if "dataset_measured" in info:
+            row["dataset_measured_best"] = s * min(s * v for v in info["dataset_measured"])
+        row["sobol_sd"] = refs.get(b, {}).get("sobol_std")
+        for nz in BENCHMARKS[b]["noise"][1:]:
+            row[f"noise_rms_{nz}"] = refs.get(b, {}).get(f"noise_rms_{nz}")
+        ref_rows.append(row)
+    references = pd.DataFrame(ref_rows)
+    references.to_csv(out / "references.csv", index=False)
+
+    R = camp[camp["method"] == "random"].groupby(["benchmark", "noise"])["best_loss"].median()
+    key = list(zip(camp["benchmark"], camp["noise"]))
+    camp["R"] = [R.get(k, np.nan) for k in key]
+    camp["y_ref"] = camp["benchmark"].map(ref_loss)
+    camp["gain"] = (camp["R"] - camp["best_loss"]) / (camp["R"] - camp["y_ref"])
+    camp["gain_incumbent"] = (camp["R"] - camp["incumbent_loss"]) / (camp["R"] - camp["y_ref"])
+    camp["final_best"] = camp["best_loss"] * camp["benchmark"].map({b: 1.0 if s["minimize"] else -1.0 for b, s in BENCHMARKS.items()})
+    keep = ["benchmark", "noise", "method", "seed", "final_best", "best_loss", "incumbent_loss", "gain", "gain_incumbent", "wall_time_s"]
+    camp[keep].to_csv(out / "campaigns.csv", index=False)
+
+    # rankings: bootstrap over campaigns within each method (2,000 resamples)
+    rng = np.random.default_rng(0)
+    B = 2000
+    rank_rows, boot = [], {}
+    for (b, nz), grp in camp.groupby(["benchmark", "noise"], sort=False):
+        methods = [m for m in METHODS if m in set(grp["method"])]
+        G = [grp.loc[grp["method"] == m, "gain"].to_numpy() for m in methods]
+        means = np.column_stack([g[rng.integers(0, len(g), (B, len(g)))].mean(axis=1) for g in G])
+        ranks = (-means).argsort(axis=1).argsort(axis=1) + 1
+        point = stats.rankdata([-g.mean() for g in G])
+        boot[b, nz] = dict(zip(methods, means.T))
+        for j, m in enumerate(methods):
+            r = {"benchmark": b, "noise": nz, "method": m, "n_campaigns": len(G[j]), "gain_mean": G[j].mean()}
+            r |= {"gain_ci_lo": np.percentile(means[:, j], 2.5), "gain_ci_hi": np.percentile(means[:, j], 97.5)}
+            r |= {"gain_median": np.median(G[j]), "rank": point[j], "rank_ci_lo": np.percentile(ranks[:, j], 2.5)}
+            r |= {"rank_ci_hi": np.percentile(ranks[:, j], 97.5), "p_rank_1": (ranks[:, j] == 1).mean()}
+            fb = grp.loc[grp["method"] == m, "final_best"]
+            r |= {"final_best_mean": fb.mean(), "final_best_sd": fb.std(ddof=1), "final_best_median": fb.median()}
+            r["gain_incumbent_mean"] = grp.loc[grp["method"] == m, "gain_incumbent"].mean()
+            r["wall_time_s_median"] = grp.loc[grp["method"] == m, "wall_time_s"].median()
+            rank_rows.append(r)
+    rankings = pd.DataFrame(rank_rows)
+    rankings.to_csv(out / "rankings.csv", index=False)
+
+    # how well each benchmark separates the methods: share of the variance of g
+    # explained by the method (eta squared), Kruskal-Wallis p, and the number of the
+    # 28 method pairs that differ (Mann-Whitney U, Holm-adjusted p < 0.05)
+    sep_rows = []
+    for (b, nz), grp in camp.groupby(["benchmark", "noise"], sort=False):
+        G = [grp.loc[grp["method"] == m, "gain"].to_numpy() for m in METHODS if m in set(grp["method"])]
+        allg = np.concatenate(G)
+        eta2 = sum(len(g) * (g.mean() - allg.mean()) ** 2 for g in G) / ((allg - allg.mean()) ** 2).sum()
+        p = sorted(stats.mannwhitneyu(G[i], G[j]).pvalue for i in range(len(G)) for j in range(i + 1, len(G)))
+        holm = np.maximum.accumulate([min(1.0, (len(p) - k) * pk) for k, pk in enumerate(p)])
+        sep_rows.append(
+            {"benchmark": b, "noise": nz, "eta_squared": eta2, "kruskal_p": stats.kruskal(*G).pvalue}
+            | {"pairs_different": int((holm < 0.05).sum()), "pairs": len(p)}
+            | {"spread_of_method_means": max(g.mean() for g in G) - min(g.mean() for g in G)}
+        )
+    separation = pd.DataFrame(sep_rows)
+    separation.to_csv(out / "separation.csv", index=False)
+
+    # agreement of the method rankings between benchmarks, with and without noise
+    # (each benchmark's own noise model; rank noise for CrabNet)
+    agree_rows, W = [], {}
+    for cond in ("noisy", "none"):
+        pick_noise = {b: ("none" if cond == "none" else BENCHMARKS[b]["noise"][1]) for b in BENCHMARKS}
+        benches = [b for b in BENCHMARKS if (b, pick_noise[b]) in boot]
+        if len(benches) < 2:
+            continue
+        M = np.array([[boot[b, pick_noise[b]][m].mean() for m in METHODS] for b in benches])
+        Mb = np.stack([np.column_stack([boot[b, pick_noise[b]][m] for m in METHODS]) for b in benches])  # (n_bench, B, n_methods)
+        for i, a in enumerate(benches):
+            for j, c in enumerate(benches):
+                if j <= i:
+                    continue
+                rho_b = [stats.spearmanr(Mb[i, k], Mb[j, k])[0] for k in range(0, B, 4)]
+                agree_rows.append(
+                    {"condition": cond, "benchmark_a": a, "benchmark_b": c, "spearman": stats.spearmanr(M[i], M[j])[0]}
+                    | {"ci_lo": np.nanpercentile(rho_b, 2.5), "ci_hi": np.nanpercentile(rho_b, 97.5)}
+                )
+        ranks = np.array([stats.rankdata(-row) for row in M])
+        m_, n_ = ranks.shape
+        Wb = []
+        for k in range(0, B, 4):
+            rk = np.array([stats.rankdata(-Mb[i, k]) for i in range(m_)])
+            Wb.append(12 * ((rk.sum(0) - rk.sum(0).mean()) ** 2).sum() / (m_**2 * (n_**3 - n_)))
+        w = 12 * ((ranks.sum(0) - ranks.sum(0).mean()) ** 2).sum() / (m_**2 * (n_**3 - n_))
+        W[cond] = {"kendall_w": w, "ci": np.percentile(Wb, [2.5, 97.5]).tolist(), "benchmarks": benches}
+        others = [b for b in benches if b != "crabnet"]
+        if "crabnet" in benches and len(others) > 1:
+            Mo = M[[benches.index(b) for b in others]]
+            ro = np.array([stats.rankdata(-row) for row in Mo])
+            W[cond]["kendall_w_without_crabnet"] = 12 * ((ro.sum(0) - ro.sum(0).mean()) ** 2).sum() / (len(others) ** 2 * (n_**3 - n_))
+            W[cond]["spearman_crabnet_vs_consensus_of_others"] = stats.spearmanr(M[benches.index("crabnet")], -ro.mean(0))[0]
+    agreement = pd.DataFrame(agree_rows)
+    agreement.to_csv(out / "agreement.csv", index=False)
+
+    # effect of noise on g (same campaigns' seeds, scored by noise-free values)
+    noise_rows = []
+    for b in BENCHMARKS:
+        for nz in BENCHMARKS[b]["noise"][1:]:
+            for base in ["none"] + (["gauss"] if b == "crabnet" and nz == "rank" else []):
+                if (b, nz) not in boot or (b, base) not in boot:
+                    continue
+                for m in METHODS:
+                    d = boot[b, nz][m] - boot[b, base][m]
+                    g1 = camp.loc[(camp["benchmark"] == b) & (camp["noise"] == nz) & (camp["method"] == m), "gain"]
+                    g0 = camp.loc[(camp["benchmark"] == b) & (camp["noise"] == base) & (camp["method"] == m), "gain"]
+                    noise_rows.append(
+                        {"benchmark": b, "noise": nz, "baseline": base, "method": m, "gain_noise": g1.mean(), "gain_baseline": g0.mean()}
+                        | {"difference": g1.mean() - g0.mean(), "ci_lo": np.percentile(d, 2.5), "ci_hi": np.percentile(d, 97.5)}
+                    )
+    noise_effect = pd.DataFrame(noise_rows)
+    noise_effect.to_csv(out / "noise_effect.csv", index=False)
+
+    summary = {
+        "budget": N_EVAL,
+        "initial_points_model_based": N_INIT,
+        "campaigns": int(len(camp)),
+        "campaigns_per_cell": camp.groupby(["benchmark", "noise", "method"]).size().describe().to_dict(),
+        "kendall_w": W,
+        "gain_definition": "g = (R - y) / (R - y_ref) on losses (maximized objectives negated); R = median best of random search after 50 evaluations on the same benchmark and noise setting, y_ref = best known value (references.csv)",
+    }
+    (out / "summary.json").write_text(json.dumps(summary, indent=2, default=float))
+    print(rankings.groupby(["benchmark", "noise"]).size().to_string())
+    print(json.dumps(W, indent=1, default=float))
