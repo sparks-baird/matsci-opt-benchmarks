@@ -577,6 +577,17 @@ def finished(rows):
     return {r["campaign"] for r in rows if r.get("done")}
 
 
+def mark_failed(key, log_path, error):
+    """End a campaign whose library call raised: it is scored by what it found."""
+    mine = [r for r in read_log(log_path) if r.get("campaign") == key and "iteration" in r]
+    attempt = max([r["attempt"] for r in mine] + [0])
+    n = len({r["iteration"] for r in mine if r["attempt"] == attempt})
+    row = {"campaign": key, "attempt": attempt, "done": True, "failed": True, "n": n, "error": error[:500]}
+    with open(log_path, "a") as f:
+        f.write(json.dumps(row) + "\n")
+    return n
+
+
 manifest_file = BENCH_DIR / "manifest.json"
 manifest = json.loads(manifest_file.read_text()) if manifest_file.exists() else {"tasks": []}
 
@@ -603,10 +614,21 @@ elif mode == "worker":
             status = "done"
         else:
             bench, noise, method, seed = key.split("/")
-            status = run_campaign(bench, noise, method, int(seed), log_path, [r for r in previous if r["campaign"] == key])
+            try:
+                status = run_campaign(bench, noise, method, int(seed), log_path, [r for r in previous if r["campaign"] == key])
+            except (OSError, json.JSONDecodeError, MemoryError):
+                raise  # infrastructure (Olympus bridge, disk, memory): the task fails and submit resends it
+            except Exception as e:  # the method itself failed, e.g. a GP that cannot be fit
+                n = mark_failed(key, log_path, f"{type(e).__name__}: {e}")
+                status = f"failed after {n} evaluations ({type(e).__name__})"
         print(key, status, f"{time.perf_counter() - t:.1f} s", flush=True)
         if status == "paused":
             sys.exit(3)  # the job script requeues the task
+
+elif mode == "mark_failed":
+    # mark_failed TASK KEY MESSAGE: record a method failure that stopped a worker
+    task, key, message = int(sys.argv[2]), sys.argv[3], sys.argv[4]
+    print(key, "failed after", mark_failed(key, BENCH_DIR / "results" / f"task_{task:04d}.jsonl", message), "evaluations")
 
 elif mode == "manifest":
     # tasks are only ever appended, so a task id keeps its campaigns
@@ -702,25 +724,38 @@ elif mode == "collect":
     out.mkdir(parents=True, exist_ok=True)
     rows = results()
     complete = finished(rows)
+    # a campaign whose method raised ends at its failure (mark_failed); it keeps the
+    # evaluations of that attempt up to the failure and its best value is carried to N_EVAL
+    failed = {r["campaign"]: r for r in rows if r.get("failed")}
     refs = {r["campaign"].split("/")[0]: r for r in rows if "best_noise_free" in r}
     ev = pd.DataFrame([r for r in rows if "iteration" in r and r["campaign"] in complete])
     ev = ev[ev["attempt"] == ev.groupby("campaign")["attempt"].transform("max")]
     ev = ev.drop_duplicates(["campaign", "iteration"]).sort_values(["campaign", "iteration"], ignore_index=True)
+    cut = ev["campaign"].map({k: r["n"] for k, r in failed.items()}).fillna(N_EVAL)
+    ev = ev[ev["iteration"] <= cut].reset_index(drop=True)
+    cols = ["campaign", "attempt", "iteration", "observed", "noise_free", "wall_time_s", "violation"]
+    packed = ev[cols].assign(params=ev["params"].map(json.dumps))
+    packed[["benchmark", "noise", "method", "seed"]] = packed.pop("campaign").str.split("/", expand=True)
+    packed = packed[["benchmark", "noise", "method", "seed"] + cols[1:] + ["params"]]
+    packed.to_csv(out / "evaluations.csv.gz", index=False)
+    fill = []
+    for key, last in ev.groupby("campaign").tail(1).set_index("campaign").iterrows():
+        if key in failed:
+            fill += [{"campaign": key, "attempt": last["attempt"], "iteration": i, "wall_time_s": last["wall_time_s"]} for i in range(int(last["iteration"]) + 1, N_EVAL + 1)]
+    if fill:
+        ev = pd.concat([ev, pd.DataFrame(fill)], ignore_index=True).sort_values(["campaign", "iteration"], ignore_index=True)
     ev[["benchmark", "noise", "method", "seed"]] = ev["campaign"].str.split("/", expand=True)
     ev["seed"] = ev["seed"].astype(int)
     sign = ev["benchmark"].map({b: 1.0 if s["minimize"] else -1.0 for b, s in BENCHMARKS.items()})
     ev["loss"] = sign * ev["noise_free"]
-    ev["best_loss"] = ev.groupby("campaign")["loss"].cummin()
+    ev["best_loss"] = ev["loss"].fillna(np.inf).groupby(ev["campaign"]).cummin().replace(np.inf, np.nan)
     # noise-free value of the point a user would pick: the best observed so far
-    obs = (sign * ev["observed"]).to_numpy()
+    obs = (sign * ev["observed"]).fillna(np.inf).to_numpy()
     pick = np.arange(len(ev))
     for i in range(1, len(ev)):
         same = ev["campaign"].iat[i] == ev["campaign"].iat[i - 1]
         pick[i] = pick[i - 1] if same and obs[pick[i - 1]] <= obs[i] else i
     ev["incumbent_loss"] = ev["loss"].to_numpy()[pick]
-    cols = ["benchmark", "noise", "method", "seed", "attempt", "iteration", "observed", "noise_free"]
-    packed = ev[cols + ["wall_time_s", "violation"]].assign(params=ev["params"].map(json.dumps))
-    packed.to_csv(out / "evaluations.csv.gz", index=False)
 
     camp = ev[ev["iteration"] == N_EVAL].copy()
     # CrabNet: the surrogate at every deposited v2 hyperparameter set (train_frac = 1,
@@ -773,7 +808,9 @@ elif mode == "collect":
     camp["gain"] = (camp["R"] - camp["best_loss"]) / (camp["R"] - camp["y_ref"])
     camp["gain_incumbent"] = (camp["R"] - camp["incumbent_loss"]) / (camp["R"] - camp["y_ref"])
     camp["final_best"] = camp["best_loss"] * camp["benchmark"].map({b: 1.0 if s["minimize"] else -1.0 for b, s in BENCHMARKS.items()})
-    keep = ["benchmark", "noise", "method", "seed", "final_best", "best_loss", "incumbent_loss", "gain", "gain_incumbent", "wall_time_s"]
+    camp["failed_after"] = camp["campaign"].map({k: r["n"] for k, r in failed.items()})
+    camp["error"] = camp["campaign"].map({k: r["error"] for k, r in failed.items()})
+    keep = ["benchmark", "noise", "method", "seed", "final_best", "best_loss", "incumbent_loss", "gain", "gain_incumbent", "wall_time_s", "failed_after", "error"]
     camp[keep].to_csv(out / "campaigns.csv", index=False)
 
     # rankings: bootstrap over campaigns within each method (2,000 resamples)
@@ -898,6 +935,7 @@ elif mode == "collect":
         "campaigns": int(len(camp)),
         "campaigns_per_cell": camp.groupby(["benchmark", "noise", "method"]).size().describe().to_dict(),
         "kendall_w": W,
+        "failed_campaigns": {k: {"after_evaluations": r["n"], "error": r["error"]} for k, r in sorted(failed.items())},
         "ranking_correlation_noise_vs_baseline": rank_change,
         "gain_definition": "g = (R - y) / (R - y_ref) on losses (maximized objectives negated); R = median best of random search after 50 evaluations on the same benchmark and noise setting, y_ref = best known value (references.csv)",
     }
