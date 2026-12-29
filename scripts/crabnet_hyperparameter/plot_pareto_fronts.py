@@ -1,37 +1,33 @@
-"""Plot Pareto fronts for the CrabNet hyperparameter benchmark dataset.
+"""Plot Pareto fronts for the CrabNet hyperparameter benchmark dataset (v2).
 
 Two multi-panel figures are produced, one subplot per objective pair
 (MAE, RMSE, runtime, model size -> six pairwise combinations):
 
-* ``pareto_surrogate`` -- objectives predicted by the released RandomForest
-  surrogate (``surrogate_models.pkl``) evaluated at the median noise
-  percentile (rank = 0.5) for every unique hyperparameter set.
-* ``pareto_rawdata`` -- objectives taken directly from the raw runs
-  (``sobol_regression.csv``), averaged over the repeated evaluations of each
-  identical hyperparameter set.
+* ``pareto_surrogate`` -- objectives predicted by the random forest surrogate refit on
+  v2 (``surrogate_models.pkl`` from ``fit_surrogates_v2.py``) evaluated at the median
+  noise percentile (rank = 0.5) for every unique hyperparameter set.
+* ``pareto_rawdata`` -- objectives taken directly from the v2 runs, averaged over the
+  repeated evaluations of each hyperparameter set. Runtime is averaged over the runs on
+  A100 GPUs only (all but 34 runs).
 
 All four objectives are minimized, so the Pareto front is the lower-left
 frontier of each scatter. Each subplot title reports the Spearman rank
-correlation between the two objectives (this addresses reviewer questions
-about whether the objectives exhibit genuine trade-offs or are simply
-correlated).
+correlation between the two objectives.
 
 A third figure, ``pareto_mae_rmse_zoom``, zooms into the low-error corner of
 MAE vs RMSE for the repeat-averaged sets, the individual runs, and the
 surrogate, with points colored by loss function (``criterion``) and the
-region dominated by the Pareto front shaded.
-
-The dataset and surrogate are the public Zenodo deposition
-``10.5281/zenodo.7694268``. If the files are not found locally they are
-downloaded from Zenodo into a cache directory.
+region dominated by the Pareto front shaded. The numbers behind the figures go to
+``revision/analysis/pareto_summary.json``.
 
 Usage (from the repository root)::
 
-    python scripts/crabnet_hyperparameter/plot_pareto_fronts.py
+    python scripts/crabnet_hyperparameter/plot_pareto_fronts.py \
+        --surrogate ~/crabnet_rerun/surrogates_v2/rf/surrogate_models.pkl
 
 Optional arguments::
 
-    --data-dir DIR   directory holding / caching the Zenodo files
+    --data PATH      v2 table (default: the parquet in data/processed)
     --out-dir DIR    directory to write the figures into
     --sample N       evaluate only N random hyperparameter sets (faster)
 """
@@ -39,9 +35,8 @@ Optional arguments::
 from __future__ import annotations
 
 import argparse
-import os
+import json
 import sys
-import urllib.request
 from itertools import combinations
 from pathlib import Path
 
@@ -58,131 +53,57 @@ plt.rcParams.update({"font.size": 7, "axes.titlesize": 7, "axes.labelsize": 7})
 # --------------------------------------------------------------------------- #
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT_DIR = REPO_ROOT / "reports" / "crabnet_hyperparameter_immi" / "figures"
+DEFAULT_DATA = (
+    REPO_ROOT / "data" / "processed" / "crabnet_hyperparameter" / "crabnet_hyperparameter_v2.parquet"
+)
+SUMMARY = (
+    REPO_ROOT / "reports" / "crabnet_hyperparameter_immi" / "revision" / "analysis" / "pareto_summary.json"
+)
+A100 = "NVIDIA A100-SXM4-80GB"
 
-ZENODO_RECORD = "7694268"
-ZENODO_FILES = {
-    "sobol_regression.csv": (
-        f"https://zenodo.org/api/records/{ZENODO_RECORD}"
-        "/files/sobol_regression.csv/content"
-    ),
-    "surrogate_models.pkl": (
-        f"https://zenodo.org/api/records/{ZENODO_RECORD}"
-        "/files/surrogate_models.pkl/content"
-    ),
-}
-
-# Numeric hyperparameters, in the order the surrogate was fit on.
 NUMERIC = [
-    "N",
-    "alpha",
-    "d_model",
-    "dim_feedforward",
-    "dropout",
-    "emb_scaler",
-    "eps",
-    "epochs_step",
-    "fudge",
-    "heads",
-    "k",
-    "lr",
-    "pe_resolution",
-    "ple_resolution",
-    "pos_scaler",
-    "weight_decay",
-    "batch_size",
-    "out_hidden4",
-    "betas1",
-    "betas2",
+    "N", "alpha", "d_model", "dim_feedforward", "dropout", "emb_scaler", "eps",
+    "epochs_step", "fudge", "heads", "k", "lr", "pe_resolution", "ple_resolution",
+    "pos_scaler", "weight_decay", "batch_size", "out_hidden4", "betas1", "betas2",
     "train_frac",
-]
-# Full feature order the surrogate models expect (28 features; the *_rank
-# column is appended for the mae / rmse / runtime models -> 29 features).
-COMMON28 = NUMERIC + [
-    "bias",
-    "criterion_RobustL1",
-    "criterion_RobustL2",
-    "elem_prop_magpie",
-    "elem_prop_mat2vec",
-    "elem_prop_onehot",
-    "hardware_2080ti",
-]
-# Columns that define a unique hyperparameter set (excludes fixed hardware).
+]  # fmt: skip
+# 26 surrogate inputs (fit_surrogates_v2.py); the *_rank column is appended for the
+# mae / rmse / runtime models
+FEATURES = NUMERIC + [
+    "bias", "use_RobustL1", "elem_prop_magpie", "elem_prop_mat2vec", "elem_prop_onehot",
+]  # fmt: skip
 HP_COLUMNS = NUMERIC + ["bias", "criterion", "elem_prop"]
 
 OBJECTIVES = ["mae", "rmse", "runtime", "model_size"]
 OBJ_LABELS = {
     "mae": "MAE [eV]",
     "rmse": "RMSE [eV]",
-    "runtime": "GPU runtime [s]",
+    "runtime": "A100 runtime [s]",
     "model_size": "model size [$10^6$ parameters]",
 }
+OBJ_SHORT = {"mae": "MAE", "rmse": "RMSE", "runtime": "runtime", "model_size": "model size"}
 RANK_COL = {"mae": "mae_rank", "rmse": "rmse_rank", "runtime": "runtime_rank"}
 
-# Low-error corner shown in the MAE vs RMSE zoom figure [eV].
-ZOOM_MAE = (0.165, 0.235)
-ZOOM_RMSE = (0.43, 0.60)
+# Low-error corner shown in the MAE vs RMSE zoom figure [eV]; set from the data in main
+ZOOM_MAE = (0.0, 1.0)
+ZOOM_RMSE = (0.0, 1.0)
 LOSS_COLORS = {"RobustL1": "#2a78d6", "RobustL2": "#eb6834"}
 INK = "#0b0b0b"
-
-
-# --------------------------------------------------------------------------- #
-# Data loading
-# --------------------------------------------------------------------------- #
-def _resolve_file(name: str, data_dir: Path, repo_candidates: list[Path]) -> Path:
-    """Return a local path to ``name``, downloading from Zenodo if needed."""
-    for cand in repo_candidates:
-        if cand.is_file():
-            print(f"  using local {name}: {cand}")
-            return cand
-    data_dir.mkdir(parents=True, exist_ok=True)
-    dest = data_dir / name
-    if dest.is_file():
-        print(f"  using cached {name}: {dest}")
-        return dest
-    url = ZENODO_FILES[name]
-    print(f"  downloading {name} from {url} ...")
-    urllib.request.urlretrieve(url, dest)  # noqa: S310 (trusted Zenodo URL)
-    return dest
-
-
-def load_inputs(data_dir: Path):
-    """Load the raw dataframe and the surrogate model dictionary."""
-    csv_path = _resolve_file(
-        "sobol_regression.csv",
-        data_dir,
-        [
-            REPO_ROOT
-            / "data"
-            / "processed"
-            / "crabnet_hyperparameter"
-            / "sobol_regression.csv"
-        ],
-    )
-    pkl_path = _resolve_file(
-        "surrogate_models.pkl",
-        data_dir,
-        [REPO_ROOT / "models" / "crabnet_hyperparameter" / "surrogate_models.pkl"],
-    )
-    df = pd.read_csv(csv_path)
-    models = joblib.load(pkl_path)
-    return df, models
 
 
 # --------------------------------------------------------------------------- #
 # Feature construction / prediction
 # --------------------------------------------------------------------------- #
 def build_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Build the 28 surrogate input columns (in fit order) from raw rows."""
+    """Build the 26 surrogate input columns (in fit order) from raw rows."""
     X = pd.DataFrame(index=df.index)
     for col in NUMERIC:
         X[col] = df[col].astype(float)
     X["bias"] = df["bias"].astype(int)
-    X["criterion_RobustL1"] = (df["criterion"] == "RobustL1").astype(int)
-    X["criterion_RobustL2"] = (df["criterion"] == "RobustL2").astype(int)
+    X["use_RobustL1"] = (df["criterion"] == "RobustL1").astype(int)
     for elem in ("magpie", "mat2vec", "onehot"):
         X[f"elem_prop_{elem}"] = (df["elem_prop"] == elem).astype(int)
-    X["hardware_2080ti"] = (df["hardware"] == "2080ti").astype(int)
-    return X[COMMON28]
+    return X[FEATURES]
 
 
 def surrogate_predict(
@@ -191,23 +112,18 @@ def surrogate_predict(
     """Predict all four objectives at a fixed noise percentile ``rank``."""
     preds = {}
     for obj in OBJECTIVES:
-        if obj in RANK_COL:
-            X = features.assign(**{RANK_COL[obj]: rank})
-        else:
-            X = features
-        preds[obj] = models[obj].predict(X.to_numpy())
+        X = features.assign(**{RANK_COL[obj]: rank}) if obj in RANK_COL else features
+        preds[obj] = models[obj].predict(X[models[obj].feature_names_in_])
     return pd.DataFrame(preds, index=features.index)
 
 
 def repeat_average(df: pd.DataFrame) -> pd.DataFrame:
-    """Average objectives over the repeats of each identical parameter set."""
-    keys = [df[c].round(6) if df[c].dtype.kind in "fc" else df[c] for c in HP_COLUMNS]
-    grouped = df.groupby(keys, sort=False)
-    # one representative parameter row per group + averaged objectives
-    reps = grouped[HP_COLUMNS + ["hardware"]].first().reset_index(drop=True)
-    means = grouped[OBJECTIVES].mean().reset_index(drop=True)
-    out = pd.concat([reps, means], axis=1)
-    return out
+    """Average objectives over the repeats of each set (runtime: A100 runs only)."""
+    grouped = df.groupby("set_id", sort=True)
+    reps = grouped[HP_COLUMNS].first()
+    means = grouped[["mae", "rmse", "model_size"]].mean()
+    means["runtime"] = df[df["gpu"] == A100].groupby("set_id")["runtime"].mean()
+    return pd.concat([reps, means[OBJECTIVES]], axis=1).reset_index()
 
 
 # --------------------------------------------------------------------------- #
@@ -239,9 +155,10 @@ def _use_log(values: np.ndarray) -> bool:
 # --------------------------------------------------------------------------- #
 # Plotting
 # --------------------------------------------------------------------------- #
-def plot_panels(data: pd.DataFrame, title: str, out_stem: Path) -> None:
+def plot_panels(data: pd.DataFrame, title: str, out_stem: Path) -> dict:
     """Draw a 2x3 grid of pairwise objective scatters with Pareto fronts."""
     pairs = list(combinations(OBJECTIVES, 2))
+    stats = {}
     fig, axes = plt.subplots(2, 3, figsize=(7.1, 4.7))
     axes = axes.ravel()
     for ax, (ox, oy) in zip(axes, pairs):
@@ -286,10 +203,11 @@ def plot_panels(data: pd.DataFrame, title: str, out_stem: Path) -> None:
         ax.set_xlabel(OBJ_LABELS[ox])
         ax.set_ylabel(OBJ_LABELS[oy])
         rho = _spearman(x, y)
+        stats[f"{ox}-{oy}"] = {"spearman": rho, "n_front": int(mask.sum())}
         ax.set_title(
-            f"{OBJ_LABELS[ox].split(' [')[0]} vs "
-            f"{OBJ_LABELS[oy].split(' [')[0]}  (Spearman "
+            f"{OBJ_SHORT[ox]} vs {OBJ_SHORT[oy]} (Spearman "
             f"$\\rho$={rho:.2f})",
+            fontsize=6.5,
         )
         ax.legend(fontsize=6, loc="upper right", framealpha=0.9, markerscale=1.5)
         ax.grid(True, which="both", ls=":", lw=0.4, alpha=0.5)
@@ -304,11 +222,12 @@ def plot_panels(data: pd.DataFrame, title: str, out_stem: Path) -> None:
     plt.close(fig)
     print(f"  wrote {png}")
     print(f"  wrote {pdf}")
+    return stats
 
 
 def plot_mae_rmse_zoom(
     raw: pd.DataFrame, runs: pd.DataFrame, surrogate: pd.DataFrame, out_stem: Path
-) -> None:
+) -> dict:
     """Zoom into the low-error corner of MAE vs RMSE, colored by loss function.
 
     Panel (a) is the full repeat-averaged scatter with the zoom window drawn on
@@ -324,6 +243,7 @@ def plot_mae_rmse_zoom(
         ("(d) Zoom: surrogate (median percentile)", surrogate, True),
     ]
     rng = np.random.default_rng(0)
+    stats = {}
     fig, axes = plt.subplots(2, 2, figsize=(7.1, 6.8))
     for ax, (title, data, zoom) in zip(axes.ravel(), panels):
         x = data["mae"].to_numpy(dtype=float)
@@ -388,6 +308,7 @@ def plot_mae_rmse_zoom(
         ax.set_ylim(ylim)
 
         rho = _spearman(x[shown], y[shown])
+        stats[title.split(")")[0] + ")"] = {"n_front": int(front.sum()), "spearman_shown": rho, "n_shown": int(shown.sum()), "front_mae": fx.tolist(), "front_rmse": fy.tolist()}
         ax.set_title(
             f"{title}\nPareto front n = {front.sum()}, Spearman $\\rho$ = {rho:.2f}"
         )
@@ -419,22 +340,17 @@ def plot_mae_rmse_zoom(
     plt.close(fig)
     print(f"  wrote {png}")
     print(f"  wrote {pdf}")
+    return stats
 
 
 # --------------------------------------------------------------------------- #
 # Main
 # --------------------------------------------------------------------------- #
 def main(argv: list[str] | None = None) -> int:
+    global ZOOM_MAE, ZOOM_RMSE
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--data-dir",
-        type=Path,
-        default=Path(
-            os.environ.get(
-                "CRABNET_DATA_DIR", Path.home() / ".cache" / "crabnet_hyperparameter"
-            )
-        ),
-    )
+    parser.add_argument("--data", type=Path, default=DEFAULT_DATA)
+    parser.add_argument("--surrogate", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument(
         "--sample",
@@ -445,7 +361,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     print("Loading inputs ...")
-    df, models = load_inputs(args.data_dir)
+    df = pd.read_parquet(args.data)
+    models = joblib.load(args.surrogate)
+    for m in models.values():
+        m.n_jobs = 1  # reproducible tree sums
     print(f"  raw runs: {len(df):,}")
 
     print("Averaging repeats ...")
@@ -457,22 +376,45 @@ def main(argv: list[str] | None = None) -> int:
     print("Evaluating surrogate at median percentile (rank=0.5) ...")
     feats = build_features(raw)
     surrogate = surrogate_predict(models, feats, rank=0.5)
-    surrogate = pd.concat([raw[HP_COLUMNS], surrogate], axis=1)
+    surrogate = pd.concat([raw[["set_id"] + HP_COLUMNS], surrogate], axis=1)
 
+    summary = {"n_sets": len(raw)}
     print("Plotting raw-data Pareto fronts ...")
-    plot_panels(
+    summary["rawdata"] = plot_panels(
         raw,
         "Raw data (objectives averaged over repeats)",
         args.out_dir / "pareto_rawdata",
     )
     print("Plotting surrogate-model Pareto fronts ...")
-    plot_panels(
+    summary["surrogate"] = plot_panels(
         surrogate,
         "Surrogate model (median noise percentile, rank = 0.5)",
         args.out_dir / "pareto_surrogate",
     )
-    print("Plotting MAE vs RMSE low-error zoom ...")
-    plot_mae_rmse_zoom(raw, df, surrogate, args.out_dir / "pareto_mae_rmse_zoom")
+    summary["max_abs_spearman_difference"] = max(
+        abs(summary["rawdata"][k]["spearman"] - summary["surrogate"][k]["spearman"])
+        for k in summary["rawdata"]
+    )
+
+    # zoom window: the same span as the v1 figure, anchored just below the best single run
+    m0 = np.floor((df["mae"].min() - 0.005) * 100) / 100
+    r0 = np.floor((df["rmse"].min() - 0.005) * 100) / 100
+    ZOOM_MAE = (m0, m0 + 0.07)
+    ZOOM_RMSE = (r0, r0 + 0.17)
+    print(f"Plotting MAE vs RMSE low-error zoom {ZOOM_MAE} {ZOOM_RMSE} ...")
+    summary["zoom"] = plot_mae_rmse_zoom(
+        raw, df, surrogate, args.out_dir / "pareto_mae_rmse_zoom"
+    )
+    summary["zoom"]["window_mae"] = ZOOM_MAE
+    summary["zoom"]["window_rmse"] = ZOOM_RMSE
+    best = raw.nsmallest(5, "mae")[["set_id", "mae", "rmse", "criterion", "train_frac"]]
+    summary["best_sets_by_mae"] = best.to_dict("records")
+    best = raw.nsmallest(5, "rmse")[["set_id", "mae", "rmse", "criterion", "train_frac"]]
+    summary["best_sets_by_rmse"] = best.to_dict("records")
+    loss = raw.groupby("criterion")[["mae", "rmse"]].min()
+    summary["best_by_loss"] = loss.to_dict("index")
+    SUMMARY.write_text(json.dumps(summary, indent=1, default=float))
+    print(json.dumps(summary, indent=1, default=float))
     print("Done.")
     return 0
 
