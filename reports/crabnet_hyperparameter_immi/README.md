@@ -1,9 +1,9 @@
-# IMMI Data Descriptor — CrabNet Hyperparameter Benchmark
+# IMMI Data Descriptor: CrabNet Hyperparameter Benchmark
 
 LaTeX project for the *Integrating Materials and Manufacturing Innovation*
 (IMMI, Springer Nature) **Data Descriptor** submission of the CrabNet
-hyperparameter benchmark dataset (Zenodo DOI:
-[10.5281/zenodo.7694268](https://doi.org/10.5281/zenodo.7694268)).
+hyperparameter benchmark dataset (Zenodo: version 2, DOI to be assigned;
+version 1, [10.5281/zenodo.7694268](https://doi.org/10.5281/zenodo.7694268), is superseded).
 
 This is a 1:1 port of the prior Data in Brief manuscript at
 [`reports/crabnet_hyperparameter/Datainbrief.docx`](../crabnet_hyperparameter/Datainbrief.docx)
@@ -16,7 +16,7 @@ scientific rewrite for the IMMI venue can proceed directly in LaTeX.
 | ----------------------- | ---------------------------------------------------- |
 | `manuscript.tex`        | Main manuscript (sn-jnl, sn-mathphys-num style)      |
 | `references.bib`        | Bibliography (mirror of sibling folder, regenerated) |
-| `figures/*.png`         | Figures 1–5 (copied from sibling folder)             |
+| `figures/*.png`         | Figures 1 to 5 (copied from sibling folder)          |
 | `sn-jnl.cls`            | Springer Nature class file (vendored, see LICENSE)   |
 | `sn-mathphys-num.bst`   | Numbered Math/Phys reference style (vendored)        |
 | `latexmkrc`             | `latexmk` configuration                              |
@@ -77,11 +77,11 @@ numbered Math/Phys style and is the closest match.
 IMMI Data Descriptor articles (a sub-class of Technical Articles):
 
 * ≤ 8,000 words.
-* Abstract 150–250 words; 4–6 keywords.
+* Abstract 150 to 250 words; 4 to 6 keywords.
 * American English spelling.
 * The dataset must be deposited in a public repository with a
-  persistent identifier — satisfied by Zenodo
-  [10.5281/zenodo.7694268](https://doi.org/10.5281/zenodo.7694268) (and
+  persistent identifier: satisfied by the Zenodo concept record
+  [10.5281/zenodo.7693715](https://doi.org/10.5281/zenodo.7693715) (and
   the source release [10.5281/zenodo.7694289](https://doi.org/10.5281/zenodo.7694289)).
 
 ## Vendored Springer files
