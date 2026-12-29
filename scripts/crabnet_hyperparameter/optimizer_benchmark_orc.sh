@@ -5,6 +5,7 @@
 #   bash optimizer_benchmark_orc.sh export           # surrogate forests -> .npy (Slurm job)
 #   bash optimizer_benchmark_orc.sh manifest PHASE   # timing | full | crabnet | crabnet_full
 #   bash optimizer_benchmark_orc.sh submit           # submit every task with work left
+#   bash optimizer_benchmark_orc.sh watch            # submit every 10 min until done (detached)
 #   bash optimizer_benchmark_orc.sh status           # queue, campaigns done, orcquota
 #   bash optimizer_benchmark_orc.sh collect          # pack logs, tables and figures
 #
@@ -126,9 +127,12 @@ manifest)
     py manifest "$2"
     ;;
 submit)
+    # one submit at a time (watch and a manual call could otherwise send a task twice)
+    exec 9> "$BENCH_DIR/.submit.lock"
+    flock -n 9 || { echo "another submit is running"; exit 0; }
     # requeued tasks that Slurm held ("user env retrieval failed requeued held") are
     # released; they keep their place, so they are not sent again
-    held="$(squeue --me -h -n "$JOB" -t PD -o "%i %r" | grep -i held | cut -d" " -f1 | paste -sd, -)"
+    held="$(squeue --me -h -n "$JOB" -t PD -o "%i %r" | awk 'tolower($0) ~ /held/ {print $1}' | paste -sd, -)"
     [ -z "$held" ] || { echo "releasing held tasks $held"; scontrol release "$held"; }
     # array task ids of this benchmark that are pending, running or requeued
     queued="$(squeue --me -h -r -n "$JOB" -o "%K" | paste -sd, -)"
@@ -168,6 +172,18 @@ if [ "$rc" = 3 ] && [ "${SLURM_RESTART_COUNT:-0}" -lt 40 ]; then
 fi
 EOF
     ;;
+watch)
+    # on a login node, detached: submit every 10 minutes until every campaign is done
+    # (at most HOURS, default 24), one line per round in logs/watch.log
+    #   setsid nohup bash -l optimizer_benchmark_orc.sh watch > /dev/null 2>&1 < /dev/null &
+    for i in $(seq $((${HOURS:-24} * 6))); do
+        sleep 600
+        line="$(bash "$CODE/optimizer_benchmark_orc.sh" submit 2>&1 | awk '!/gocrypt/' | tail -n 2 | cut -c1-200 | paste -sd" " -)" || true
+        done_line="$(py status 2>&1 | tail -n 1)" || true
+        echo "$(date -u +%FT%TZ) $line | $done_line" >> "$BENCH_DIR/logs/watch.log"
+        case "$done_line" in *" of "*) n="${done_line%% of *}"; rest="${done_line#* of }"; [ "$n" = "${rest%% *}" ] && break ;; esac
+    done
+    ;;
 status)
     squeue --me -n "$JOB" -h -o "%T" | sort | uniq -c
     py status
@@ -179,7 +195,7 @@ collect)
     py collect "${2:-$BENCH_DIR/collected}"
     ;;
 *)
-    echo "usage: bash optimizer_benchmark_orc.sh {setup|export|manifest|submit|status|collect}" >&2
+    echo "usage: bash optimizer_benchmark_orc.sh {setup|export|manifest|submit|watch|status|collect}" >&2
     exit 2
     ;;
 esac
