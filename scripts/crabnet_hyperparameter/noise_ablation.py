@@ -254,7 +254,6 @@ ax_b.plot([75, 95], [75, 95], color="#888888", lw=0.6)
 ax_b.set(xlabel="nominal coverage (%)", ylabel="observed coverage (%)", xticks=[80, 90])
 ax_b.plot([], [], "ko-", ms=4, lw=1, label="MAE")
 ax_b.plot([], [], "ks--", ms=4, lw=1, label="runtime")
-ax_b.legend(frameon=False, loc="upper left")
 
 sd = fig_data["mae"]["g_sd"]
 ax_c.hist(sd[sd > 0], bins=np.logspace(np.log10(sd[sd > 0].min()), np.log10(sd.max()), 50), color="#2a78d6")
@@ -269,6 +268,8 @@ rho = summary["mae"]["heteroskedasticity"]["spearman_sd_vs_mean"]
 ax_d.text(0.02, 0.97, f"Spearman $\\rho$ = {rho:.2f}", transform=ax_d.transAxes, fontsize=7, va="top")
 for ax, label in zip(axes.ravel(), "abcd"):
     ax.set_title(f"({label})", loc="left", fontweight="bold", fontsize=8)
-fig.legend(*ax_a.get_legend_handles_labels(), loc="outside upper center", ncol=3, frameon=False)
+h_a, l_a = ax_a.get_legend_handles_labels()
+h_b, l_b = ax_b.get_legend_handles_labels()
+fig.legend(h_a + h_b, l_a + l_b, loc="outside upper center", ncol=5, frameon=False)
 fig.savefig(FIG_DIR / "noise_ablation.pdf")
 fig.savefig(FIG_DIR / "noise_ablation.png", dpi=300)
