@@ -801,8 +801,10 @@ elif mode == "collect":
     rankings.to_csv(out / "rankings.csv", index=False)
 
     # how well each benchmark separates the methods: share of the variance of g
-    # explained by the method (eta squared), Kruskal-Wallis p, and the number of the
-    # 28 method pairs that differ (Mann-Whitney U, Holm-adjusted p < 0.05)
+    # explained by the method (eta squared), its rank-based counterpart (epsilon
+    # squared = H / (n - 1) from the Kruskal-Wallis H, robust to the long tails of g),
+    # Kruskal-Wallis p, and the number of the 28 method pairs that differ
+    # (Mann-Whitney U, Holm-adjusted p < 0.05)
     sep_rows = []
     for (b, nz), grp in camp.groupby(["benchmark", "noise"], sort=False):
         G = [grp.loc[grp["method"] == m, "gain"].to_numpy() for m in METHODS if m in set(grp["method"])]
@@ -810,8 +812,9 @@ elif mode == "collect":
         eta2 = sum(len(g) * (g.mean() - allg.mean()) ** 2 for g in G) / ((allg - allg.mean()) ** 2).sum()
         p = sorted(stats.mannwhitneyu(G[i], G[j]).pvalue for i in range(len(G)) for j in range(i + 1, len(G)))
         holm = np.maximum.accumulate([min(1.0, (len(p) - k) * pk) for k, pk in enumerate(p)])
+        kw = stats.kruskal(*G)
         sep_rows.append(
-            {"benchmark": b, "noise": nz, "eta_squared": eta2, "kruskal_p": stats.kruskal(*G).pvalue}
+            {"benchmark": b, "noise": nz, "eta_squared": eta2, "epsilon_squared": kw.statistic / (len(allg) - 1), "kruskal_p": kw.pvalue}
             | {"pairs_different": int((holm < 0.05).sum()), "pairs": len(p)}
             | {"spread_of_method_means": max(g.mean() for g in G) - min(g.mean() for g in G)}
         )
@@ -1041,9 +1044,11 @@ elif mode == "collect":
         fig.savefig(out / f"optimizer_convergence.{ext}", dpi=300)
     plt.close(fig)
 
-    # CrabNet in its own units, as in the submitted Figure 5
+    # CrabNet in its own units, as in the submitted Figure 5: (a) best noise-free MAE so
+    # far, mean and standard error over campaigns; (b) after 50 evaluations, one dot per
+    # campaign with the mean and standard error
     if "crabnet" in benches:
-        fig, axk = plt.subplots(figsize=(8.5 / 2.54, 6.5 / 2.54), constrained_layout=True)
+        fig, (axk, axs) = plt.subplots(1, 2, figsize=(17 / 2.54, 6.8 / 2.54), width_ratios=[1.35, 1], constrained_layout=True)
         n_used = {}
         for m in METHODS:
             c = ev[(ev["benchmark"] == "crabnet") & (ev["noise"] == "rank") & (ev["method"] == m)]
@@ -1053,10 +1058,26 @@ elif mode == "collect":
                 axk.plot(c.index, mean, "--" if m in designs else "-", color=colors[m], lw=1.2, label=LABELS[m])
                 axk.fill_between(c.index, mean - se, mean + se, color=colors[m], alpha=0.15, lw=0)
                 n_used[m] = c.shape[1]
-        axk.axhline(ref_loss["crabnet"], color="#666666", lw=0.8, ls=":")
+        for axx in (axk, axs):
+            axx.axhline(ref_loss["crabnet"], color="#666666", lw=0.8, ls=":")
+            axx.grid(axis="y", color="#eeeeee", lw=0.5)
+            axx.set_axisbelow(True)
         axk.set(xlabel="Evaluation", ylabel="Best noise-free MAE so far (eV)", xlim=(1, N_EVAL))
         note = f"{min(n_used.values())} campaigns each" if len(set(n_used.values())) == 1 else "campaigns: " + ", ".join(f"{LABELS[m]} {k}" for m, k in n_used.items())
         axk.legend(fontsize=5.5, frameon=False, ncol=2, title=note, title_fontsize=5.5)
+        axk.set_title("(a)", loc="left", fontsize=7)
+        fin = camp[(camp["benchmark"] == "crabnet") & (camp["noise"] == "rank")]
+        jit = np.random.default_rng(1)
+        shown = [m for m in METHODS if m in set(fin["method"])]
+        for j, m in enumerate(shown):
+            y = fin.loc[fin["method"] == m, "final_best"].to_numpy()
+            axs.plot(j + jit.uniform(-0.18, 0.18, len(y)), y, markers[m], color=colors[m], ms=3, alpha=0.6, mec="none")
+            se = y.std(ddof=1) / np.sqrt(len(y)) if len(y) > 1 else 0.0
+            axs.plot([j - 0.3, j + 0.3], [y.mean()] * 2, color="#191919", lw=1.0)
+            axs.plot([j, j], [y.mean() - se, y.mean() + se], color="#191919", lw=1.0)
+        axs.set_xticks(range(len(shown)), [LABELS[m] for m in shown], rotation=45, ha="right")
+        axs.set_ylabel("Best noise-free MAE after 50 (eV)")
+        axs.set_title("(b)", loc="left", fontsize=7)
         for ext in ("pdf", "png"):
             fig.savefig(out / f"optimizer_crabnet_convergence.{ext}", dpi=300)
         plt.close(fig)
