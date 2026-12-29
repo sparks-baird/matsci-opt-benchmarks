@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run the optimizer comparison (optimizer_benchmark.py) on BYU ORC from a login node.
 #
-#   bash optimizer_benchmark_orc.sh setup            # build the three containers (once)
+#   bash optimizer_benchmark_orc.sh setup            # build the four containers (once)
 #   bash optimizer_benchmark_orc.sh export           # surrogate forests -> .npy (Slurm job)
 #   bash optimizer_benchmark_orc.sh manifest PHASE   # timing | full | crabnet | crabnet_full
 #   bash optimizer_benchmark_orc.sh submit           # submit every task with work left
@@ -17,7 +17,8 @@
 #
 # Containers keep the file count low (home is near its 2M-file limit): main.sif has
 # the optimizers (Python 3.12), olympus.sif has Olympus and TensorFlow 1.15
-# (Python 3.7) and export.sif has scikit-learn 1.0.2 to read the released pickles.
+# (Python 3.7), export.sif has scikit-learn 1.0.2 to read the particle-packing pickle
+# and export14.sif has scikit-learn 1.4.1.post1 for the v2 CrabNet pickle.
 
 set -eo pipefail
 
@@ -80,7 +81,18 @@ From: python:3.10-slim
 %environment
     export OMP_NUM_THREADS=1 PYTHONNOUSERSITE=1
 EOF
-    for e in main olympus export; do
+    cat > "$TMP/export14.def" <<'EOF'
+Bootstrap: docker
+From: python:3.12-slim
+
+%post
+    export PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+    pip install "scikit-learn==1.4.1.post1" "numpy==1.26.4" "scipy==1.13.1" "joblib==1.4.2" "pandas==2.2.3"
+
+%environment
+    export OMP_NUM_THREADS=1 PYTHONNOUSERSITE=1
+EOF
+    for e in main olympus export export14; do
         [ -f "$ENV/$e.sif" ] && { echo "$e.sif exists; delete it to rebuild"; continue; }
         mkdir -p "$TMP/cache_$e" "$TMP/tmp_$e"
         APPTAINER_CACHEDIR="$TMP/cache_$e" APPTAINER_TMPDIR="$TMP/tmp_$e" \
@@ -95,7 +107,8 @@ EOF
     ;;
 export)
     # PP: the fba forest of the particle-packing surrogate. CRABNET_PKL (optional):
-    # the v2 CrabNet surrogate pickle and its key (default mae)
+    # the v2 CrabNet surrogate pickle (~/crabnet_rerun/surrogates_v2/rf/mae.pkl, read
+    # with export14.sif) and its key (default mae; a bare estimator is used as is)
     sbatch --job-name=optbench-export --qos="${QOS_EXPORT:-test}" --time=01:00:00 --mem=96G \
         --output="$BENCH_DIR/logs/export_%j.log" <<EOF
 #!/bin/bash
@@ -103,7 +116,7 @@ module load apptainer/1.2
 apptainer exec "$ENV/export.sif" python "$CODE/optimizer_benchmark.py" export \
     "$BENCH_DIR/particle_packing/surrogate_models.pkl" fba "$BENCH_DIR/forests/particle_packing"
 if [ -n "$CRABNET_PKL" ]; then
-    apptainer exec "$ENV/${CRABNET_ENV:-export}.sif" python "$CODE/optimizer_benchmark.py" export \
+    apptainer exec "$ENV/${CRABNET_ENV:-export14}.sif" python "$CODE/optimizer_benchmark.py" export \
         "$CRABNET_PKL" "${CRABNET_KEY:-mae}" "$BENCH_DIR/forests/crabnet"
 fi
 EOF
@@ -153,7 +166,7 @@ EOF
 status)
     squeue --me -n "$JOB" -h -o "%T" | sort | uniq -c
     py status
-    orcquota 2>/dev/null | grep -A4 "USER HOME" | grep -E "File|Block" || true
+    orcquota 2>/dev/null | grep -A6 "USER HOME" | grep -E "File Usage|Block Usage" || true
     ;;
 collect)
     py collect "${2:-$BENCH_DIR/collected}"

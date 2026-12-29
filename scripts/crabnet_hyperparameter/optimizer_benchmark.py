@@ -807,8 +807,9 @@ elif mode == "collect":
         benches = [b for b in BENCHMARKS if (b, pick_noise[b]) in boot]
         if len(benches) < 2:
             continue
-        M = np.array([[boot[b, pick_noise[b]][m].mean() for m in METHODS] for b in benches])
-        Mb = np.stack([np.column_stack([boot[b, pick_noise[b]][m] for m in METHODS]) for b in benches])  # (n_bench, B, n_methods)
+        common = [m for m in METHODS if all(m in boot[b, pick_noise[b]] for b in benches)]
+        M = np.array([[boot[b, pick_noise[b]][m].mean() for m in common] for b in benches])
+        Mb = np.stack([np.column_stack([boot[b, pick_noise[b]][m] for m in common]) for b in benches])  # (n_bench, B, n_methods)
         for i, a in enumerate(benches):
             for j, c in enumerate(benches):
                 if j <= i:
@@ -825,7 +826,7 @@ elif mode == "collect":
             rk = np.array([stats.rankdata(-Mb[i, k]) for i in range(m_)])
             Wb.append(12 * ((rk.sum(0) - rk.sum(0).mean()) ** 2).sum() / (m_**2 * (n_**3 - n_)))
         w = 12 * ((ranks.sum(0) - ranks.sum(0).mean()) ** 2).sum() / (m_**2 * (n_**3 - n_))
-        W[cond] = {"kendall_w": w, "ci": np.percentile(Wb, [2.5, 97.5]).tolist(), "benchmarks": benches}
+        W[cond] = {"kendall_w": w, "ci": np.percentile(Wb, [2.5, 97.5]).tolist(), "benchmarks": benches, "methods": common}
         others = [b for b in benches if b != "crabnet"]
         if "crabnet" in benches and len(others) > 1:
             Mo = M[[benches.index(b) for b in others]]
@@ -835,21 +836,37 @@ elif mode == "collect":
     agreement = pd.DataFrame(agree_rows)
     agreement.to_csv(out / "agreement.csv", index=False)
 
-    # effect of noise on g (same campaigns' seeds, scored by noise-free values)
-    noise_rows = []
+    # effect of noise on g, paired by seed (a seed starts the same initial design with
+    # and without noise), scored by noise-free values: the best point evaluated
+    # ("difference") and the point a user would pick, the best observed one
+    # ("difference_incumbent"). The four designs evaluate the same points whatever
+    # the noise, so only the second score can change for them.
+    noise_rows, rank_change = [], {}
+    g_tab = camp.set_index(["benchmark", "noise", "method", "seed"])[["gain", "gain_incumbent"]].sort_index()
     for b in BENCHMARKS:
         for nz in BENCHMARKS[b]["noise"][1:]:
             for base in ["none"] + (["gauss"] if b == "crabnet" and nz == "rank" else []):
-                if (b, nz) not in boot or (b, base) not in boot:
-                    continue
+                means = {}
                 for m in METHODS:
-                    d = boot[b, nz][m] - boot[b, base][m]
-                    g1 = camp.loc[(camp["benchmark"] == b) & (camp["noise"] == nz) & (camp["method"] == m), "gain"]
-                    g0 = camp.loc[(camp["benchmark"] == b) & (camp["noise"] == base) & (camp["method"] == m), "gain"]
-                    noise_rows.append(
-                        {"benchmark": b, "noise": nz, "baseline": base, "method": m, "gain_noise": g1.mean(), "gain_baseline": g0.mean()}
-                        | {"difference": g1.mean() - g0.mean(), "ci_lo": np.percentile(d, 2.5), "ci_hi": np.percentile(d, 97.5)}
-                    )
+                    try:
+                        g1, g0 = g_tab.loc[(b, nz, m)], g_tab.loc[(b, base, m)]
+                    except KeyError:
+                        continue
+                    seeds = g1.index.intersection(g0.index)
+                    if len(seeds) < 2:
+                        continue
+                    row = {"benchmark": b, "noise": nz, "baseline": base, "method": m, "n_pairs": len(seeds)}
+                    for col, tag in (("gain", ""), ("gain_incumbent", "_incumbent")):
+                        d = (g1.loc[seeds, col] - g0.loc[seeds, col]).to_numpy()
+                        db = d[rng.integers(0, len(d), (B, len(d)))].mean(axis=1)
+                        row |= {f"gain_noise{tag}": g1.loc[seeds, col].mean(), f"gain_baseline{tag}": g0.loc[seeds, col].mean()}
+                        row |= {f"difference{tag}": d.mean(), f"ci_lo{tag}": np.percentile(db, 2.5), f"ci_hi{tag}": np.percentile(db, 97.5)}
+                        row[f"wilcoxon_p{tag}"] = stats.wilcoxon(d).pvalue if np.any(d != 0) else 1.0
+                    means[m] = (row["gain_noise"], row["gain_baseline"])
+                    noise_rows.append(row)
+                if len(means) > 2:
+                    a, c = np.array(list(means.values())).T
+                    rank_change[f"{b}/{nz}_vs_{base}"] = {"spearman": stats.spearmanr(a, c)[0], "methods": list(means)}
     noise_effect = pd.DataFrame(noise_rows)
     noise_effect.to_csv(out / "noise_effect.csv", index=False)
 
@@ -859,8 +876,168 @@ elif mode == "collect":
         "campaigns": int(len(camp)),
         "campaigns_per_cell": camp.groupby(["benchmark", "noise", "method"]).size().describe().to_dict(),
         "kendall_w": W,
+        "ranking_correlation_noise_vs_baseline": rank_change,
         "gain_definition": "g = (R - y) / (R - y_ref) on losses (maximized objectives negated); R = median best of random search after 50 evaluations on the same benchmark and noise setting, y_ref = best known value (references.csv)",
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=2, default=float))
     print(rankings.groupby(["benchmark", "noise"]).size().to_string())
     print(json.dumps(W, indent=1, default=float))
+
+    # ------------------------------------------------------------------- figures
+    LABELS = {
+        "random": "Random",
+        "grid": "Grid",
+        "sobol": "Sobol",
+        "lhs": "LHS",
+        "ga": "GA (pymoo)",
+        "ax": "Ax (default)",
+        "ax_saasbo": "Ax + SAASBO",
+        "bofire": "BoFire",
+    }
+    NAMES = {
+        "crabnet": "CrabNet v2",
+        "particle_packing": "Particle packing",
+        "fullerenes": "Fullerenes",
+        "suzuki_i": "Suzuki i",
+        "hplc": "HPLC",
+        "oer_plate_3496": "OER plate",
+        "branin": "Branin",
+        "levy": "Levy",
+        "styblinski_tang": "Styblinski-Tang",
+    }
+
+    def long_label(b, sep="\n"):
+        s = BENCHMARKS[b]
+        tags = f"{s['dim']}-D" + (" mixed" if s["choices"] else "") + (", constrained" if s["constraints"] else "")
+        return NAMES[b] + sep + tags.replace(", ", sep if sep == "\n" else ", ")
+
+    palette = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+    colors, markers = dict(zip(METHODS, palette)), dict(zip(METHODS, "osD^vPXh"))
+    designs = ("random", "grid", "sobol", "lhs")
+    plt.rcParams.update({"font.size": 7, "axes.spines.top": False, "axes.spines.right": False})
+    plt.rcParams.update({"axes.edgecolor": "#666666", "xtick.color": "#666666", "ytick.color": "#666666"})
+    plt.rcParams.update({"axes.labelcolor": "#191919", "text.color": "#191919"})
+    dots = [plt.Line2D([], [], ls="none", marker=markers[m], color=colors[m], ms=4.5, mec="white", mew=0.6, label=LABELS[m]) for m in METHODS]
+    benches = [b for b in BENCHMARKS if b in set(camp["benchmark"])]
+    own = {b: BENCHMARKS[b]["noise"][1] for b in benches}
+
+    def point(axk, x, y, lo, hi, m, ylo):
+        axk.plot([x, x], [max(lo, ylo), max(hi, ylo)], color=colors[m], lw=1.0, solid_capstyle="round")
+        if y >= ylo:
+            axk.plot(x, y, markers[m], color=colors[m], ms=4.5, mec="white", mew=0.6, zorder=3)
+        else:  # off the axis: drawn at the edge with its value
+            axk.plot(x, ylo, markers[m], color=colors[m], ms=4.5, mec="white", mew=0.6, zorder=3)
+            axk.annotate(f"{y:.1f}", (x, ylo), xytext=(0, -5), textcoords="offset points", ha="center", va="top", fontsize=5, color="#666666")
+
+    fig = plt.figure(figsize=(17 / 2.54, 14 / 2.54), constrained_layout=True)
+    top, bottom = fig.subfigures(2, 1, height_ratios=[1.1, 1])
+    ax = top.subplots()
+    YLO = -2.0
+    for i, b in enumerate(benches):
+        r = rankings[(rankings["benchmark"] == b) & (rankings["noise"] == own[b])].set_index("method")
+        for j, m in enumerate(METHODS):
+            if m in r.index:
+                point(ax, i + (j - 3.5) * 0.1, *r.loc[m, ["gain_mean", "gain_ci_lo", "gain_ci_hi"]], m, YLO)
+    ax.axhline(0, color="#666666", lw=0.8, ls=":")
+    ax.axhline(1, color="#666666", lw=0.8, ls=":")
+    ax.set_xticks(range(len(benches)), [long_label(b) for b in benches], fontsize=6.5)
+    ax.set_ylabel("Gain over random search after 50 evaluations\n(0 = median random campaign, 1 = best known)")
+    ax.set_xlim(-0.6, len(benches) - 0.4)
+    ax.set_ylim(YLO - 0.45, 1.15)
+    ax.grid(axis="y", color="#e6e6e6", lw=0.5)
+    ax.set_axisbelow(True)
+    ax.legend(handles=dots, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=8, frameon=False, handletextpad=0.2, columnspacing=1.0)
+    ax.set_title("(a)", loc="left", fontsize=7)
+
+    axb, axc = bottom.subplots(1, 2, width_ratios=[1, 1.3])
+    sub = agreement[agreement["condition"] == "noisy"]
+    if len(sub):
+        n = len(benches)
+        mat = np.full((n, n), np.nan)
+        for _, r in sub.iterrows():
+            i, j = benches.index(r["benchmark_a"]), benches.index(r["benchmark_b"])
+            mat[j, i] = r["spearman"]
+        from matplotlib.colors import LinearSegmentedColormap
+
+        cmap = LinearSegmentedColormap.from_list("div", ["#ec4647", "#efefef", "#1757ac"])
+        axb.imshow(np.ma.masked_invalid(mat[1:, :-1]), cmap=cmap, vmin=-1, vmax=1)
+        for i in range(1, n):
+            for j in range(i):
+                if np.isfinite(mat[i, j]):
+                    txt = f"{mat[i, j]:.2f}".replace("0.", ".").replace("-", "\u2212")
+                    axb.text(j, i - 1, txt, ha="center", va="center", fontsize=5.5, color="#191919")
+        axb.set_xticks(range(n - 1), [NAMES[b] for b in benches[:-1]], rotation=60, ha="right", fontsize=6)
+        axb.set_yticks(range(n - 1), [NAMES[b] for b in benches[1:]], fontsize=6)
+        axb.spines[:].set_visible(False)
+        axb.tick_params(length=0)
+        methods_used = W.get("noisy", {}).get("methods", METHODS)
+        title = "(b) Agreement of method rankings (Spearman)"
+        if len(methods_used) < len(METHODS):
+            title += f", {len(methods_used)} methods"
+        axb.set_title(title, loc="left", fontsize=7)
+    adaptive = ["ga", "ax", "ax_saasbo", "bofire"]
+    cats = [(b, own[b], "none", NAMES[b]) for b in benches]
+    if "crabnet" in benches:
+        cats.insert(1, ("crabnet", "rank", "gauss", "CrabNet v2,\nuneven minus\nconstant noise"))
+    for i, (b, nz, base, _) in enumerate(cats):
+        r = noise_effect[(noise_effect["benchmark"] == b) & (noise_effect["noise"] == nz) & (noise_effect["baseline"] == base)]
+        r = r.set_index("method")
+        for j, m in enumerate(adaptive):
+            if m in r.index:
+                point(axc, i + (j - 1.5) * 0.17, *r.loc[m, ["difference", "ci_lo", "ci_hi"]], m, -np.inf)
+    axc.axhline(0, color="#666666", lw=0.8, ls=":")
+    if "crabnet" in benches:
+        axc.axvline(1.5, color="#e6e6e6", lw=0.5)
+    axc.set_xticks(range(len(cats)), [c[3] for c in cats], rotation=60, ha="right", fontsize=6)
+    axc.set_ylabel("Change in gain with noise\n(noise-free scores, paired seeds)")
+    axc.grid(axis="y", color="#e6e6e6", lw=0.5)
+    axc.set_axisbelow(True)
+    axc.set_title("(c) Effect of noise on the adaptive methods", loc="left", fontsize=7)
+    for ext in ("pdf", "png"):
+        fig.savefig(out / f"optimizer_comparison.{ext}", dpi=300)
+    plt.close(fig)
+
+    # convergence on the common scale, one panel per benchmark (own noise model)
+    lines = [plt.Line2D([], [], ls="--" if m in designs else "-", color=colors[m], lw=1.2, label=LABELS[m]) for m in METHODS]
+    curve = ev[ev["noise"] == ev["benchmark"].map(own)].copy()
+    Rk = R.to_dict()
+    curve["gain"] = [(Rk[(b, nz)] - y) / (Rk[(b, nz)] - ref_loss[b]) for b, nz, y in zip(curve["benchmark"], curve["noise"], curve["best_loss"])]
+    fig, axes = plt.subplots(3, 3, figsize=(17 / 2.54, 15 / 2.54), sharex=True, sharey=True, constrained_layout=True)
+    for axk, b in zip(axes.flat, benches):
+        for m in METHODS:
+            c = curve[(curve["benchmark"] == b) & (curve["method"] == m)].groupby("iteration")["gain"].mean()
+            if len(c):
+                axk.plot(c.index, c, "--" if m in designs else "-", color=colors[m], lw=1.2)
+        axk.axhline(0, color="#666666", lw=0.6, ls=":")
+        axk.axhline(1, color="#666666", lw=0.6, ls=":")
+        axk.set_title(long_label(b, sep=", "), fontsize=7)
+        axk.grid(color="#eeeeee", lw=0.5)
+    axes.flat[0].set(ylim=(-3, 1.2), xlim=(1, N_EVAL))
+    for axk in axes[-1]:
+        axk.set_xlabel("Evaluation")
+    for axk in axes[:, 0]:
+        axk.set_ylabel("Gain over random")
+    fig.legend(handles=lines, loc="outside lower center", ncol=8, frameon=False, handlelength=2.2, columnspacing=1.2)
+    for ext in ("pdf", "png"):
+        fig.savefig(out / f"optimizer_convergence.{ext}", dpi=300)
+    plt.close(fig)
+
+    # CrabNet in its own units, as in the submitted Figure 5
+    if "crabnet" in benches:
+        fig, axk = plt.subplots(figsize=(8.5 / 2.54, 6.5 / 2.54), constrained_layout=True)
+        n_used = {}
+        for m in METHODS:
+            c = ev[(ev["benchmark"] == "crabnet") & (ev["noise"] == "rank") & (ev["method"] == m)]
+            c = c.pivot(index="iteration", columns="seed", values="best_loss")
+            if c.shape[1]:
+                mean, se = c.mean(axis=1), c.std(axis=1, ddof=1) / np.sqrt(c.shape[1])
+                axk.plot(c.index, mean, "--" if m in designs else "-", color=colors[m], lw=1.2, label=LABELS[m])
+                axk.fill_between(c.index, mean - se, mean + se, color=colors[m], alpha=0.15, lw=0)
+                n_used[m] = c.shape[1]
+        axk.axhline(ref_loss["crabnet"], color="#666666", lw=0.8, ls=":")
+        axk.set(xlabel="Evaluation", ylabel="Best noise-free MAE so far (eV)", xlim=(1, N_EVAL))
+        note = f"{min(n_used.values())} campaigns each" if len(set(n_used.values())) == 1 else "campaigns: " + ", ".join(f"{LABELS[m]} {k}" for m, k in n_used.items())
+        axk.legend(fontsize=5.5, frameon=False, ncol=2, title=note, title_fontsize=5.5)
+        for ext in ("pdf", "png"):
+            fig.savefig(out / f"optimizer_crabnet_convergence.{ext}", dpi=300)
+        plt.close(fig)
