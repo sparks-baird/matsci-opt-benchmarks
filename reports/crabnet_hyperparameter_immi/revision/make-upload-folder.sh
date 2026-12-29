@@ -22,10 +22,11 @@ mkdir -p "${UP}"
 cp "${MANU_DIR}"/{manuscript.tex,references.bib,sn-jnl.cls,sn-mathphys-num.bst} "${UP}/"
 cp "${SCRIPT_DIR}"/{manuscript_diff.tex,response-to-reviewers.tex} "${UP}/"
 
-# figures: \includegraphics paths are relative to ../figures (the tracked-changes
-# source also shows the submitted version's figures, some in figures/submitted/)
+# figures: \includegraphics paths are relative to ../figures; commented-out lines
+# (such as the submitted version's figures in the tracked-changes source) are skipped
 for doc in "${DOCS[@]}"; do
-  grep -o '\\includegraphics\(\[[^]]*\]\)\?{[^}]*}' "${UP}/${doc}.tex" |
+  grep -v '^[[:space:]]*%' "${UP}/${doc}.tex" |
+    grep -o '\\includegraphics\(\[[^]]*\]\)\?{[^}]*}' |
     sed 's/.*{\(.*\)}$/\1/' | grep -v '#'
 done | sort -u | while read -r fig; do
   cp "${MANU_DIR}/figures/${fig}" "${UP}/"
