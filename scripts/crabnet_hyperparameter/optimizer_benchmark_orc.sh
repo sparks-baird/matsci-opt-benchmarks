@@ -10,8 +10,9 @@
 #
 # A task stops itself before its time limit and requeues itself (scontrol requeue),
 # resuming from its log. submit is safe to repeat and catches everything else
-# (preempted and cancelled tasks, failures): it sends every task that has unfinished
-# campaigns and is not pending or running.
+# (preempted and cancelled tasks, failures): it releases requeued tasks that Slurm
+# held and sends every task that has unfinished campaigns and is not pending or
+# running.
 # Settings: BENCH_DIR (default ~/matsci_runs/optimizer_benchmark), QOS (standby),
 # TIME (00:59:00), MEM (6G), MAX_QUEUED (800 array tasks), THROTTLE (running at once).
 #
@@ -125,6 +126,10 @@ manifest)
     py manifest "$2"
     ;;
 submit)
+    # requeued tasks that Slurm held ("user env retrieval failed requeued held") are
+    # released; they keep their place, so they are not sent again
+    held="$(squeue --me -h -n "$JOB" -t PD -o "%i %r" | grep -i held | cut -d" " -f1 | paste -sd, -)"
+    [ -z "$held" ] || { echo "releasing held tasks $held"; scontrol release "$held"; }
     # array task ids of this benchmark that are pending, running or requeued
     queued="$(squeue --me -h -r -n "$JOB" -o "%K" | paste -sd, -)"
     n_queued="$(awk -F, '{print NF}' <<< "$queued")"
