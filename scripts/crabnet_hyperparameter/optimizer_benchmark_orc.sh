@@ -9,11 +9,11 @@
 #   bash optimizer_benchmark_orc.sh status           # queue, campaigns done, orcquota
 #   bash optimizer_benchmark_orc.sh collect          # pack logs, tables and figures
 #
-# A task stops itself before its time limit and requeues itself (scontrol requeue),
-# resuming from its log. submit is safe to repeat and catches everything else
-# (preempted and cancelled tasks, failures): it releases requeued tasks that Slurm
-# held and sends every task that has unfinished campaigns and is not pending or
-# running.
+# A task stops itself before its time limit; the next submit sends it again and it
+# resumes from its log. submit is safe to repeat and catches everything else
+# (preempted, held and cancelled tasks, failures): it cancels tasks that Slurm
+# requeued and held, and sends every task that has unfinished campaigns and is not
+# pending or running. watch runs submit every 5 minutes until every campaign is done.
 # Settings: BENCH_DIR (default ~/matsci_runs/optimizer_benchmark), QOS (standby),
 # TIME (00:59:00), MEM (6G), MAX_QUEUED (800 array tasks), THROTTLE (running at once).
 #
@@ -130,10 +130,11 @@ submit)
     # one submit at a time (watch and a manual call could otherwise send a task twice)
     exec 9> "$BENCH_DIR/.submit.lock"
     flock -n 9 || { echo "another submit is running"; exit 0; }
-    # requeued tasks that Slurm held ("user env retrieval failed requeued held") are
-    # released; they keep their place, so they are not sent again
-    held="$(squeue --me -h -n "$JOB" -t PD -o "%i %r" | awk 'tolower($0) ~ /held/ {print $1}' | paste -sd, -)"
-    [ -z "$held" ] || { echo "releasing held tasks $held"; scontrol release "$held"; }
+    # tasks that Slurm requeued and then held ("user env retrieval failed requeued
+    # held", after a preemption or a requeue) do not start again when released, so
+    # they are cancelled here and sent again below as new jobs
+    held="$(squeue --me -h -n "$JOB" -t PD -o "%i %r" | awk 'tolower($0) ~ /held/ {print $1}' | paste -sd" " -)"
+    [ -z "$held" ] || { echo "cancelling $(wc -w <<< "$held") held tasks"; scancel $held; sleep 5; }
     # array task ids of this benchmark that are pending, running or requeued
     queued="$(squeue --me -h -r -n "$JOB" -o "%K" | paste -sd, -)"
     n_queued="$(awk -F, '{print NF}' <<< "$queued")"
@@ -164,20 +165,19 @@ rc=$?
 grep -v -i "warn" "$SOCK.out" | grep -v "^\[INFO" | tail -n 200
 kill "$BRIDGE" 2>/dev/null || true
 rm -f "$SOCK" "$SOCK.out"
-# exit code 3: the worker paused before the time limit with campaigns left; put the
-# task back in the queue (at most 40 times) so it resumes from its log
-if [ "$rc" = 3 ] && [ "${SLURM_RESTART_COUNT:-0}" -lt 40 ]; then
-    echo "paused; requeue $((${SLURM_RESTART_COUNT:-0} + 1))"
-    scontrol requeue "${SLURM_ARRAY_JOB_ID}_${SLURM_ARRAY_TASK_ID}"
-fi
+# exit code 3: the worker paused before the time limit with campaigns left; the next
+# submit (watch runs it every 5 minutes) sends the task again and it resumes from its
+# log. (Tasks requeued with scontrol requeue were often held by Slurm on ORC.)
+[ "$rc" = 3 ] && echo "paused at $(date -u +%FT%TZ); submit sends it again"
+exit 0
 EOF
     ;;
 watch)
-    # on a login node, detached: submit every 10 minutes until every campaign is done
+    # on a login node, detached: submit every 5 minutes until every campaign is done
     # (at most HOURS, default 24), one line per round in logs/watch.log
     #   setsid nohup bash -l optimizer_benchmark_orc.sh watch > /dev/null 2>&1 < /dev/null &
-    for i in $(seq $((${HOURS:-24} * 6))); do
-        sleep 600
+    for i in $(seq $((${HOURS:-24} * 12))); do
+        sleep 300
         line="$(bash "$CODE/optimizer_benchmark_orc.sh" submit 2>&1 | awk '!/gocrypt/' | tail -n 2 | cut -c1-200 | paste -sd" " -)" || true
         done_line="$(py status 2>&1 | tail -n 1)" || true
         echo "$(date -u +%FT%TZ) $line | $done_line" >> "$BENCH_DIR/logs/watch.log"
