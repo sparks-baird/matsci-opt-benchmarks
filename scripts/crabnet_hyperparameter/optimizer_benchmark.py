@@ -1031,9 +1031,8 @@ elif mode == "collect":
         axb.spines[:].set_visible(False)
         axb.tick_params(length=0)
         methods_used = W.get("noisy", {}).get("methods", METHODS)
-        title = "(b) Agreement of method rankings (Spearman)"
-        if len(methods_used) < len(METHODS):
-            title += f", {len(methods_used)} methods"
+        title = "(b) Agreement of method rankings\n(Spearman correlation"
+        title += f", {len(methods_used)} methods)" if len(methods_used) < len(METHODS) else ")"
         axb.set_title(title, loc="left", fontsize=7)
     adaptive = ["ga", "ax", "ax_saasbo", "bofire"]
     cats = [(b, own[b], "none", NAMES[b]) for b in benches]
@@ -1052,7 +1051,7 @@ elif mode == "collect":
     axc.set_ylabel("Change in gain with noise\n(noise-free scores, paired seeds)")
     axc.grid(axis="y", color="#e6e6e6", lw=0.5)
     axc.set_axisbelow(True)
-    axc.set_title("(c) Effect of noise on the adaptive methods", loc="left", fontsize=7)
+    axc.set_title("(c) Effect of noise on the adaptive methods\n(with noise minus without)", loc="left", fontsize=7)
     for ext in ("pdf", "png"):
         fig.savefig(out / f"optimizer_comparison.{ext}", dpi=300)
     plt.close(fig)

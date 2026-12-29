@@ -15,7 +15,9 @@
 # requeued and held, and sends every task that has unfinished campaigns and is not
 # pending or running. watch runs submit every 5 minutes until every campaign is done.
 # Settings: BENCH_DIR (default ~/matsci_runs/optimizer_benchmark), QOS (standby),
-# TIME (00:59:00), MEM (6G), MAX_QUEUED (800 array tasks), THROTTLE (running at once).
+# TIME (00:59:00), MEM (6G), MAX_QUEUED (800 array tasks), THROTTLE (running at once),
+# EXCLUDE (nodes to avoid; on 29 Dec 2026 every launch on cs-1-1 failed with "user env
+# retrieval failed").
 #
 # Containers keep the file count low (home is near its 2M-file limit): main.sif has
 # the optimizers (Python 3.12), olympus.sif has Olympus and TensorFlow 1.15
@@ -146,7 +148,7 @@ submit)
         exit 0
     fi
     echo "submitting tasks $todo"
-    sbatch --job-name="$JOB" --array="$todo${THROTTLE:+%$THROTTLE}" --qos="$QOS" --time="$TIME" \
+    sbatch --job-name="$JOB" --array="$todo${THROTTLE:+%$THROTTLE}" --qos="$QOS" --time="$TIME" ${EXCLUDE:+--exclude="$EXCLUDE"} \
         --mem="$MEM" --nodes=1 --ntasks=1 --cpus-per-task=1 --requeue --open-mode=append \
         --output="$BENCH_DIR/logs/task_%a.log" --export=ALL,BENCH_DIR="$BENCH_DIR",CODE="$CODE",ENV="$ENV" <<'EOF'
 #!/bin/bash
