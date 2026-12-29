@@ -242,9 +242,12 @@ every benchmark.
   constant standard deviation equal to the root-mean-square deviation of the rank noise
   (0.0084 eV over 4,000 random feasible points and 16 ranks each). The rank noise is
   uneven: its per-point standard deviation runs from 0.0026 to 0.0146 eV (5th to 95th
-  percentile).
+  percentile). For the noise ratio of the feature table (`references.csv`) the RMS over
+  500 feasible Sobol points is 0.0090 eV for `rank` and 0.0087 eV for `gauss`, and the
+  standard deviation of the noise-free MAE over 16,384 feasible Sobol points is 0.134 eV.
 - **Particle packing `rank`**: `fba_rank ~ U(0, 1)`, noise-free at 0.5 (RMS 0.0179;
-  per-point standard deviation 0.0076 to 0.0213).
+  per-point standard deviation 0.0076 to 0.0213). For the noise ratio: RMS 0.0162 over the
+  500 Sobol points and noise-free standard deviation 0.0027 over the 16,384.
 - **Olympus emulators `bnn`**: one draw of the Bayesian neural network weights, which is
   Olympus's default emulator output; noise-free: the mean of 100 draws.
 - **Olympus test functions `gauss`**: Olympus `GaussianNoise` with a scale of 10% of the

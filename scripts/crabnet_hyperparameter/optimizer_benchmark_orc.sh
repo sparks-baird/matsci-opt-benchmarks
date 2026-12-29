@@ -5,7 +5,7 @@
 #   bash optimizer_benchmark_orc.sh export           # surrogate forests -> .npy (Slurm job)
 #   bash optimizer_benchmark_orc.sh manifest PHASE   # timing | full | crabnet | crabnet_full
 #   bash optimizer_benchmark_orc.sh submit           # submit every task with work left
-#   bash optimizer_benchmark_orc.sh watch            # submit every 10 min until done (detached)
+#   bash optimizer_benchmark_orc.sh watch            # submit every 5 min until done (detached)
 #   bash optimizer_benchmark_orc.sh status           # queue, campaigns done, orcquota
 #   bash optimizer_benchmark_orc.sh collect          # tables and figures
 #   bash optimizer_benchmark_orc.sh pack             # all logs in one .tar.gz
