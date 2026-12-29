@@ -169,6 +169,8 @@ status)
     orcquota 2>/dev/null | grep -A6 "USER HOME" | grep -E "File Usage|Block Usage" || true
     ;;
 collect)
+    # CRABNET_DATA: the v2 data (adds the surrogate at the deposited sets as a reference)
+    export CRABNET_DATA="${CRABNET_DATA:-$HOME/crabnet_rerun/zenodo_v2/crabnet_hyperparameter_v2.parquet}"
     py collect "${2:-$BENCH_DIR/collected}"
     ;;
 *)

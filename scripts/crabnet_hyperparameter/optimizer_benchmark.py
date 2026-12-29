@@ -723,6 +723,21 @@ elif mode == "collect":
     packed.to_csv(out / "evaluations.csv.gz", index=False)
 
     camp = ev[ev["iteration"] == N_EVAL].copy()
+    # CrabNet: the surrogate at every deposited v2 hyperparameter set (train_frac = 1,
+    # rank 0.5) is one more reference candidate; the best measured set mean (sets run
+    # at train_frac >= 0.99) is reported next to it
+    data_ref = {}
+    crab_data = Path(os.environ.get("CRABNET_DATA", "none"))
+    if crab_data.exists() and "crabnet" in set(camp["benchmark"]):
+        d = pd.read_parquet(crab_data)
+        sets = d.groupby("set_id").first()
+        P = [{k: float(r[k]) for k in CRABNET} | {"bias": str(bool(r["bias"])), "criterion": r["criterion"], "elem_prop": r["elem_prop"]} for _, r in sets.iterrows()]
+        P = [p for p in P if violation("crabnet", p) <= 1e-9]
+        setup("crabnet")
+        X = [forest_features("crabnet", p, 0.5) for p in P]
+        clean = np.concatenate([predict(cache["forest", "crabnet"], X[i : i + 4096]) for i in range(0, len(X), 4096)])
+        data_ref = {"dataset_emulated_best": float(clean.min()), "dataset_sets": len(P)}
+        data_ref["dataset_measured_best"] = float(d[d["train_frac"] >= 0.99].groupby("set_id")["mae"].mean().min())
     ref_rows, ref_loss = [], {}
     for b in [b for b in BENCHMARKS if b in set(camp["benchmark"])]:
         s = 1.0 if BENCHMARKS[b]["minimize"] else -1.0
@@ -734,12 +749,16 @@ elif mode == "collect":
             cand["known_optimum"] = s * info["known_optimum"]
         if "dataset_emulated" in info:
             cand["dataset_emulated_best"] = min(s * v for v in info["dataset_emulated"])
+        if b == "crabnet" and data_ref:
+            cand["dataset_emulated_best"] = data_ref["dataset_emulated_best"]
         ref_loss[b] = min(cand.values())
         row = {"benchmark": b, "direction": "minimize" if s > 0 else "maximize"}
         row |= {k: s * v for k, v in cand.items()} | {"reference": s * ref_loss[b]}
         row["random_median"] = s * camp.loc[(camp["benchmark"] == b) & (camp["method"] == "random"), "best_loss"].median()
         if "dataset_measured" in info:
             row["dataset_measured_best"] = s * min(s * v for v in info["dataset_measured"])
+        if b == "crabnet" and data_ref:
+            row["dataset_measured_best"] = data_ref["dataset_measured_best"]
         row["sobol_sd"] = refs.get(b, {}).get("sobol_std")
         for nz in BENCHMARKS[b]["noise"][1:]:
             row[f"noise_rms_{nz}"] = refs.get(b, {}).get(f"noise_rms_{nz}")
