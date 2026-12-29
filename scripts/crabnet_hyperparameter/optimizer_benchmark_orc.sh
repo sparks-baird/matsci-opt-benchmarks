@@ -1,0 +1,156 @@
+#!/bin/bash
+# Run the optimizer comparison (optimizer_benchmark.py) on BYU ORC from a login node.
+#
+#   bash optimizer_benchmark_orc.sh setup            # build the three containers (once)
+#   bash optimizer_benchmark_orc.sh export           # surrogate forests -> .npy (Slurm job)
+#   bash optimizer_benchmark_orc.sh manifest PHASE   # timing | full | crabnet | crabnet_full
+#   bash optimizer_benchmark_orc.sh submit           # submit every task with work left
+#   bash optimizer_benchmark_orc.sh status           # queue, campaigns done, orcquota
+#   bash optimizer_benchmark_orc.sh collect          # pack logs, tables and figures
+#
+# submit is safe to repeat and is how preempted or paused tasks get rerun: it sends
+# every task that has unfinished campaigns and is not pending or running. A task
+# stops itself before its time limit and the next submit resumes it from its log.
+# Settings: BENCH_DIR (default ~/matsci_runs/optimizer_benchmark), QOS (standby),
+# TIME (00:59:00), MEM (6G), MAX_QUEUED (800 array tasks), THROTTLE (running at once).
+#
+# Containers keep the file count low (home is near its 2M-file limit): main.sif has
+# the optimizers (Python 3.12), olympus.sif has Olympus and TensorFlow 1.15
+# (Python 3.7) and export.sif has scikit-learn 1.0.2 to read the released pickles.
+
+set -eo pipefail
+
+ACTION="$1"
+CODE="${CODE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
+export BENCH_DIR="${BENCH_DIR:-$HOME/matsci_runs/optimizer_benchmark}"
+ENV="$BENCH_DIR/env"
+QOS="${QOS:-standby}"
+TIME="${TIME:-00:59:00}"
+MEM="${MEM:-6G}"
+MAX_QUEUED="${MAX_QUEUED:-800}"
+JOB=optbench
+module load apptainer/1.2
+mkdir -p "$BENCH_DIR/logs" "$BENCH_DIR/results" "$ENV"
+py() { apptainer exec "$ENV/main.sif" python "$CODE/optimizer_benchmark.py" "$@"; }
+
+case "$ACTION" in
+setup)
+    # login nodes have internet access; ORC allows only root-mapped fakeroot builds
+    TMP="${TMPDIR:-/tmp}/optbench_build"
+    mkdir -p "$TMP"
+    cat > "$TMP/main.def" <<'EOF'
+Bootstrap: docker
+From: python:3.12-slim
+
+%post
+    export PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+    pip install torch --index-url https://download.pytorch.org/whl/cpu
+    pip install "ax-platform==1.3.1" "botorch[fully_bayesian]==0.18.1" "bofire[optimization]==0.5.0" \
+        "pymoo==0.6.2" matplotlib joblib pyarrow
+
+%environment
+    export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONNOUSERSITE=1
+EOF
+    cat > "$TMP/olympus.def" <<'EOF'
+Bootstrap: docker
+From: python:3.7-slim
+
+%post
+    export PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+    pip install "numpy==1.18.5" "tensorflow==1.15.5" "tensorflow-probability==0.8.0" "protobuf==3.20.3" \
+        "pandas==1.3.5" "scipy==1.5.4" "scikit-learn==0.24.2" "matplotlib==3.3.4" "seaborn==0.11.2" \
+        "sqlalchemy==1.3.24" pyyaml "silence-tensorflow==1.1.1" "cloudpickle==1.1.1" pkginfo
+    mkdir -p /opt/olympus
+    python -c "import urllib.request; urllib.request.urlretrieve('https://github.com/aspuru-guzik-group/olympus/archive/440b6b58ebfcaa2391cff7e94b570fb4fda98d68.tar.gz', '/tmp/olympus.tar.gz')"
+    tar -xzf /tmp/olympus.tar.gz -C /opt/olympus --strip-components=1 && rm /tmp/olympus.tar.gz
+    mkdir -p /opt/olympus/src/olympus/.scratch
+
+%environment
+    export PYTHONPATH=/opt/olympus/src TF_CPP_MIN_LOG_LEVEL=3 OMP_NUM_THREADS=1 PYTHONNOUSERSITE=1
+EOF
+    cat > "$TMP/export.def" <<'EOF'
+Bootstrap: docker
+From: python:3.10-slim
+
+%post
+    export PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+    pip install "scikit-learn==1.0.2" "numpy==1.23.5" "scipy==1.9.3" "joblib==1.2.0" "pandas==1.5.3"
+
+%environment
+    export OMP_NUM_THREADS=1 PYTHONNOUSERSITE=1
+EOF
+    for e in main olympus export; do
+        [ -f "$ENV/$e.sif" ] && { echo "$e.sif exists; delete it to rebuild"; continue; }
+        mkdir -p "$TMP/cache_$e" "$TMP/tmp_$e"
+        APPTAINER_CACHEDIR="$TMP/cache_$e" APPTAINER_TMPDIR="$TMP/tmp_$e" \
+            apptainer build --ignore-subuid --fakeroot "$TMP/$e.sif" "$TMP/$e.def"
+        cp "$TMP/$e.sif" "$ENV/$e.sif"
+    done
+    # particle-packing surrogate (Zenodo 7696165, 4.0 GB; scikit-learn 1.0.1 pickle)
+    mkdir -p "$BENCH_DIR/particle_packing"
+    [ -f "$BENCH_DIR/particle_packing/surrogate_models.pkl" ] || curl -sSL \
+        -o "$BENCH_DIR/particle_packing/surrogate_models.pkl" \
+        https://zenodo.org/api/records/7696165/files/surrogate_models.pkl/content
+    ;;
+export)
+    # PP: the fba forest of the particle-packing surrogate. CRABNET_PKL (optional):
+    # the v2 CrabNet surrogate pickle and its key (default mae)
+    sbatch --job-name=optbench-export --qos="${QOS_EXPORT:-test}" --time=01:00:00 --mem=96G \
+        --output="$BENCH_DIR/logs/export_%j.log" <<EOF
+#!/bin/bash
+module load apptainer/1.2
+apptainer exec "$ENV/export.sif" python "$CODE/optimizer_benchmark.py" export \
+    "$BENCH_DIR/particle_packing/surrogate_models.pkl" fba "$BENCH_DIR/forests/particle_packing"
+if [ -n "$CRABNET_PKL" ]; then
+    apptainer exec "$ENV/${CRABNET_ENV:-export}.sif" python "$CODE/optimizer_benchmark.py" export \
+        "$CRABNET_PKL" "${CRABNET_KEY:-mae}" "$BENCH_DIR/forests/crabnet"
+fi
+EOF
+    ;;
+manifest)
+    py manifest "$2"
+    ;;
+submit)
+    # array task ids of this benchmark that are pending, running or requeued
+    queued="$(squeue --me -h -r -n "$JOB" -o "%K" | paste -sd, -)"
+    n_queued="$(awk -F, '{print NF}' <<< "$queued")"
+    room=$((MAX_QUEUED - n_queued))
+    todo=""
+    [ "$room" -le 0 ] || todo="$(py todo --exclude "$queued" --limit "$room")"
+    if [ -z "$todo" ]; then
+        echo "nothing to submit ($n_queued tasks queued)"
+        exit 0
+    fi
+    echo "submitting tasks $todo"
+    sbatch --job-name="$JOB" --array="$todo${THROTTLE:+%$THROTTLE}" --qos="$QOS" --time="$TIME" \
+        --mem="$MEM" --nodes=1 --ntasks=1 --cpus-per-task=1 --requeue --open-mode=append \
+        --output="$BENCH_DIR/logs/task_%a.log" --export=ALL,BENCH_DIR="$BENCH_DIR",CODE="$CODE",ENV="$ENV" <<'EOF'
+#!/bin/bash
+# One array task: the Olympus bridge in the background, then the worker, which stops
+# itself before the time limit (TIME_LIMIT_S) and resumes from its log next time.
+module load apptainer/1.2
+export TIME_LIMIT_S="${TIME_LIMIT_S:-3240}"
+SOCK="/tmp/optbench_${SLURM_JOB_ID}.sock"
+apptainer exec "$ENV/olympus.sif" python "$CODE/olympus_bridge.py" "$SOCK" > /dev/null 2>&1 &
+BRIDGE=$!
+for i in $(seq 180); do [ -S "$SOCK" ] && break; sleep 1; done
+echo "task $SLURM_ARRAY_TASK_ID job $SLURM_JOB_ID on $(hostname) at $(date -u +%FT%TZ)"
+OLYMPUS_SOCKET="$SOCK" apptainer exec "$ENV/main.sif" python "$CODE/optimizer_benchmark.py" \
+    worker "$SLURM_ARRAY_TASK_ID" 2>&1 | grep -v -i "warn" || true
+kill "$BRIDGE" 2>/dev/null || true
+rm -f "$SOCK"
+EOF
+    ;;
+status)
+    squeue --me -n "$JOB" -h -o "%T" | sort | uniq -c
+    py status
+    orcquota 2>/dev/null | grep -A4 "USER HOME" | grep -E "File|Block" || true
+    ;;
+collect)
+    py collect "${2:-$BENCH_DIR/collected}"
+    ;;
+*)
+    echo "usage: bash optimizer_benchmark_orc.sh {setup|export|manifest|submit|status|collect}" >&2
+    exit 2
+    ;;
+esac
