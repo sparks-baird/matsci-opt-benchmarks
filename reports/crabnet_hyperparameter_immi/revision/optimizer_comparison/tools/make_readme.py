@@ -25,7 +25,12 @@ camp = pd.read_csv(d / "campaigns.csv")
 s = json.loads((d / "summary.json").read_text())
 ref = pd.read_csv(d / "references.csv")
 n_done = len(camp)
-results = [f"## Results ({stamp}: {n_done:,} of 3,040 campaigns)", "", summary_md.read_text().strip(), ""]
+summary = summary_md.read_text()
+if "{{" in summary:  # placeholders filled by tools/fill.py (results/text_values.json)
+    for k, x in json.loads((d / "text_values.json").read_text())["values"].items():
+        summary = summary.replace("{{" + k + "}}", x.replace("$-$", "\u2212").replace("~", " "))
+    assert "{{" not in summary, "run tools/fill.py first"
+results = [f"## Results ({stamp}: {n_done:,} of 3,040 campaigns)", "", summary.strip(), ""]
 results += ["### Gain over random search after 50 evaluations, each benchmark's own noise", "",
             "Mean gain over the campaigns, with the 95% bootstrap interval of the strategy's rank (1 = best) in parentheses.", "",
             get("Gain (rank 95% interval), own"), ""]

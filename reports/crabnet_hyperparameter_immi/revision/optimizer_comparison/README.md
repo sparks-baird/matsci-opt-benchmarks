@@ -11,7 +11,7 @@ figures), `olympus_bridge.py` (Olympus in its own Python 3.7 container) and
 
 ## Results (interim, collected 22:33 UTC on 29 December 2026: 2,934 of 3,040 campaigns)
 
-**Interim.** Every benchmark is complete except CrabNet with Ax and with Ax + SAASBO, whose campaigns were still running (finished when this was collected: Ax 1 of 60 and Ax + SAASBO 14 of 60, over the three noise settings). The CrabNet numbers below change when they finish; the rest are final.
+**Interim.** Collected while campaigns were still running; finished at the time, over the noise settings: CrabNet with Ax, 1 of 60; CrabNet with Ax + SAASBO, 14 of 60; Styblinski-Tang with Ax, 39 of 40. Every other strategy is complete on every benchmark. Numbers for CrabNet and Styblinski-Tang, and the agreement between benchmarks, change when the rest finish; the others are final.
 
 **Result in plain terms.** CrabNet does not rank or separate the optimizers more informatively than the established benchmarks. Its ranking of the strategies agrees with the consensus of the other eight benchmarks (Spearman 0.86), and the strategy explains less of the variation in the gain on CrabNet (epsilon squared 0.37) than on any Olympus emulator or test function (0.56 to 0.71). On almost every benchmark the model-based strategies lead, the space-filling designs and the GA stay near random search, and grid search is erratic (good on fullerenes and suzuki_i, whose best points lie on the bounds of the space, which the grid levels include, and far below random on HPLC, Levy and Styblinski-Tang). What distinguishes CrabNet is difficulty and noise: the best strategy closes only part of the gap between random search and the best known value after 50 evaluations, as on HPLC and the 23-D Styblinski-Tang function, and its measured noise is small next to the spread of MAE over the space (RMS 0.009 eV against an SD of 0.134 eV), so it barely changes the outcome. It is also smallest where the MAE is lowest (RMS 0.005 eV among the best tenth of the points sampled by random search and the space-filling designs, 0.008 eV over all of them). Constant Gaussian noise of the same average size therefore gives the same ranking of the strategies (Spearman 0.94 between the two rankings) but a worse best observation, the point a user would pick: for the non-adaptive designs its gain falls by 0.11 with constant noise and by 0.03 with the measured noise (the best point evaluated does not change in either case). A constant-noise stand-in would overstate what noise costs on this problem. The particle-packing surrogate is the opposite case: at 1,000 particles its noise is six times the spread of its noise-free values, and with that noise the model-based strategies lose their whole advantage (mean gain 0.82 without noise, 0.03 with it).
 
@@ -282,6 +282,7 @@ In this folder:
 | `results/references.csv` | reference values, random-search medians, noise sizes |
 | `results/summary.json` | Kendall's W, ranking correlations with and without noise, failed campaigns, definitions |
 | `results/evaluations.csv.gz` | every evaluation: observed and noise-free value, attempt, wall time, constraint violation (parameters are in the logs on ORC) |
+| `results/text_values.json` | the numbers `tools/fill.py` puts into the drop-in text and the summary, and the check of each claim the text makes |
 | `manuscript_section4_optimizers.tex` | drop-in paragraph and figure environments for Section 4 |
 | `feature_table.tex` | the benchmark table |
 | `response_reviewer2_utility.tex` | draft answer to Reviewer 2's point on practical utility |
@@ -344,5 +345,8 @@ When `status` reports all 3,040 campaigns done:
     python tools/fill.py results .            # drop-in text from templates/
     python tools/make_readme.py results README.md templates/summary.md "collected <date>"
 
-`templates/summary.md` is the plain-language summary at the top of the Results, written
-by hand: check it against the new numbers before committing.
+`fill.py` fills the numbers of the drop-in text and of the plain-language summary
+(`templates/summary.md`) and checks each qualitative claim they make (for example that
+CrabNet separates the strategies less sharply than every Olympus benchmark). It prints a
+warning for any claim the new numbers no longer support; rewrite that sentence in the
+template and run both steps again. The checks are in `results/text_values.json`.

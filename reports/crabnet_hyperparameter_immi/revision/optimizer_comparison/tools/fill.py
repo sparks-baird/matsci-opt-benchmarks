@@ -68,6 +68,42 @@ sent += f", against {c.loc['random', 'mae']:.3f}~eV for random search, {des.min(
 v["CRAB_SENTENCE"] = sent
 done = len(camp)
 v["INTERIM_NOTE"] = "" if done >= 3040 else f" % INTERIM: {done} of 3,040 campaigns; CrabNet numbers change when the remaining campaigns finish"
+
+# interim note for the README summary: which strategy/benchmark cells are incomplete
+METHODS = ["random", "grid", "sobol", "lhs", "ga", "ax", "ax_saasbo", "bofire"]
+LABEL = {"crabnet": "CrabNet", "particle_packing": "particle packing", "fullerenes": "fullerenes", "suzuki_i": "suzuki_i", "hplc": "HPLC", "oer_plate_3496": "the OER plate", "branin": "Branin", "levy": "Levy", "styblinski_tang": "Styblinski-Tang"}
+MNAME = {"ax": "Ax", "ax_saasbo": "Ax + SAASBO", "bofire": "BoFire", "ga": "the GA", "random": "random search", "grid": "grid search", "sobol": "Sobol", "lhs": "LHS"}
+expected = {b: 60 if b == "crabnet" else 40 for b in OWN}  # 20 seeds x noise settings
+cnt = camp.groupby(["benchmark", "method"]).size()
+short = [(b, m, int(cnt.get((b, m), 0))) for b in OWN for m in METHODS if cnt.get((b, m), 0) < expected[b]]
+if short:
+    cells = "; ".join(f"{LABEL[b]} with {MNAME[m]}, {k} of {expected[b]}" for b, m, k in short)
+    benches = sorted({LABEL[b] for b, _, _ in short})
+    v["INTERIM_MD"] = (f"**Interim.** Collected while campaigns were still running; finished at the time, over the noise settings: {cells}. "
+                       f"Every other strategy is complete on every benchmark. Numbers for {' and '.join(benches)}, and the agreement between benchmarks, change when the rest finish; the others are final.")
+else:
+    v["INTERIM_MD"] = ""
+
+# the qualitative claims of the texts, checked against the numbers
+ne_all = pd.read_csv(d / "noise_effect.csv")
+crab_noise = ne_all[(ne_all.benchmark == "crabnet") & (ne_all.noise == "rank") & (ne_all.baseline == "none") & ne_all.method.isin(["ga"] + BO)]
+pick = {nz: -ne.loc[ne.noise == nz, "difference_incumbent"].mean() for nz in ("rank", "gauss")}
+crab_best = rk[(rk.benchmark == "crabnet") & (rk.noise == "rank")]["gain_mean"].max()
+checks = {
+    "CrabNet separates less sharply than every Olympus benchmark (epsilon2)": bool(e["crabnet"] < e[OLY].min()),
+    "CrabNet ranking agrees with the consensus of the others (rho >= 0.7)": bool(W["spearman_crabnet_vs_consensus_of_others"] >= 0.7),
+    "BO gain on CrabNet below every 2- to 5-D benchmark": bool(bo["crabnet", "rank"] < min(bo[b, OWN[b]] for b in LOW)),
+    "BO gain on CrabNet within 0.15 of HPLC or Styblinski-Tang": bool(min(abs(bo["crabnet", "rank"] - bo["hplc", "bnn"]), abs(bo["crabnet", "rank"] - bo["styblinski_tang", "gauss"])) <= 0.15),
+    "best strategy on CrabNet closes only part of the gap (mean gain < 0.8)": bool(crab_best < 0.8),
+    "rank and gauss noise give the same CrabNet ranking (rho >= 0.8)": bool(s["ranking_correlation_noise_vs_baseline"]["crabnet/rank_vs_gauss"]["spearman"] >= 0.8),
+    "constant noise costs the picked point more than the measured noise": bool(pick["gauss"] > pick["rank"]),
+    "noise barely changes CrabNet for the adaptive methods (|difference| < 0.1)": bool((crab_noise["difference"].abs() < 0.1).all()),
+    "particle-packing noise removes the BO advantage (gain > 0.6 without, < 0.2 with)": bool(bo["particle_packing", "none"] > 0.6 and bo["particle_packing", "rank"] < 0.2),
+}
+for k, ok in checks.items():
+    if not ok:
+        print("WARNING, claim no longer holds, rewrite the text:", k, file=sys.stderr)
+(d / "text_values.json").write_text(json.dumps({"campaigns_done": done, "values": v, "checks": checks}, indent=1))
 for name in ("manuscript_section4_optimizers.tex", "response_reviewer2_utility.tex"):
     t = Path(__file__).resolve().parent.parent.joinpath("templates", name).read_text()
     for k, x in v.items():
