@@ -227,7 +227,7 @@ if complete:
         f"and scoring instead the best set each campaign ran at any fidelity, which an optimizer could identify only by running it at full fidelity, gave the same result ({dif(sfd, 'hyperband')}, and {dif(sfd, 'tpe_hyperband')}). "
         + (f"BoFire at full fidelity was the only strategy that beat random search ({mae(smf, 'bofire')}~eV; {dif(smf, 'bofire')})." if smf.loc["bofire", "minus_random_ci_hi"] < 0 else
            f"No strategy clearly beat random search: BoFire at full fidelity came closest ({mae(smf, 'bofire')}~eV; {dif(smf, 'bofire')}).")
-        + f"{mfbo_sentence} "
+        + f"{mfbo_sentence}\n\n"
         "In the multi-objective test, the strategies minimized MAE and runtime at \\texttt{train\\_frac} = 1 for 50 evaluations. "
         f"We scored the hypervolume of the noise-free points each campaign found, in MAE and $\\log_{{10}}$ runtime, as a share of that of the best front known (from the surrogate at the {mi['deposited_sets_feasible']:,} feasible deposited sets and every point evaluated in the test), "
         f"with the reference point fixed at {ref['mae_eV']:.2f}~eV and {10 ** ref['log10_runtime_s']:.0f}~s, the worst values of the deposited sets' front plus 10\\% of its range. "
