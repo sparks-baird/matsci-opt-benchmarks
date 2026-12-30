@@ -12,7 +12,7 @@
 #   CURRENT  = manuscript.tex                          (the live, edited file)
 #
 # Output:
-#   revision/manuscript_diff.pdf                       (additions underlined,
+#   revision/manuscript_diff.tex and .pdf              (additions underlined,
 #                                                       deletions struck through)
 #
 # Notes:
@@ -55,8 +55,8 @@ echo ">> building markup PDF ..."
 
 mv -f "${MANU_DIR}/manuscript_diff.pdf" "${OUT_PDF}"
 
-# Tidy intermediates (the *.tex is regenerated on every run).
+# Tidy intermediates and keep the diff source next to its PDF.
 ( cd "${MANU_DIR}" && latexmk -c manuscript_diff.tex >/dev/null 2>&1 || true )
-rm -f "${DIFF_TEX}"
+mv -f "${DIFF_TEX}" "${SCRIPT_DIR}/manuscript_diff.tex"
 
-echo ">> wrote ${OUT_PDF}"
+echo ">> wrote ${OUT_PDF} and ${SCRIPT_DIR}/manuscript_diff.tex"

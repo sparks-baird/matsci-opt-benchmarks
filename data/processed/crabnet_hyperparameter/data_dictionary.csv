@@ -1,0 +1,63 @@
+column,type and range,units,description
+run_id,int,,"run identifier, 0 to 173202"
+set_id,int,,"hyperparameter set identifier (41,543 sets); repeats of a set share it"
+v1_row,int,,row index of the same run in the superseded v1 table sobol_regression.csv
+sample_seed,int,,seed of the random training subset drawn with train_frac
+N,"int, 1 to 10",,number of attention layers
+alpha,"float, 0 to 1",,Lookahead optimizer step size
+d_model,"int, 100 to 1024",,model (embedding) dimension
+dim_feedforward,"int, 1024 to 4096",,width of the feed-forward sublayers
+dropout,"float, 0 to 1",,dropout probability
+emb_scaler,"float, 0 to 1",,weight of the element embedding; emb_scaler + pos_scaler <= 1
+eps,"float, 1e-7 to 1e-4",,optimizer epsilon
+epochs_step,"int, 5 to 20",,training epochs divided by four
+fudge,"float, 0 to 0.1",,random perturbation of element fractions during training
+heads,"int, 1 to 10",,number of attention heads
+k,"int, 2 to 10",,Lookahead synchronization period
+lr,"float, 1e-4 to 6e-3",,learning rate
+pe_resolution,"int, 2500 to 10000",,resolution of the fractional encoding
+ple_resolution,"int, 2500 to 10000",,resolution of the log fractional encoding
+pos_scaler,"float, 0 to 1",,weight of the fractional encoding; the log fractional encoding receives 1 - emb_scaler - pos_scaler
+weight_decay,"float, 0 to 1",,weight decay
+batch_size,"int, 32 to 256",,batch size
+out_hidden4,"int, 32 to 512",,"width of the last hidden layer of the output network (the four layers are 8, 4, 2 and 1 times this)"
+betas1,"float, 0.5 to 0.9999",,optimizer beta 1; betas1 <= betas2
+betas2,"float, 0.5 to 0.9999",,optimizer beta 2
+bias,boolean,,CrabNet bias flag
+criterion,"RobustL1, RobustL2",,loss function
+elem_prop,"mat2vec, magpie, onehot",,element featurization
+train_frac,"float, 0.01 to 1",,fraction of each training split used (fidelity parameter)
+mae,float,eV,"test MAE averaged over the five Matbench folds, with a new network trained for each fold"
+rmse,float,eV,test RMSE averaged over the five Matbench folds
+runtime,float,s,wall-clock time of the run (all five folds) on the GPU in gpu
+model_size,int,,number of trainable parameters
+gpu,string,,"GPU model (NVIDIA A100-SXM4-80GB for all but 34 runs: 17 on NVIDIA L40S, 17 on Tesla P100-PCIE-16GB)"
+mae_rank,"float, 0 to 1",,dense percentile rank of mae within the runs of the same set
+rmse_rank,"float, 0 to 1",,dense percentile rank of rmse within the runs of the same set
+runtime_rank,"float, 0 to 1",,dense percentile rank of runtime within the NVIDIA A100-SXM4-80GB runs of the same set (empty for the other 34 runs)
+v1_runtime,float,s,wall-clock time of the same run in v1 on one NVIDIA RTX 2080 Ti
+fold0_mae,float,eV,test MAE on Matbench fold 0
+fold0_rmse,float,eV,test RMSE on Matbench fold 0
+fold0_mape,float,,"test mean absolute percentage error on fold 0 as a fraction, over targets with |band gap| > 1e-5 eV (Matbench definition)"
+fold0_max_error,float,eV,largest absolute test error on fold 0
+fold0_runtime,float,s,"time to build, train and score the fold 0 network"
+fold1_mae,float,eV,test MAE on Matbench fold 1
+fold1_rmse,float,eV,test RMSE on Matbench fold 1
+fold1_mape,float,,"test mean absolute percentage error on fold 1 as a fraction, over targets with |band gap| > 1e-5 eV (Matbench definition)"
+fold1_max_error,float,eV,largest absolute test error on fold 1
+fold1_runtime,float,s,"time to build, train and score the fold 1 network"
+fold2_mae,float,eV,test MAE on Matbench fold 2
+fold2_rmse,float,eV,test RMSE on Matbench fold 2
+fold2_mape,float,,"test mean absolute percentage error on fold 2 as a fraction, over targets with |band gap| > 1e-5 eV (Matbench definition)"
+fold2_max_error,float,eV,largest absolute test error on fold 2
+fold2_runtime,float,s,"time to build, train and score the fold 2 network"
+fold3_mae,float,eV,test MAE on Matbench fold 3
+fold3_rmse,float,eV,test RMSE on Matbench fold 3
+fold3_mape,float,,"test mean absolute percentage error on fold 3 as a fraction, over targets with |band gap| > 1e-5 eV (Matbench definition)"
+fold3_max_error,float,eV,largest absolute test error on fold 3
+fold3_runtime,float,s,"time to build, train and score the fold 3 network"
+fold4_mae,float,eV,test MAE on Matbench fold 4
+fold4_rmse,float,eV,test RMSE on Matbench fold 4
+fold4_mape,float,,"test mean absolute percentage error on fold 4 as a fraction, over targets with |band gap| > 1e-5 eV (Matbench definition)"
+fold4_max_error,float,eV,largest absolute test error on fold 4
+fold4_runtime,float,s,"time to build, train and score the fold 4 network"

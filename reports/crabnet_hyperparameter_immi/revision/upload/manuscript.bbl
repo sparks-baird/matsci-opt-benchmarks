@@ -1,0 +1,954 @@
+%% BioMed_Central_Bib_Style_v1.01
+
+\begin{thebibliography}{43}
+% BibTex style file: bmc-mathphys.bst (version 2.1), 2014-07-24
+\ifx \bisbn   \undefined \def \bisbn  #1{ISBN #1}\fi
+\ifx \binits  \undefined \def \binits#1{#1}\fi
+\ifx \bauthor  \undefined \def \bauthor#1{#1}\fi
+\ifx \batitle  \undefined \def \batitle#1{#1}\fi
+\ifx \bjtitle  \undefined \def \bjtitle#1{#1}\fi
+\ifx \bvolume  \undefined \def \bvolume#1{\textbf{#1}}\fi
+\ifx \byear  \undefined \def \byear#1{#1}\fi
+\ifx \bissue  \undefined \def \bissue#1{#1}\fi
+\ifx \bfpage  \undefined \def \bfpage#1{#1}\fi
+\ifx \blpage  \undefined \def \blpage #1{#1}\fi
+\ifx \burl  \undefined \def \burl#1{\textsf{#1}}\fi
+\ifx \doiurl  \undefined \def \doiurl#1{\url{https://doi.org/#1}}\fi
+\ifx \betal  \undefined \def \betal{\textit{et al.}}\fi
+\ifx \binstitute  \undefined \def \binstitute#1{#1}\fi
+\ifx \binstitutionaled  \undefined \def \binstitutionaled#1{#1}\fi
+\ifx \bctitle  \undefined \def \bctitle#1{#1}\fi
+\ifx \beditor  \undefined \def \beditor#1{#1}\fi
+\ifx \bpublisher  \undefined \def \bpublisher#1{#1}\fi
+\ifx \bbtitle  \undefined \def \bbtitle#1{#1}\fi
+\ifx \bedition  \undefined \def \bedition#1{#1}\fi
+\ifx \bseriesno  \undefined \def \bseriesno#1{#1}\fi
+\ifx \blocation  \undefined \def \blocation#1{#1}\fi
+\ifx \bsertitle  \undefined \def \bsertitle#1{#1}\fi
+\ifx \bsnm \undefined \def \bsnm#1{#1}\fi
+\ifx \bsuffix \undefined \def \bsuffix#1{#1}\fi
+\ifx \bparticle \undefined \def \bparticle#1{#1}\fi
+\ifx \barticle \undefined \def \barticle#1{#1}\fi
+\bibcommenthead
+\ifx \bconfdate \undefined \def \bconfdate #1{#1}\fi
+\ifx \botherref \undefined \def \botherref #1{#1}\fi
+\ifx \url \undefined \def \url#1{\textsf{#1}}\fi
+\ifx \bchapter \undefined \def \bchapter#1{#1}\fi
+\ifx \bbook \undefined \def \bbook#1{#1}\fi
+\ifx \bcomment \undefined \def \bcomment#1{#1}\fi
+\ifx \oauthor \undefined \def \oauthor#1{#1}\fi
+\ifx \citeauthoryear \undefined \def \citeauthoryear#1{#1}\fi
+\ifx \endbibitem  \undefined \def \endbibitem {}\fi
+\ifx \bconflocation  \undefined \def \bconflocation#1{#1}\fi
+\ifx \arxivurl  \undefined \def \arxivurl#1{\textsf{#1}}\fi
+\csname PreBibitemsHook\endcsname
+
+%%% 1
+\bibitem[\protect\citeauthoryear{Ghoreishi
+  et~al.}{2019}]{Existing01_Ghoreishi2019}
+\begin{barticle}
+\bauthor{\bsnm{Ghoreishi}, \binits{S.F.}},
+\bauthor{\bsnm{Molkeri}, \binits{A.}},
+\bauthor{\bsnm{Arr{\'o}yave}, \binits{R.}},
+\bauthor{\bsnm{Allaire}, \binits{D.}},
+\bauthor{\bsnm{Srivastava}, \binits{A.}}:
+\batitle{Efficient use of multiple information sources in material design}.
+\bjtitle{Acta Materialia}
+\bvolume{180},
+\bfpage{260}--\blpage{271}
+(\byear{2019})
+\doiurl{10.1016/j.actamat.2019.09.009}
+\end{barticle}
+\endbibitem
+
+%%% 2
+\bibitem[\protect\citeauthoryear{Kandasamy
+  et~al.}{2020}]{Existing02_Kandasamy2020_Dragonfly}
+\begin{barticle}
+\bauthor{\bsnm{Kandasamy}, \binits{K.}},
+\bauthor{\bsnm{Vysyaraju}, \binits{K.R.}},
+\bauthor{\bsnm{Neiswanger}, \binits{W.}},
+\bauthor{\bsnm{Paria}, \binits{B.}},
+\bauthor{\bsnm{Collins}, \binits{C.R.}},
+\bauthor{\bsnm{Schneider}, \binits{J.}},
+\bauthor{\bsnm{P{\'o}czos}, \binits{B.}},
+\bauthor{\bsnm{Xing}, \binits{E.P.}}:
+\batitle{Tuning hyperparameters without grad students: Scalable and robust
+  bayesian optimisation with dragonfly}.
+\bjtitle{Journal of Machine Learning Research}
+\bvolume{21}(\bissue{81}),
+\bfpage{1}--\blpage{40}
+(\byear{2020})
+\end{barticle}
+\endbibitem
+
+%%% 3
+\bibitem[\protect\citeauthoryear{Sabanza-Gil
+  et~al.}{2025}]{SabanzaGil2025_MFBO}
+\begin{barticle}
+\bauthor{\bsnm{Sabanza-Gil}, \binits{V.}},
+\bauthor{\bsnm{Barbano}, \binits{R.}},
+\bauthor{\bsnm{Guti{\'e}rrez}, \binits{D.P.}},
+\bauthor{\bsnm{Luterbacher}, \binits{J.S.}},
+\bauthor{\bsnm{Hern{\'a}ndez-Lobato}, \binits{J.M.}},
+\bauthor{\bsnm{Schwaller}, \binits{P.}},
+\bauthor{\bsnm{Roch}, \binits{L.}}:
+\batitle{Best practices for multi-fidelity {B}ayesian optimization in materials
+  and molecular research}.
+\bjtitle{Nature Computational Science}
+\bvolume{5}(\bissue{7}),
+\bfpage{572}--\blpage{581}
+(\byear{2025})
+\doiurl{10.1038/s43588-025-00768-8}
+\end{barticle}
+\endbibitem
+
+%%% 4
+\bibitem[\protect\citeauthoryear{Gantzler et~al.}{2023}]{Gantzler2023_MFBO_COF}
+\begin{barticle}
+\bauthor{\bsnm{Gantzler}, \binits{N.}},
+\bauthor{\bsnm{Deshwal}, \binits{A.}},
+\bauthor{\bsnm{Doppa}, \binits{J.R.}},
+\bauthor{\bsnm{Simon}, \binits{C.M.}}:
+\batitle{Multi-fidelity {B}ayesian optimization of covalent organic frameworks
+  for xenon/krypton separations}.
+\bjtitle{Digital Discovery}
+\bvolume{2},
+\bfpage{1937}--\blpage{1956}
+(\byear{2023})
+\doiurl{10.1039/D3DD00117B}
+\end{barticle}
+\endbibitem
+
+%%% 5
+\bibitem[\protect\citeauthoryear{Hanaoka}{2022}]{Existing03_Hanaoka2022}
+\begin{barticle}
+\bauthor{\bsnm{Hanaoka}, \binits{K.}}:
+\batitle{Comparison of conceptually different multi-objective {B}ayesian
+  optimization methods for material design problems}.
+\bjtitle{Materials Today Communications}
+\bvolume{31},
+\bfpage{103440}
+(\byear{2022})
+\doiurl{10.1016/j.mtcomm.2022.103440}
+\end{barticle}
+\endbibitem
+
+%%% 6
+\bibitem[\protect\citeauthoryear{H{\"a}se
+  et~al.}{2018}]{Existing04_Hase2018_Chimera}
+\begin{barticle}
+\bauthor{\bsnm{H{\"a}se}, \binits{F.}},
+\bauthor{\bsnm{Roch}, \binits{L.M.}},
+\bauthor{\bsnm{Aspuru-Guzik}, \binits{A.}}:
+\batitle{Chimera: Enabling hierarchy based multi-objective optimization for
+  self-driving laboratories}.
+\bjtitle{Chemical Science}
+\bvolume{9}(\bissue{39}),
+\bfpage{7642}--\blpage{7655}
+(\byear{2018})
+\doiurl{10.1039/C8SC02239A}
+\end{barticle}
+\endbibitem
+
+%%% 7
+\bibitem[\protect\citeauthoryear{Ament et~al.}{2023}]{Ament2023_LogEI}
+\begin{bchapter}
+\bauthor{\bsnm{Ament}, \binits{S.}},
+\bauthor{\bsnm{Daulton}, \binits{S.}},
+\bauthor{\bsnm{Eriksson}, \binits{D.}},
+\bauthor{\bsnm{Balandat}, \binits{M.}},
+\bauthor{\bsnm{Bakshy}, \binits{E.}}:
+\bctitle{Unexpected improvements to expected improvement for {B}ayesian
+  optimization}.
+In: \bbtitle{Advances in Neural Information Processing Systems 36 (NeurIPS)}
+(\byear{2023})
+\end{bchapter}
+\endbibitem
+
+%%% 8
+\bibitem[\protect\citeauthoryear{Baird
+  et~al.}{2022}]{Existing05_Baird2022_CrabNet}
+\begin{barticle}
+\bauthor{\bsnm{Baird}, \binits{S.G.}},
+\bauthor{\bsnm{Liu}, \binits{M.}},
+\bauthor{\bsnm{Sparks}, \binits{T.D.}}:
+\batitle{High-dimensional {B}ayesian optimization of 23 hyperparameters over
+  100 iterations for an attention-based network to predict materials property:
+  A case study on {CrabNet} using {A}x platform and {SAASBO}}.
+\bjtitle{Computational Materials Science}
+\bvolume{211},
+\bfpage{111505}
+(\byear{2022})
+\doiurl{10.1016/j.commatsci.2022.111505}
+\end{barticle}
+\endbibitem
+
+%%% 9
+\bibitem[\protect\citeauthoryear{Eriksson and
+  Jankowiak}{2021}]{Existing06_Eriksson2021_SAASBO}
+\begin{bchapter}
+\bauthor{\bsnm{Eriksson}, \binits{D.}},
+\bauthor{\bsnm{Jankowiak}, \binits{M.}}:
+\bctitle{High-dimensional {B}ayesian optimization with sparse axis-aligned
+  subspaces}.
+In: \bbtitle{Proceedings of the 37th Conference on Uncertainty in Artificial
+  Intelligence (UAI)}.
+\bsertitle{Proceedings of Machine Learning Research},
+vol. \bseriesno{161}
+(\byear{2021}).
+\doiurl{10.48550/arXiv.2103.00349}
+\end{bchapter}
+\endbibitem
+
+%%% 10
+\bibitem[\protect\citeauthoryear{Hvarfner
+  et~al.}{2024}]{Hvarfner2024_VanillaBO}
+\begin{bchapter}
+\bauthor{\bsnm{Hvarfner}, \binits{C.}},
+\bauthor{\bsnm{Hellsten}, \binits{E.O.}},
+\bauthor{\bsnm{Nardi}, \binits{L.}}:
+\bctitle{Vanilla {B}ayesian optimization performs great in high dimensions}.
+In: \bbtitle{Proceedings of the 41st International Conference on Machine
+  Learning (ICML)}.
+\bsertitle{Proceedings of Machine Learning Research},
+vol. \bseriesno{235},
+pp. \bfpage{20793}--\blpage{20817}
+(\byear{2024})
+\end{bchapter}
+\endbibitem
+
+%%% 11
+\bibitem[\protect\citeauthoryear{Papenmeier
+  et~al.}{2023}]{Papenmeier2023_Bounce}
+\begin{bchapter}
+\bauthor{\bsnm{Papenmeier}, \binits{L.}},
+\bauthor{\bsnm{Nardi}, \binits{L.}},
+\bauthor{\bsnm{Poloczek}, \binits{M.}}:
+\bctitle{Bounce: Reliable high-dimensional {B}ayesian optimization for
+  combinatorial and mixed spaces}.
+In: \bbtitle{Advances in Neural Information Processing Systems 36 (NeurIPS)}
+(\byear{2023})
+\end{bchapter}
+\endbibitem
+
+%%% 12
+\bibitem[\protect\citeauthoryear{Baird
+  et~al.}{2023a}]{Existing07_09_Baird2023_Compactness}
+\begin{barticle}
+\bauthor{\bsnm{Baird}, \binits{S.G.}},
+\bauthor{\bsnm{Hall}, \binits{J.R.}},
+\bauthor{\bsnm{Sparks}, \binits{T.D.}}:
+\batitle{Compactness matters: Improving {B}ayesian optimization efficiency of
+  materials formulations through invariant search spaces}.
+\bjtitle{Computational Materials Science}
+\bvolume{224},
+\bfpage{112134}
+(\byear{2023})
+\doiurl{10.1016/j.commatsci.2023.112134} .
+\bcomment{Supersedes ChemRxiv preprints doi:10.26434/chemrxiv-2022-nz2w8-v2 and
+  doi:10.26434/chemrxiv-2022-nz2w8-v3.}
+\end{barticle}
+\endbibitem
+
+%%% 13
+\bibitem[\protect\citeauthoryear{Baird
+  et~al.}{2023b}]{Existing08_Baird2023_HardSphere}
+\begin{barticle}
+\bauthor{\bsnm{Baird}, \binits{S.G.}},
+\bauthor{\bsnm{Issa}, \binits{R.}},
+\bauthor{\bsnm{Sparks}, \binits{T.D.}}:
+\batitle{Materials science optimization benchmark dataset for multi-objective,
+  multi-fidelity optimization of hard-sphere packing simulations}.
+\bjtitle{Data in Brief}
+\bvolume{50},
+\bfpage{109487}
+(\byear{2023})
+\doiurl{10.1016/j.dib.2023.109487} .
+\bcomment{Supersedes ChemRxiv preprint doi:10.26434/chemrxiv-2023-fjjk7.}
+\end{barticle}
+\endbibitem
+
+%%% 14
+\bibitem[\protect\citeauthoryear{Hickman et~al.}{2025}]{Hickman2025_Anubis}
+\begin{barticle}
+\bauthor{\bsnm{Hickman}, \binits{R.J.}},
+\bauthor{\bsnm{Tom}, \binits{G.}},
+\bauthor{\bsnm{Zou}, \binits{Y.}},
+\bauthor{\bsnm{Aldeghi}, \binits{M.}},
+\bauthor{\bsnm{Aspuru-Guzik}, \binits{A.}}:
+\batitle{Anubis: {B}ayesian optimization with unknown feasibility constraints
+  for scientific experimentation}.
+\bjtitle{Digital Discovery}
+\bvolume{4},
+\bfpage{2104}--\blpage{2122}
+(\byear{2025})
+\doiurl{10.1039/D5DD00018A}
+\end{barticle}
+\endbibitem
+
+%%% 15
+\bibitem[\protect\citeauthoryear{Dunn
+  et~al.}{2020}]{Existing10_Dunn2020_Matbench}
+\begin{barticle}
+\bauthor{\bsnm{Dunn}, \binits{A.}},
+\bauthor{\bsnm{Wang}, \binits{Q.}},
+\bauthor{\bsnm{Ganose}, \binits{A.}},
+\bauthor{\bsnm{Dopp}, \binits{D.}},
+\bauthor{\bsnm{Jain}, \binits{A.}}:
+\batitle{Benchmarking materials property prediction methods: The {M}atbench
+  test set and {A}utomatminer reference algorithm}.
+\bjtitle{npj Computational Materials}
+\bvolume{6}(\bissue{1}),
+\bfpage{138}
+(\byear{2020})
+\doiurl{10.1038/s41524-020-00406-3}
+\end{barticle}
+\endbibitem
+
+%%% 16
+\bibitem[\protect\citeauthoryear{De~Breuck
+  et~al.}{2021}]{Existing11_DeBreuck2021_MODNet}
+\begin{barticle}
+\bauthor{\bsnm{De~Breuck}, \binits{P.-P.}},
+\bauthor{\bsnm{Evans}, \binits{M.L.}},
+\bauthor{\bsnm{Rignanese}, \binits{G.-M.}}:
+\batitle{Robust model benchmarking and bias-imbalance in data-driven materials
+  science: A case study on {MODNet}}.
+\bjtitle{Journal of Physics: Condensed Matter}
+\bvolume{33}(\bissue{40}),
+\bfpage{404002}
+(\byear{2021})
+\doiurl{10.1088/1361-648X/ac1280}
+\end{barticle}
+\endbibitem
+
+%%% 17
+\bibitem[\protect\citeauthoryear{Wang
+  et~al.}{2022}]{Existing12_Wang2022_ActiveLearning}
+\begin{barticle}
+\bauthor{\bsnm{Wang}, \binits{A.E.}},
+\bauthor{\bsnm{Liang}, \binits{H.}},
+\bauthor{\bsnm{McDannald}, \binits{A.}},
+\bauthor{\bsnm{Takeuchi}, \binits{I.}},
+\bauthor{\bsnm{Kusne}, \binits{A.G.}}:
+\batitle{Benchmarking active learning strategies for materials optimization and
+  discovery}.
+\bjtitle{Oxford Open Materials Science}
+\bvolume{2}(\bissue{1}),
+\bfpage{006}
+(\byear{2022})
+\doiurl{10.1093/oxfmat/itac006}
+\end{barticle}
+\endbibitem
+
+%%% 18
+\bibitem[\protect\citeauthoryear{Liang
+  et~al.}{2021}]{Existing13_Liang2021_BO_Benchmarks}
+\begin{barticle}
+\bauthor{\bsnm{Liang}, \binits{Q.}},
+\bauthor{\bsnm{Gongora}, \binits{A.E.}},
+\bauthor{\bsnm{Ren}, \binits{Z.}},
+\bauthor{\bsnm{Tiihonen}, \binits{A.}},
+\bauthor{\bsnm{Liu}, \binits{Z.}},
+\bauthor{\bsnm{Sun}, \binits{S.}},
+\bauthor{\bsnm{Deneault}, \binits{J.R.}},
+\bauthor{\bsnm{Bash}, \binits{D.}},
+\bauthor{\bsnm{Mekki-Berrada}, \binits{F.}},
+\bauthor{\bsnm{Khan}, \binits{S.A.}},
+\bauthor{\bsnm{Hippalgaonkar}, \binits{K.}},
+\bauthor{\bsnm{Maruyama}, \binits{B.}},
+\bauthor{\bsnm{Brown}, \binits{K.A.}},
+\bauthor{\bsnm{Fisher~III}, \binits{J.}},
+\bauthor{\bsnm{Buonassisi}, \binits{T.}}:
+\batitle{Benchmarking the performance of {B}ayesian optimization across
+  multiple experimental materials science domains}.
+\bjtitle{npj Computational Materials}
+\bvolume{7}(\bissue{1}),
+\bfpage{188}
+(\byear{2021})
+\doiurl{10.1038/s41524-021-00656-9}
+\end{barticle}
+\endbibitem
+
+%%% 19
+\bibitem[\protect\citeauthoryear{Henderson
+  et~al.}{2021}]{Existing14_Henderson2021}
+\begin{barticle}
+\bauthor{\bsnm{Henderson}, \binits{A.N.}},
+\bauthor{\bsnm{Kauwe}, \binits{S.K.}},
+\bauthor{\bsnm{Sparks}, \binits{T.D.}}:
+\batitle{Benchmark datasets incorporating diverse tasks, sample sizes, material
+  systems, and data heterogeneity for materials informatics}.
+\bjtitle{Data in Brief}
+\bvolume{37},
+\bfpage{107262}
+(\byear{2021})
+\doiurl{10.1016/j.dib.2021.107262}
+\end{barticle}
+\endbibitem
+
+%%% 20
+\bibitem[\protect\citeauthoryear{H{\"a}se
+  et~al.}{2021}]{Existing15_Hase2021_Olympus}
+\begin{barticle}
+\bauthor{\bsnm{H{\"a}se}, \binits{F.}},
+\bauthor{\bsnm{Aldeghi}, \binits{M.}},
+\bauthor{\bsnm{Hickman}, \binits{R.J.}},
+\bauthor{\bsnm{Roch}, \binits{L.M.}},
+\bauthor{\bsnm{Christensen}, \binits{M.}},
+\bauthor{\bsnm{Liles}, \binits{E.}},
+\bauthor{\bsnm{Hein}, \binits{J.E.}},
+\bauthor{\bsnm{Aspuru-Guzik}, \binits{A.}}:
+\batitle{Olympus: A benchmarking framework for noisy optimization and
+  experiment planning}.
+\bjtitle{Machine Learning: Science and Technology}
+\bvolume{2}(\bissue{3}),
+\bfpage{035021}
+(\byear{2021})
+\doiurl{10.1088/2632-2153/abedc8}
+\end{barticle}
+\endbibitem
+
+%%% 21
+\bibitem[\protect\citeauthoryear{Choudhary et~al.}{2024}]{Choudhary2024_JARVIS}
+\begin{barticle}
+\bauthor{\bsnm{Choudhary}, \binits{K.}},
+\bauthor{\bsnm{Wines}, \binits{D.}},
+\bauthor{\bsnm{Li}, \binits{K.}},
+\bauthor{\bsnm{Garrity}, \binits{K.F.}},
+\bauthor{\bsnm{Gupta}, \binits{V.}},
+\bauthor{\bsnm{Romero}, \binits{A.H.}},
+\bauthor{\bsnm{Krogel}, \binits{J.T.}},
+\bauthor{\bsnm{Saritas}, \binits{K.}},
+\bauthor{\bsnm{Fuhr}, \binits{A.}},
+\bauthor{\bsnm{Ganesh}, \binits{P.}},
+\bauthor{\bsnm{Kent}, \binits{P.R.C.}},
+\bauthor{\bsnm{Yan}, \binits{K.}},
+\bauthor{\bsnm{Lin}, \binits{Y.}},
+\bauthor{\bsnm{Ji}, \binits{S.}},
+\bauthor{\bsnm{Blaiszik}, \binits{B.}},
+\bauthor{\bsnm{Reiser}, \binits{P.}},
+\bauthor{\bsnm{Friederich}, \binits{P.}},
+\bauthor{\bsnm{Agrawal}, \binits{A.}},
+\bauthor{\bsnm{Tiwary}, \binits{P.}},
+\bauthor{\bsnm{Beyerle}, \binits{E.}},
+\bauthor{\bsnm{Minch}, \binits{P.}},
+\bauthor{\bsnm{Rhone}, \binits{T.D.}},
+\bauthor{\bsnm{Takeuchi}, \binits{I.}},
+\bauthor{\bsnm{Wexler}, \binits{R.B.}},
+\bauthor{\bsnm{Mannodi-Kanakkithodi}, \binits{A.}},
+\bauthor{\bsnm{Ertekin}, \binits{E.}},
+\bauthor{\bsnm{Mishra}, \binits{A.}},
+\bauthor{\bsnm{Mathew}, \binits{N.}},
+\bauthor{\bsnm{Wood}, \binits{M.}},
+\bauthor{\bsnm{Rohskopf}, \binits{A.D.}},
+\bauthor{\bsnm{Hattrick-Simpers}, \binits{J.}},
+\bauthor{\bsnm{Wang}, \binits{S.-H.}},
+\bauthor{\bsnm{Achenie}, \binits{L.E.K.}},
+\bauthor{\bsnm{Xin}, \binits{H.}},
+\bauthor{\bsnm{Williams}, \binits{M.}},
+\bauthor{\bsnm{Biacchi}, \binits{A.J.}},
+\bauthor{\bsnm{Tavazza}, \binits{F.}}:
+\batitle{{JARVIS}-leaderboard: A large scale benchmark of materials design
+  methods}.
+\bjtitle{npj Computational Materials}
+\bvolume{10},
+\bfpage{93}
+(\byear{2024})
+\doiurl{10.1038/s41524-024-01259-w}
+\end{barticle}
+\endbibitem
+
+%%% 22
+\bibitem[\protect\citeauthoryear{Hickman et~al.}{2025}]{Hickman2025_Atlas}
+\begin{barticle}
+\bauthor{\bsnm{Hickman}, \binits{R.J.}},
+\bauthor{\bsnm{Sim}, \binits{M.}},
+\bauthor{\bsnm{Pablo-Garc{\'\i}a}, \binits{S.}},
+\bauthor{\bsnm{Tom}, \binits{G.}},
+\bauthor{\bsnm{Woolhouse}, \binits{I.}},
+\bauthor{\bsnm{Hao}, \binits{H.}},
+\bauthor{\bsnm{Bao}, \binits{Z.}},
+\bauthor{\bsnm{Bannigan}, \binits{P.}},
+\bauthor{\bsnm{Allen}, \binits{C.J.}},
+\bauthor{\bsnm{Aldeghi}, \binits{M.}},
+\bauthor{\bsnm{Aspuru-Guzik}, \binits{A.}}:
+\batitle{Atlas: A brain for self-driving laboratories}.
+\bjtitle{Digital Discovery}
+(\byear{2025})
+\doiurl{10.1039/D4DD00115J}
+\end{barticle}
+\endbibitem
+
+%%% 23
+\bibitem[\protect\citeauthoryear{Eggensperger
+  et~al.}{2021}]{Eggensperger2021_HPOBench}
+\begin{bchapter}
+\bauthor{\bsnm{Eggensperger}, \binits{K.}},
+\bauthor{\bsnm{M{\"u}ller}, \binits{P.}},
+\bauthor{\bsnm{Mallik}, \binits{N.}},
+\bauthor{\bsnm{Feurer}, \binits{M.}},
+\bauthor{\bsnm{Sass}, \binits{R.}},
+\bauthor{\bsnm{Klein}, \binits{A.}},
+\bauthor{\bsnm{Awad}, \binits{N.}},
+\bauthor{\bsnm{Lindauer}, \binits{M.}},
+\bauthor{\bsnm{Hutter}, \binits{F.}}:
+\bctitle{{HPOBench}: A collection of reproducible multi-fidelity benchmark
+  problems for {HPO}}.
+In: \bbtitle{Proceedings of the Neural Information Processing Systems Track on
+  Datasets and Benchmarks},
+vol. \bseriesno{1}
+(\byear{2021}).
+\burl{https://datasets-benchmarks-proceedings.neurips.cc/paper/2021/hash/93db85ed909c13838ff95ccfa94cebd9-Abstract-round2.html}
+\end{bchapter}
+\endbibitem
+
+%%% 24
+\bibitem[\protect\citeauthoryear{Pfisterer
+  et~al.}{2022}]{Pfisterer2022_YAHPOGym}
+\begin{bchapter}
+\bauthor{\bsnm{Pfisterer}, \binits{F.}},
+\bauthor{\bsnm{Schneider}, \binits{L.}},
+\bauthor{\bsnm{Moosbauer}, \binits{J.}},
+\bauthor{\bsnm{Binder}, \binits{M.}},
+\bauthor{\bsnm{Bischl}, \binits{B.}}:
+\bctitle{{YAHPO Gym}: An efficient multi-objective multi-fidelity benchmark for
+  hyperparameter optimization}.
+In: \bbtitle{Proceedings of the First International Conference on Automated
+  Machine Learning}.
+\bsertitle{Proceedings of Machine Learning Research},
+vol. \bseriesno{188},
+pp. \bfpage{3}--\blpage{139}
+(\byear{2022}).
+\burl{https://proceedings.mlr.press/v188/pfisterer22a.html}
+\end{bchapter}
+\endbibitem
+
+%%% 25
+\bibitem[\protect\citeauthoryear{Tom et~al.}{2024}]{Tom2024_SDL_Review}
+\begin{barticle}
+\bauthor{\bsnm{Tom}, \binits{G.}},
+\bauthor{\bsnm{Schmid}, \binits{S.P.}},
+\bauthor{\bsnm{Baird}, \binits{S.G.}},
+\bauthor{\bsnm{Cao}, \binits{Y.}},
+\bauthor{\bsnm{Darvish}, \binits{K.}},
+\bauthor{\bsnm{Hao}, \binits{H.}},
+\bauthor{\bsnm{Lo}, \binits{S.}},
+\bauthor{\bsnm{Pablo-Garc{\'\i}a}, \binits{S.}},
+\bauthor{\bsnm{Rajaonson}, \binits{E.M.}},
+\bauthor{\bsnm{Skreta}, \binits{M.}},
+\bauthor{\bsnm{Yoshikawa}, \binits{N.}},
+\bauthor{\bsnm{Corapi}, \binits{S.}},
+\bauthor{\bsnm{Akkoc}, \binits{G.D.}},
+\bauthor{\bsnm{Strieth-Kalthoff}, \binits{F.}},
+\bauthor{\bsnm{Seifrid}, \binits{M.}},
+\bauthor{\bsnm{Aspuru-Guzik}, \binits{A.}}:
+\batitle{Self-driving laboratories for chemistry and materials science}.
+\bjtitle{Chemical Reviews}
+\bvolume{124}(\bissue{16}),
+\bfpage{9633}--\blpage{9732}
+(\byear{2024})
+\doiurl{10.1021/acs.chemrev.4c00055}
+\end{barticle}
+\endbibitem
+
+%%% 26
+\bibitem[\protect\citeauthoryear{Abolhasani and
+  Kumacheva}{2023}]{Abolhasani2023_SDL}
+\begin{barticle}
+\bauthor{\bsnm{Abolhasani}, \binits{M.}},
+\bauthor{\bsnm{Kumacheva}, \binits{E.}}:
+\batitle{The rise of self-driving labs in chemical and materials sciences}.
+\bjtitle{Nature Synthesis}
+\bvolume{2},
+\bfpage{483}--\blpage{492}
+(\byear{2023})
+\doiurl{10.1038/s44160-022-00231-0}
+\end{barticle}
+\endbibitem
+
+%%% 27
+\bibitem[\protect\citeauthoryear{Madani
+  et~al.}{2025}]{Madani2025_TransformerGraph}
+\begin{botherref}
+\oauthor{\bsnm{Madani}, \binits{M.}},
+\oauthor{\bsnm{Lacivita}, \binits{V.}},
+\oauthor{\bsnm{Shin}, \binits{Y.}},
+\oauthor{\bsnm{Tarakanova}, \binits{A.}}:
+Accelerating materials property prediction via a hybrid transformer graph
+  framework that leverages four body interactions.
+npj Computational Materials
+\textbf{11}
+(2025)
+\doiurl{10.1038/s41524-024-01472-7}
+\end{botherref}
+\endbibitem
+
+%%% 28
+\bibitem[\protect\citeauthoryear{Fitzner et~al.}{2025}]{Fitzner2025_BayBE}
+\begin{barticle}
+\bauthor{\bsnm{Fitzner}, \binits{M.}},
+\bauthor{\bsnm{{\v{S}}o{\v{s}}i{\'c}}, \binits{A.}},
+\bauthor{\bsnm{Hopp}, \binits{A.V.}},
+\bauthor{\bsnm{M{\"u}ller}, \binits{M.}},
+\bauthor{\bsnm{Rihana}, \binits{R.}},
+\bauthor{\bsnm{Hrovatin}, \binits{K.}},
+\bauthor{\bsnm{Liebig}, \binits{F.}},
+\bauthor{\bsnm{Winkel}, \binits{M.}},
+\bauthor{\bsnm{Halter}, \binits{W.}},
+\bauthor{\bsnm{Brandenburg}, \binits{J.G.}}:
+\batitle{{BayBE}: A {B}ayesian back end for experimental planning in the
+  low-to-no-data regime}.
+\bjtitle{Digital Discovery}
+(\byear{2025})
+\doiurl{10.1039/D5DD00050E}
+\end{barticle}
+\endbibitem
+
+%%% 29
+\bibitem[\protect\citeauthoryear{Jha et~al.}{2018}]{Jha2018_ElemNet}
+\begin{barticle}
+\bauthor{\bsnm{Jha}, \binits{D.}},
+\bauthor{\bsnm{Ward}, \binits{L.}},
+\bauthor{\bsnm{Paul}, \binits{A.}},
+\bauthor{\bsnm{Liao}, \binits{W.-k.}},
+\bauthor{\bsnm{Choudhary}, \binits{A.}},
+\bauthor{\bsnm{Wolverton}, \binits{C.}},
+\bauthor{\bsnm{Agrawal}, \binits{A.}}:
+\batitle{{ElemNet}: Deep learning the chemistry of materials from only
+  elemental composition}.
+\bjtitle{Scientific Reports}
+\bvolume{8}(\bissue{1}),
+\bfpage{17593}
+(\byear{2018})
+\doiurl{10.1038/s41598-018-35934-y}
+\end{barticle}
+\endbibitem
+
+%%% 30
+\bibitem[\protect\citeauthoryear{Goodall and Lee}{2020}]{Goodall2020_Roost}
+\begin{barticle}
+\bauthor{\bsnm{Goodall}, \binits{R.E.A.}},
+\bauthor{\bsnm{Lee}, \binits{A.A.}}:
+\batitle{Predicting materials properties without crystal structure: Deep
+  representation learning from stoichiometry}.
+\bjtitle{Nature Communications}
+\bvolume{11}(\bissue{1}),
+\bfpage{6280}
+(\byear{2020})
+\doiurl{10.1038/s41467-020-19964-7}
+\end{barticle}
+\endbibitem
+
+%%% 31
+\bibitem[\protect\citeauthoryear{Wang et~al.}{2021}]{Wang2021_CrabNet}
+\begin{barticle}
+\bauthor{\bsnm{Wang}, \binits{A.Y.-T.}},
+\bauthor{\bsnm{Kauwe}, \binits{S.K.}},
+\bauthor{\bsnm{Murdock}, \binits{R.J.}},
+\bauthor{\bsnm{Sparks}, \binits{T.D.}}:
+\batitle{Compositionally restricted attention-based network for materials
+  property predictions}.
+\bjtitle{npj Computational Materials}
+\bvolume{7}(\bissue{1}),
+\bfpage{77}
+(\byear{2021})
+\doiurl{10.1038/s41524-021-00545-1}
+\end{barticle}
+\endbibitem
+
+%%% 32
+\bibitem[\protect\citeauthoryear{Zhuo et~al.}{2018}]{Zhuo2018_BandGapML}
+\begin{barticle}
+\bauthor{\bsnm{Zhuo}, \binits{Y.}},
+\bauthor{\bsnm{Mansouri~Tehrani}, \binits{A.}},
+\bauthor{\bsnm{Brgoch}, \binits{J.}}:
+\batitle{Predicting the band gaps of inorganic solids by machine learning}.
+\bjtitle{The Journal of Physical Chemistry Letters}
+\bvolume{9}(\bissue{7}),
+\bfpage{1668}--\blpage{1673}
+(\byear{2018})
+\doiurl{10.1021/acs.jpclett.8b00124}
+\end{barticle}
+\endbibitem
+
+%%% 33
+\bibitem[\protect\citeauthoryear{Olson et~al.}{2025}]{Olson2025_Ax}
+\begin{bchapter}
+\bauthor{\bsnm{Olson}, \binits{M.}},
+\bauthor{\bsnm{Santorella}, \binits{E.}},
+\bauthor{\bsnm{Tiao}, \binits{L.C.}},
+\bauthor{\bsnm{Cakmak}, \binits{S.}},
+\bauthor{\bsnm{Garrard}, \binits{M.}},
+\bauthor{\bsnm{Daulton}, \binits{S.}},
+\bauthor{\bsnm{Lin}, \binits{Z.J.}},
+\bauthor{\bsnm{Ament}, \binits{S.}},
+\bauthor{\bsnm{Beckerman}, \binits{B.}},
+\bauthor{\bsnm{Onofrey}, \binits{E.}},
+\bauthor{\bsnm{Igusti}, \binits{P.}},
+\bauthor{\bsnm{Lara}, \binits{C.}},
+\bauthor{\bsnm{Letham}, \binits{B.}},
+\bauthor{\bsnm{Cardoso}, \binits{C.}},
+\bauthor{\bsnm{Shen}, \binits{S.S.}},
+\bauthor{\bsnm{Lin}, \binits{A.C.}},
+\bauthor{\bsnm{Grange}, \binits{M.}},
+\bauthor{\bsnm{Kashtelyan}, \binits{E.}},
+\bauthor{\bsnm{Eriksson}, \binits{D.}},
+\bauthor{\bsnm{Balandat}, \binits{M.}},
+\bauthor{\bsnm{Bakshy}, \binits{E.}}:
+\bctitle{{Ax}: A platform for adaptive experimentation}.
+In: \bbtitle{Proceedings of the Fourth International Conference on Automated
+  Machine Learning}.
+\bsertitle{Proceedings of Machine Learning Research},
+vol. \bseriesno{293},
+pp. \bfpage{21}--\blpage{12125}
+(\byear{2025}).
+\burl{https://proceedings.mlr.press/v293/olson25a.html}
+\end{bchapter}
+\endbibitem
+
+%%% 34
+\bibitem[\protect\citeauthoryear{Balandat et~al.}{2020}]{Balandat2020_BoTorch}
+\begin{bchapter}
+\bauthor{\bsnm{Balandat}, \binits{M.}},
+\bauthor{\bsnm{Karrer}, \binits{B.}},
+\bauthor{\bsnm{Jiang}, \binits{D.R.}},
+\bauthor{\bsnm{Daulton}, \binits{S.}},
+\bauthor{\bsnm{Letham}, \binits{B.}},
+\bauthor{\bsnm{Wilson}, \binits{A.G.}},
+\bauthor{\bsnm{Bakshy}, \binits{E.}}:
+\bctitle{{BoTorch}: A framework for efficient {M}onte-{C}arlo {B}ayesian
+  optimization}.
+In: \bbtitle{Advances in Neural Information Processing Systems},
+vol. \bseriesno{33},
+pp. \bfpage{21524}--\blpage{21538}.
+\bpublisher{Curran Associates, Inc.},
+\blocation{Red Hook, NY, USA}
+(\byear{2020}).
+\burl{https://proceedings.neurips.cc/paper/2020/hash/f5b1b89d98b7286673128a5fb112cb9a-Abstract.html}
+\end{bchapter}
+\endbibitem
+
+%%% 35
+\bibitem[\protect\citeauthoryear{Sobol'}{1967}]{Sobol1967_Sobol}
+\begin{barticle}
+\bauthor{\bsnm{Sobol'}, \binits{I.M.}}:
+\batitle{On the distribution of points in a cube and the approximate evaluation
+  of integrals}.
+\bjtitle{USSR Computational Mathematics and Mathematical Physics}
+\bvolume{7}(\bissue{4}),
+\bfpage{86}--\blpage{112}
+(\byear{1967})
+\doiurl{10.1016/0041-5553(67)90144-9}
+\end{barticle}
+\endbibitem
+
+%%% 36
+\bibitem[\protect\citeauthoryear{Yang et~al.}{2021}]{Yang2021_muP}
+\begin{bchapter}
+\bauthor{\bsnm{Yang}, \binits{G.}},
+\bauthor{\bsnm{Hu}, \binits{E.J.}},
+\bauthor{\bsnm{Babuschkin}, \binits{I.}},
+\bauthor{\bsnm{Sidor}, \binits{S.}},
+\bauthor{\bsnm{Liu}, \binits{X.}},
+\bauthor{\bsnm{Farhi}, \binits{D.}},
+\bauthor{\bsnm{Ryder}, \binits{N.}},
+\bauthor{\bsnm{Pachocki}, \binits{J.}},
+\bauthor{\bsnm{Chen}, \binits{W.}},
+\bauthor{\bsnm{Gao}, \binits{J.}}:
+\bctitle{Tuning large neural networks via zero-shot hyperparameter transfer}.
+In: \bbtitle{Advances in Neural Information Processing Systems},
+vol. \bseriesno{34},
+pp. \bfpage{17084}--\blpage{17097}.
+\bpublisher{Curran Associates, Inc.},
+\blocation{Red Hook, NY, USA}
+(\byear{2021}).
+\burl{https://proceedings.neurips.cc/paper/2021/hash/8df7c2e3c3c3be098ef7b382bd2c37ba-Abstract.html}
+\end{bchapter}
+\endbibitem
+
+%%% 37
+\bibitem[\protect\citeauthoryear{Klein et~al.}{2017}]{Klein2017_FABOLAS}
+\begin{bchapter}
+\bauthor{\bsnm{Klein}, \binits{A.}},
+\bauthor{\bsnm{Falkner}, \binits{S.}},
+\bauthor{\bsnm{Bartels}, \binits{S.}},
+\bauthor{\bsnm{Hennig}, \binits{P.}},
+\bauthor{\bsnm{Hutter}, \binits{F.}}:
+\bctitle{Fast {B}ayesian optimization of machine learning hyperparameters on
+  large datasets}.
+In: \bbtitle{Proceedings of the 20th International Conference on Artificial
+  Intelligence and Statistics}.
+\bsertitle{Proceedings of Machine Learning Research},
+vol. \bseriesno{54},
+pp. \bfpage{528}--\blpage{536}
+(\byear{2017}).
+\burl{https://proceedings.mlr.press/v54/klein17a.html}
+\end{bchapter}
+\endbibitem
+
+%%% 38
+\bibitem[\protect\citeauthoryear{Jain et~al.}{2013}]{Jain2013_MaterialsProject}
+\begin{barticle}
+\bauthor{\bsnm{Jain}, \binits{A.}},
+\bauthor{\bsnm{Ong}, \binits{S.P.}},
+\bauthor{\bsnm{Hautier}, \binits{G.}},
+\bauthor{\bsnm{Chen}, \binits{W.}},
+\bauthor{\bsnm{Richards}, \binits{W.D.}},
+\bauthor{\bsnm{Dacek}, \binits{S.}},
+\bauthor{\bsnm{Cholia}, \binits{S.}},
+\bauthor{\bsnm{Gunter}, \binits{D.}},
+\bauthor{\bsnm{Skinner}, \binits{D.}},
+\bauthor{\bsnm{Ceder}, \binits{G.}},
+\bauthor{\bsnm{Persson}, \binits{K.A.}}:
+\batitle{Commentary: {T}he {M}aterials {P}roject: A materials genome approach
+  to accelerating materials innovation}.
+\bjtitle{APL Materials}
+\bvolume{1}(\bissue{1}),
+\bfpage{011002}
+(\byear{2013})
+\doiurl{10.1063/1.4812323}
+\end{barticle}
+\endbibitem
+
+%%% 39
+\bibitem[\protect\citeauthoryear{Wilkinson et~al.}{2016}]{Wilkinson2016_FAIR}
+\begin{barticle}
+\bauthor{\bsnm{Wilkinson}, \binits{M.D.}},
+\bauthor{\bsnm{Dumontier}, \binits{M.}},
+\bauthor{\bsnm{Aalbersberg}, \binits{I.J.}},
+\bauthor{\bsnm{Appleton}, \binits{G.}},
+\bauthor{\bsnm{Axton}, \binits{M.}},
+\bauthor{\bsnm{Baak}, \binits{A.}},
+\bauthor{\bsnm{Blomberg}, \binits{N.}},
+\bauthor{\bsnm{Boiten}, \binits{J.-W.}},
+\bauthor{\bsnm{Silva~Santos}, \binits{L.B.}},
+\bauthor{\bsnm{Bourne}, \binits{P.E.}},
+\bauthor{\bsnm{Bouwman}, \binits{J.}},
+\bauthor{\bsnm{Brookes}, \binits{A.J.}},
+\bauthor{\bsnm{Clark}, \binits{T.}},
+\bauthor{\bsnm{Crosas}, \binits{M.}},
+\bauthor{\bsnm{Dillo}, \binits{I.}},
+\bauthor{\bsnm{Dumon}, \binits{O.}},
+\bauthor{\bsnm{Edmunds}, \binits{S.}},
+\bauthor{\bsnm{Evelo}, \binits{C.T.}},
+\bauthor{\bsnm{Finkers}, \binits{R.}},
+\bauthor{\bsnm{Gonzalez-Beltran}, \binits{A.}},
+\bauthor{\bsnm{Gray}, \binits{A.J.G.}},
+\bauthor{\bsnm{Groth}, \binits{P.}},
+\bauthor{\bsnm{Goble}, \binits{C.}},
+\bauthor{\bsnm{Grethe}, \binits{J.S.}},
+\bauthor{\bsnm{Heringa}, \binits{J.}},
+\bauthor{\bsnm{{'t Hoen}}, \binits{P.A.C.}},
+\bauthor{\bsnm{Hooft}, \binits{R.}},
+\bauthor{\bsnm{Kuhn}, \binits{T.}},
+\bauthor{\bsnm{Kok}, \binits{R.}},
+\bauthor{\bsnm{Kok}, \binits{J.}},
+\bauthor{\bsnm{Lusher}, \binits{S.J.}},
+\bauthor{\bsnm{Martone}, \binits{M.E.}},
+\bauthor{\bsnm{Mons}, \binits{A.}},
+\bauthor{\bsnm{Packer}, \binits{A.L.}},
+\bauthor{\bsnm{Persson}, \binits{B.}},
+\bauthor{\bsnm{Rocca-Serra}, \binits{P.}},
+\bauthor{\bsnm{Roos}, \binits{M.}},
+\bauthor{\bsnm{Schaik}, \binits{R.}},
+\bauthor{\bsnm{Sansone}, \binits{S.-A.}},
+\bauthor{\bsnm{Schultes}, \binits{E.}},
+\bauthor{\bsnm{Sengstag}, \binits{T.}},
+\bauthor{\bsnm{Slater}, \binits{T.}},
+\bauthor{\bsnm{Strawn}, \binits{G.}},
+\bauthor{\bsnm{Swertz}, \binits{M.A.}},
+\bauthor{\bsnm{Thompson}, \binits{M.}},
+\bauthor{\bsnm{Lei}, \binits{J.}},
+\bauthor{\bsnm{Mulligen}, \binits{E.}},
+\bauthor{\bsnm{Velterop}, \binits{J.}},
+\bauthor{\bsnm{Waagmeester}, \binits{A.}},
+\bauthor{\bsnm{Wittenburg}, \binits{P.}},
+\bauthor{\bsnm{Wolstencroft}, \binits{K.}},
+\bauthor{\bsnm{Zhao}, \binits{J.}},
+\bauthor{\bsnm{Mons}, \binits{B.}}:
+\batitle{The {FAIR} guiding principles for scientific data management and
+  stewardship}.
+\bjtitle{Scientific Data}
+\bvolume{3}(\bissue{1}),
+\bfpage{160018}
+(\byear{2016})
+\doiurl{10.1038/sdata.2016.18}
+\end{barticle}
+\endbibitem
+
+%%% 40
+\bibitem[\protect\citeauthoryear{Gneiting and
+  Raftery}{2007}]{Gneiting2007_ScoringRules}
+\begin{barticle}
+\bauthor{\bsnm{Gneiting}, \binits{T.}},
+\bauthor{\bsnm{Raftery}, \binits{A.E.}}:
+\batitle{Strictly proper scoring rules, prediction, and estimation}.
+\bjtitle{Journal of the American Statistical Association}
+\bvolume{102}(\bissue{477}),
+\bfpage{359}--\blpage{378}
+(\byear{2007})
+\doiurl{10.1198/016214506000001437}
+\end{barticle}
+\endbibitem
+
+%%% 41
+\bibitem[\protect\citeauthoryear{McKay et~al.}{1979}]{McKay1979_LHS}
+\begin{barticle}
+\bauthor{\bsnm{McKay}, \binits{M.D.}},
+\bauthor{\bsnm{Beckman}, \binits{R.J.}},
+\bauthor{\bsnm{Conover}, \binits{W.J.}}:
+\batitle{A comparison of three methods for selecting values of input variables
+  in the analysis of output from a computer code}.
+\bjtitle{Technometrics}
+\bvolume{21}(\bissue{2}),
+\bfpage{239}--\blpage{245}
+(\byear{1979})
+\doiurl{10.1080/00401706.1979.10489755}
+\end{barticle}
+\endbibitem
+
+%%% 42
+\bibitem[\protect\citeauthoryear{Blank and Deb}{2020}]{Blank2020_Pymoo}
+\begin{barticle}
+\bauthor{\bsnm{Blank}, \binits{J.}},
+\bauthor{\bsnm{Deb}, \binits{K.}}:
+\batitle{{pymoo}: Multi-objective optimization in {P}ython}.
+\bjtitle{IEEE Access}
+\bvolume{8},
+\bfpage{89497}--\blpage{89509}
+(\byear{2020})
+\doiurl{10.1109/ACCESS.2020.2990567}
+\end{barticle}
+\endbibitem
+
+%%% 43
+\bibitem[\protect\citeauthoryear{D{\"u}rholt et~al.}{2024}]{Durholt2024_BoFire}
+\begin{botherref}
+\oauthor{\bsnm{D{\"u}rholt}, \binits{J.P.}},
+\oauthor{\bsnm{Asche}, \binits{T.S.}},
+\oauthor{\bsnm{Kleinekorte}, \binits{J.}},
+\oauthor{\bsnm{Mancino-Ball}, \binits{G.}},
+\oauthor{\bsnm{Schiller}, \binits{B.}},
+\oauthor{\bsnm{Sung}, \binits{S.}},
+\oauthor{\bsnm{Keupp}, \binits{J.}},
+\oauthor{\bsnm{Osburg}, \binits{A.}},
+\oauthor{\bsnm{Boyne}, \binits{T.}},
+\oauthor{\bsnm{Misener}, \binits{R.}},
+\oauthor{\bsnm{Eldred}, \binits{R.}},
+\oauthor{\bsnm{Costa}, \binits{W.S.}},
+\oauthor{\bsnm{Kappatou}, \binits{C.}},
+\oauthor{\bsnm{Lee}, \binits{R.M.}},
+\oauthor{\bsnm{Linzner}, \binits{D.}},
+\oauthor{\bsnm{Walz}, \binits{D.}},
+\oauthor{\bsnm{Wulkow}, \binits{N.}},
+\oauthor{\bsnm{Shafei}, \binits{B.}}:
+{BoFire}: {B}ayesian Optimization Framework Intended for Real Experiments
+(2024).
+\doiurl{10.48550/arXiv.2408.05040} .
+\url{https://arxiv.org/abs/2408.05040}
+\end{botherref}
+\endbibitem
+
+\end{thebibliography}

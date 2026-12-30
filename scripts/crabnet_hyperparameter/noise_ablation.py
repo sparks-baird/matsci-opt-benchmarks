@@ -1,4 +1,4 @@
-"""Noise-model ablation for the CrabNet benchmark surrogate.
+"""Noise-model ablation for the CrabNet benchmark surrogate (v2 data).
 
 Compares three predictive distributions for a new training run at an unseen
 hyperparameter set, all built from HistGradientBoostingRegressor models:
@@ -12,7 +12,8 @@ hyperparameter set, all built from HistGradientBoostingRegressor models:
 * M3, heteroskedastic Gaussian: same mean model plus a model for the per-group
   log standard deviation.
 
-One 80/20 split by unique hyperparameter set; groups with at least 3
+One 80/20 split by unique hyperparameter set; runs on A100 GPUs (all but 34 runs,
+so that runtimes are comparable); groups with at least 3
 successful runs; scored on held-out individual runs.
 """
 
@@ -34,7 +35,11 @@ from sklearn.model_selection import GroupShuffleSplit
 REPO = Path(__file__).resolve().parents[2]
 FIG_DIR = REPO / "reports" / "crabnet_hyperparameter_immi" / "figures"
 OUT_DIR = REPO / "reports" / "crabnet_hyperparameter_immi" / "revision" / "analysis"
-CSV = os.environ.get("CRABNET_DATA", "/tmp/crabnet_data/sobol_regression.csv")
+DATA = os.environ.get(
+    "CRABNET_DATA",
+    REPO / "data" / "processed" / "crabnet_hyperparameter" / "crabnet_hyperparameter_v2.parquet",
+)
+A100 = "NVIDIA A100-SXM4-80GB"
 
 NUMERIC = [
     "N", "alpha", "d_model", "dim_feedforward", "dropout", "emb_scaler", "eps",
@@ -47,11 +52,13 @@ TARGETS = ["mae", "runtime"]
 N_GRID = 21
 SEED = 0
 
-df = pd.read_csv(CSV)
-df = df[df.train_frac >= 0.01]  # drop the 16 debug rows with train_frac = 0.003
-df["group"] = df.groupby(HP_COLUMNS).ngroup()
+df = pd.read_parquet(DATA)
+df = df[df.gpu == A100].copy()  # runtimes from one GPU type
+df["group"] = df["set_id"]
 df["n_runs"] = df.groupby("group")["mae"].transform("size")
 df = df[df.n_runs >= 3].reset_index(drop=True)
+for col in TARGETS:  # percentile ranks within the A100 runs of each set
+    df[f"{col}_rank"] = df[col].round(6).groupby(df["group"]).rank(method="dense", pct=True)
 X_all = pd.get_dummies(df[HP_COLUMNS], columns=["criterion", "elem_prop"], dtype=float)
 X_all["bias"] = X_all["bias"].astype(float)
 
@@ -103,7 +110,7 @@ summary = {
         "split": "one GroupShuffleSplit, 80/20 by unique hyperparameter set, seed 0",
         "learner": "sklearn HistGradientBoostingRegressor(max_iter=500, lr=0.1)",
         "features": "21 numeric hyperparameters (incl. train_frac), bias, one-hot criterion and elem_prop",
-        "groups_used": "sets with at least 3 successful runs, debug rows (train_frac 0.003) removed",
+        "groups_used": "sets with at least 3 runs on A100 GPUs (34 runs on other GPUs left out)",
         "m1_rank_grid": f"{N_GRID} midpoints of (0, 1); variant m1_support uses {N_GRID} points on [0.2, 1]",
         "m3_sd_model": "HGB on log of per-group SD (ddof=1), rescaled so the mean predicted variance equals the pooled variance on training groups",
         "lpd_m1": "Gaussian KDE over the 21 members, Scott bandwidth sd * 21^(-1/5)",
@@ -247,7 +254,6 @@ ax_b.plot([75, 95], [75, 95], color="#888888", lw=0.6)
 ax_b.set(xlabel="nominal coverage (%)", ylabel="observed coverage (%)", xticks=[80, 90])
 ax_b.plot([], [], "ko-", ms=4, lw=1, label="MAE")
 ax_b.plot([], [], "ks--", ms=4, lw=1, label="runtime")
-ax_b.legend(frameon=False, loc="lower right")
 
 sd = fig_data["mae"]["g_sd"]
 ax_c.hist(sd[sd > 0], bins=np.logspace(np.log10(sd[sd > 0].min()), np.log10(sd.max()), 50), color="#2a78d6")
@@ -262,6 +268,8 @@ rho = summary["mae"]["heteroskedasticity"]["spearman_sd_vs_mean"]
 ax_d.text(0.02, 0.97, f"Spearman $\\rho$ = {rho:.2f}", transform=ax_d.transAxes, fontsize=7, va="top")
 for ax, label in zip(axes.ravel(), "abcd"):
     ax.set_title(f"({label})", loc="left", fontweight="bold", fontsize=8)
-fig.legend(*ax_a.get_legend_handles_labels(), loc="outside upper center", ncol=3, frameon=False)
+h_a, l_a = ax_a.get_legend_handles_labels()
+h_b, l_b = ax_b.get_legend_handles_labels()
+fig.legend(h_a + h_b, l_a + l_b, loc="outside upper center", ncol=5, frameon=False)
 fig.savefig(FIG_DIR / "noise_ablation.pdf")
 fig.savefig(FIG_DIR / "noise_ablation.png", dpi=300)

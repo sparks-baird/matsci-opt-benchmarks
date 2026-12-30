@@ -1,6 +1,6 @@
 """Marginal distributions of the numeric hyperparameters in the CrabNet dataset.
 
-Compares the unique completed hyperparameter sets in ``sobol_regression.csv``
+Compares the 41,543 hyperparameter sets of the v2 table (``crabnet_hyperparameter_v2.parquet``)
 with (i) the uniform distribution on each parameter's bounds and (ii) a fresh
 scrambled Sobol reference: 2**18 scipy Sobol points filtered by the two design
 constraints (betas1 <= betas2, emb_scaler + pos_scaler <= 1), first 65,536
@@ -24,7 +24,10 @@ from scipy.stats import qmc
 REPO = Path(__file__).resolve().parents[2]
 FIG_DIR = REPO / "reports" / "crabnet_hyperparameter_immi" / "figures"
 OUT_DIR = REPO / "reports" / "crabnet_hyperparameter_immi" / "revision" / "analysis"
-CSV = os.environ.get("CRABNET_DATA", "/tmp/crabnet_data/sobol_regression.csv")
+DATA = os.environ.get(
+    "CRABNET_DATA",
+    REPO / "data" / "processed" / "crabnet_hyperparameter" / "crabnet_hyperparameter_v2.parquet",
+)
 
 # bounds from get_parameters() in utils/parameters.py; True marks integer type
 BOUNDS = {
@@ -60,9 +63,8 @@ TRIANGLE_CDF = {
     "pos_scaler": lambda u: 1 - (1 - u) ** 2,
 }
 
-df = pd.read_csv(CSV)
-df = df[df.train_frac >= 0.01]  # drop the 16 debug rows with train_frac = 0.003
-sets = df.drop_duplicates(HP_COLUMNS)[NAMES]
+df = pd.read_parquet(DATA)
+sets = df.drop_duplicates("set_id")[NAMES]
 lo = np.array([BOUNDS[n][0] for n in NAMES], float)
 hi = np.array([BOUNDS[n][1] for n in NAMES], float)
 is_int = np.array([BOUNDS[n][2] for n in NAMES])
@@ -115,7 +117,7 @@ beta = {
 }
 summary = {
     "n_unique_sets_used": len(sets),
-    "note_sets": "41,550 unique sets minus 7 debug sets with train_frac = 0.003",
+    "note_sets": "hyperparameter sets of the v2 table (the v1 sets without the 7 debug sets with train_frac = 0.003)",
     "reference": "scipy qmc.Sobol(d=21, scramble=True, seed=0), 2**18 draws, constraint filter, first 65,536 kept, integers rounded",
     "reference_acceptance_rate": ok.mean(),
     "ks_table": ks.to_dict(orient="records"),

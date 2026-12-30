@@ -1,8 +1,10 @@
-"""Consolidated histogram figure and data checks for the CrabNet benchmark dataset.
+"""Histogram figure and data checks for the v2 CrabNet benchmark dataset.
 
-Reads ``sobol_regression.csv`` (Zenodo 10.5281/zenodo.7694268) and writes
-``histograms_panel.pdf/.png`` plus ``revision/analysis/data_checks.json``.
-Set ``CRABNET_DATA`` to the CSV path if it is not in /tmp/crabnet_data.
+Reads the v2 table (``data/processed/crabnet_hyperparameter/crabnet_hyperparameter_v2
+.parquet``, or ``CRABNET_DATA``) and the superseded v1 table ``sobol_regression.csv``
+(Zenodo 10.5281/zenodo.7694268, path in ``CRABNET_V1``) and writes
+``histograms_panel.pdf/.png`` plus ``revision/analysis/data_checks.json``. Runtime
+statistics use the runs on A100 GPUs only (all but 34 runs).
 """
 
 import json
@@ -21,61 +23,33 @@ from matplotlib.ticker import (
     LogLocator,
     NullFormatter,
 )
+from scipy.stats import spearmanr
 
 REPO = Path(__file__).resolve().parents[2]
 FIG_DIR = REPO / "reports" / "crabnet_hyperparameter_immi" / "figures"
 OUT_DIR = REPO / "reports" / "crabnet_hyperparameter_immi" / "revision" / "analysis"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
-CSV = os.environ.get("CRABNET_DATA", "/tmp/crabnet_data/sobol_regression.csv")
-
-NUMERIC = [
-    "N", "alpha", "d_model", "dim_feedforward", "dropout", "emb_scaler", "eps",
-    "epochs_step", "fudge", "heads", "k", "lr", "pe_resolution", "ple_resolution",
-    "pos_scaler", "weight_decay", "batch_size", "out_hidden4", "betas1", "betas2",
-    "train_frac",
-]  # fmt: skip
-HP_COLUMNS = NUMERIC + ["bias", "criterion", "elem_prop"]
+DATA = os.environ.get(
+    "CRABNET_DATA",
+    REPO / "data" / "processed" / "crabnet_hyperparameter" / "crabnet_hyperparameter_v2.parquet",
+)
+V1 = os.environ["CRABNET_V1"]
+A100 = "NVIDIA A100-SXM4-80GB"
 N_SOBOL, N_INTENDED = 2**16, 5
 
-df = pd.read_csv(CSV)
-repeats = df.groupby(HP_COLUMNS).size()
+df = pd.read_parquet(DATA)
+v1 = pd.read_csv(V1)
+df["v1_mae"] = v1.loc[df["v1_row"], "mae"].to_numpy()
+df["v1_rmse"] = v1.loc[df["v1_row"], "rmse"].to_numpy()
+a100 = df[df["gpu"] == A100]
+repeats = df.groupby("set_id").size()
 rep_counts = repeats.value_counts().sort_index()
+sets = df.groupby("set_id")[["mae", "rmse", "v1_mae", "v1_rmse", "train_frac"]].mean()
+
 
 # ---------------------------------------------------------------- data checks
-checks = {
-    "n_rows": len(df),
-    "n_unique_sets": len(repeats),
-    "n_nan_values": int(df.isna().sum().sum()),
-    "hardware_values": df["hardware"].unique().tolist(),
-    "n_sessions": df["session_id"].nunique(),
-    "rows_per_session": df["session_id"].value_counts().to_dict(),
-    "repeats_per_set": {
-        "mean": repeats.mean(),
-        "median": repeats.median(),
-        "min": int(repeats.min()),
-        "max": int(repeats.max()),
-        "histogram": {int(k): int(v) for k, v in rep_counts.items()},
-    },
-    "successful_runs_per_sobol_point": len(df) / N_SOBOL,
-    "attempted_runs_assuming_5_repeats": N_SOBOL * N_INTENDED,
-    "fraction_attempted_completed": len(df) / (N_SOBOL * N_INTENDED),
-    "sobol_points_with_no_success": N_SOBOL - len(repeats),
-    "fraction_sobol_points_with_at_least_one_success": len(repeats) / N_SOBOL,
-    "constraints": {
-        "betas1_le_betas2_violations": int((df.betas1 > df.betas2).sum()),
-        "emb_plus_pos_le_1_violations": int((df.emb_scaler + df.pos_scaler > 1).sum()),
-        "max_emb_plus_pos": (df.emb_scaler + df.pos_scaler).max(),
-    },
-    "train_frac_below_lower_bound_0.01": {
-        "n_rows": int((df.train_frac < 0.01).sum()),
-        "values": sorted(df.loc[df.train_frac < 0.01, "train_frac"].unique().tolist()),
-        "sessions": df.loc[df.train_frac < 0.01, "session_id"].unique().tolist(),
-    },
-}
-objectives = {}
-for col in ["mae", "rmse", "runtime", "model_size"]:
-    x = df[col]
-    objectives[col] = {
+def spread(x):
+    return {
         "min": x.min(),
         "p1": x.quantile(0.01),
         "median": x.median(),
@@ -83,63 +57,100 @@ for col in ["mae", "rmse", "runtime", "model_size"]:
         "p99": x.quantile(0.99),
         "max": x.max(),
         "log10_max_over_min": np.log10(x.max() / x.min()),
-        "log10_p99_over_p1": np.log10(x.quantile(0.99) / x.quantile(0.01)),
     }
-objectives["runtime"]["n_runs_above_3600_s"] = int((df.runtime > 3600).sum())
-checks["objectives"] = objectives
+
+
+checks = {
+    "n_runs": len(df),
+    "n_sets": len(repeats),
+    "n_nan_values": int(df.drop(columns="runtime_rank").isna().sum().sum()),
+    "runs_by_gpu": df["gpu"].value_counts().to_dict(),
+    "repeats_per_set": {
+        "mean": repeats.mean(),
+        "min": int(repeats.min()),
+        "max": int(repeats.max()),
+        "histogram": {int(k): int(v) for k, v in rep_counts.items()},
+    },
+    "v1_design": {
+        "sobol_points": N_SOBOL,
+        "scheduled_runs": N_SOBOL * N_INTENDED,
+        "completed_v1_runs": len(v1),
+        "v1_runs_dropped_train_frac_below_0.01": int((v1["train_frac"] < 0.01).sum()),
+        "fraction_scheduled_completed": len(v1) / (N_SOBOL * N_INTENDED),
+        "fraction_points_with_a_run": len(repeats) / N_SOBOL,
+    },
+    "constraints": {
+        "betas1_le_betas2_violations": int((df.betas1 > df.betas2).sum()),
+        "emb_plus_pos_le_1_violations": int((df.emb_scaler + df.pos_scaler > 1).sum()),
+    },
+    "objectives_per_run": {
+        "mae": spread(df["mae"]),
+        "rmse": spread(df["rmse"]),
+        "runtime_a100": spread(a100["runtime"]),
+        "model_size": spread(df["model_size"]),
+    },
+    "runtime_a100_runs_above_3600_s": int((a100["runtime"] > 3600).sum()),
+    "runtime_by_gpu": {
+        gpu: {
+            "runs": len(g),
+            "median_s": g["runtime"].median(),
+            "max_s": g["runtime"].max(),
+            "gpu_days": g["runtime"].sum() / 86400,
+            "median_ratio_to_v1_2080ti": (g["runtime"] / g["v1_runtime"]).median(),
+        }
+        for gpu, g in df.groupby("gpu")
+    },
+    "v1_runtime_2080ti_gpu_days": v1["runtime"].sum() / 86400,
+    "median_mae_by_fold": [df[f"fold{k}_mae"].median() for k in range(5)],
+}
+ratio_run = df["mae"] / df["v1_mae"]
+ratio_set = sets["mae"] / sets["v1_mae"]
+n5 = int(round(0.05 * len(sets)))
+best_v1 = set(sets["v1_mae"].nsmallest(n5).index)
+best_v2 = set(sets["mae"].nsmallest(n5).index)
+v2_rank = sets["mae"].rank(method="min")
+v1_rank = sets["v1_mae"].rank(method="min")
+best_v1_set, best_v2_set = sets["v1_mae"].idxmin(), sets["mae"].idxmin()
+bins = pd.cut(sets["train_frac"], [0, 0.1, 0.3, 0.7, 1.01], right=False)
+checks["v2_vs_v1"] = {
+    "median_ratio_mae_per_run": ratio_run.median(),
+    "median_ratio_mae_per_set": ratio_set.median(),
+    "median_ratio_rmse_per_run": (df["rmse"] / df["v1_rmse"]).median(),
+    "median_ratio_rmse_per_set": (sets["rmse"] / sets["v1_rmse"]).median(),
+    "fraction_runs_v2_mae_above_v1": (df["mae"] > df["v1_mae"]).mean(),
+    "spearman_set_mae": spearmanr(sets["mae"], sets["v1_mae"])[0],
+    "spearman_set_rmse": spearmanr(sets["rmse"], sets["v1_rmse"])[0],
+    "best_5pct_n_sets": n5,
+    "best_5pct_overlap": len(best_v1 & best_v2),
+    "best_v1_set": {
+        "set_id": int(best_v1_set),
+        "v1_mae": sets.loc[best_v1_set, "v1_mae"],
+        "v2_mae": sets.loc[best_v1_set, "mae"],
+        "rank_in_v2": int(v2_rank[best_v1_set]),
+    },
+    "best_v2_set": {
+        "set_id": int(best_v2_set),
+        "v2_mae": sets.loc[best_v2_set, "mae"],
+        "v1_mae": sets.loc[best_v2_set, "v1_mae"],
+        "rank_in_v1": int(v1_rank[best_v2_set]),
+        "v2_rmse": sets.loc[best_v2_set, "rmse"],
+        "train_frac": sets.loc[best_v2_set, "train_frac"],
+    },
+    "best_set_mae": {"v1": sets["v1_mae"].min(), "v2": sets["mae"].min()},
+    "best_set_rmse": {
+        "v1": sets["v1_rmse"].min(),
+        "v2": sets["rmse"].min(),
+        "v2_set_id": int(sets["rmse"].idxmin()),
+    },
+    "median_ratio_mae_per_set_by_train_frac": {
+        str(k): {"n_sets": len(g), "median_ratio": (g["mae"] / g["v1_mae"]).median()}
+        for k, g in sets.groupby(bins, observed=True)
+    },
+}
 checks["units"] = {
-    "mae_rmse": "eV (matbench_expt_gap experimental band gap, 5-fold mean)",
-    "runtime": "seconds of wall-clock time per run on one RTX 2080 Ti, time() - t0",
-    "model_size": "number of trainable parameters, crabnet count_parameters()",
-}
-# numbers for comparison with the originally submitted plotly histograms
-# (plotly used 1000 s runtime bins centered on multiples of 1000 s)
-rt_bins = np.histogram(df.runtime, bins=np.arange(-500, 35500, 1000))[0]
-checks["original_figure_comparison"] = {
-    "runtime_counts_1000s_centered_bins": rt_bins.tolist(),
-    "model_size_tallest_bar_bin_0.5M": int(np.histogram(df.model_size, np.arange(0, 1.3e8, 5e5))[0].max()),
-    "mae_tallest_bar_bin_0.005": int(np.histogram(df.mae, np.arange(0.15, 1.25, 0.005))[0].max()),
-    "rmse_tallest_bar_bin_0.005": int(np.histogram(df.rmse, np.arange(0.4, 1.75, 0.005))[0].max()),
-}
-sessions = pd.crosstab(df.groupby(HP_COLUMNS).ngroup(), df["session_id"])
-checks["runs_per_set_by_session"] = {
-    sid: {int(k): int(v) for k, v in sessions[sid].value_counts().sort_index().items()}
-    for sid in sessions.columns
-}
-checks["notes"] = {
-    "filtering": (
-        "Notebook 1.0 pulls only MongoDB documents that contain 'hardware' and "
-        "'scores', i.e. runs that finished. Runs that raised an exception were "
-        "stored with an 'error' field and no 'scores', so they are absent. Runs "
-        "lost to SLURM walltime or preemption never wrote a document. No NaNs, "
-        "no threshold on MAE, RMSE, runtime or model size, and no explicit "
-        "'bad hyperparameter' filter was found in notebooks 1.0 to 1.2 or in "
-        "the submission script. NaN predictions were replaced by 0 before "
-        "scoring (np.nan_to_num), so diverged models appear as high-MAE runs."
-    ),
-    "repeats": (
-        "Session 6bf8f274 has at most one run per set and session 201d73be at most "
-        "four (2 sample seeds x num_repeats=2 in "
-        "crabnet_hyperparameter_submitit.py), giving 5 intended runs per point. "
-        "173,219 / 65,536 = 2.64 is successful runs per attempted Sobol point, "
-        "which is the 'approximately 2.6 repeats' of the submitted text; the "
-        "mean among sets with at least one success is 4.17."
-    ),
-    "debug_rows": (
-        "16 rows from two short test sessions (15ec2ebc, 5fd7e1c6) use "
-        "train_frac = 0.003 (dummy setting), below the 0.01 lower bound. They "
-        "are included in the CSV and in all figures."
-    ),
-    "original_figures": (
-        "The submitted plotly histograms (image1 to image5) match this CSV: "
-        "repeat counts 130, 1294, 6647, 16835, 16644; runtime bars with 1000 s "
-        "bins give 159968, 12479, 694, 47, ...; tallest MAE, RMSE and model "
-        "size bars (about 2600, 2000, 3100) and x-ranges agree."
-    ),
-    "units": (
-        "model_size is a parameter count, so the 'model size [MB]' axis label "
-        "in plot_pareto_fronts.py is wrong."
-    ),
+    "mae_rmse": "eV, matbench_expt_gap, mean over five folds, new network per fold",
+    "runtime": "seconds of wall-clock time per run (all five folds) on the GPU in 'gpu'",
+    "model_size": "number of trainable parameters",
 }
 (OUT_DIR / "data_checks.json").write_text(json.dumps(checks, indent=2, default=float))
 
@@ -164,7 +175,7 @@ kfmt = FuncFormatter(lambda v, _: f"{v / 1000:g}k" if v >= 1000 else f"{v:g}")
 for k, v in rep_counts.items():
     ax_a.annotate(kfmt(round(v, -2) if v >= 1000 else v), (k, v), xytext=(0, 2),
                   textcoords="offset points", ha="center", fontsize=7)  # fmt: skip
-ax_a.set(xlabel="successful repeats per hyperparameter set",
+ax_a.set(xlabel="repeats per hyperparameter set",
          ylabel="number of hyperparameter sets", xticks=range(1, 6))  # fmt: skip
 ax_a.yaxis.set_major_formatter(kfmt)
 ax_a.set_ylim(0, rep_counts.max() * 1.12)
@@ -174,10 +185,11 @@ ax_b.set(xlabel="MAE (eV)", ylabel="number of runs")
 ax_c.hist(df.rmse, bins=100, color=color)
 ax_c.set(xlabel="RMSE (eV)", ylabel="number of runs")
 
-# runtime spans about four decades, so both axes are logarithmic
-log_bins = np.logspace(np.log10(df.runtime.min()), np.log10(df.runtime.max()), 61)
-ax_d.hist(df.runtime, bins=log_bins, color=color)
-ax_d.set(xscale="log", yscale="log", xlabel="GPU runtime (s)", ylabel="number of runs")
+# runtime spans about three decades, so both axes are logarithmic
+rt = a100["runtime"]
+log_bins = np.logspace(np.log10(rt.min()), np.log10(rt.max()), 61)
+ax_d.hist(rt, bins=log_bins, color=color)
+ax_d.set(xscale="log", yscale="log", xlabel="runtime on one A100 (s)", ylabel="number of runs")
 for axis in (ax_d.xaxis, ax_d.yaxis):
     axis.set_major_locator(LogLocator(base=10))
     axis.set_major_formatter(LogFormatterSciNotation(base=10))
@@ -188,12 +200,20 @@ ax_d.set_ylim(0.7, None)
 
 ax_e.hist(df.model_size / 1e6, bins=100, color=color)
 ax_e.set(xlabel="model size (millions of trainable parameters)", ylabel="number of runs")
-ax_f.axis("off")
 
-for ax, label in zip([ax_a, ax_b, ax_c, ax_d, ax_e], "abcde"):
+lim = (0.15, 1.25)
+ax_f.hexbin(df.v1_mae, df.mae, gridsize=60, bins="log", cmap="Blues", mincnt=1,
+            linewidths=0, extent=(*lim, *lim))  # fmt: skip
+ax_f.plot(lim, lim, color="#0b0b0b", lw=0.8, ls="--")
+ax_f.set(xlim=lim, ylim=lim, xlabel="v1 MAE, same run (eV)", ylabel="v2 MAE (eV)")
+ax_f.text(0.97, 0.05, "1:1", transform=ax_f.transAxes, ha="right", fontsize=7)
+
+for ax, label in zip(axes.ravel(), "abcdef"):
     ax.set_title(f"({label})", loc="left", fontweight="bold", fontsize=8)
-    ax.grid(axis="y", color="#e0e0e0", linewidth=0.5)
+    if ax is not ax_f:
+        ax.grid(axis="y", color="#e0e0e0", linewidth=0.5)
     ax.set_axisbelow(True)
 
 fig.savefig(FIG_DIR / "histograms_panel.pdf")
 fig.savefig(FIG_DIR / "histograms_panel.png", dpi=300)
+print(json.dumps(checks["v2_vs_v1"], indent=1, default=float))
