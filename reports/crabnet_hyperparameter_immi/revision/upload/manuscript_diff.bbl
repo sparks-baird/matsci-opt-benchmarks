@@ -1,6 +1,6 @@
 %% BioMed_Central_Bib_Style_v1.01
 
-\begin{thebibliography}{43}
+\begin{thebibliography}{49}
 % BibTex style file: bmc-mathphys.bst (version 2.1), 2014-07-24
 \ifx \bisbn   \undefined \def \bisbn  #1{ISBN #1}\fi
 \ifx \binits  \undefined \def \binits#1{#1}\fi
@@ -949,6 +949,99 @@ pp. \bfpage{528}--\blpage{536}
 \doiurl{10.48550/arXiv.2408.05040} .
 \url{https://arxiv.org/abs/2408.05040}
 \end{botherref}
+\endbibitem
+
+%%% 44
+\bibitem[\protect\citeauthoryear{Li et~al.}{2018}]{Li2018_Hyperband}
+\begin{barticle}
+\bauthor{\bsnm{Li}, \binits{L.}},
+\bauthor{\bsnm{Jamieson}, \binits{K.}},
+\bauthor{\bsnm{DeSalvo}, \binits{G.}},
+\bauthor{\bsnm{Rostamizadeh}, \binits{A.}},
+\bauthor{\bsnm{Talwalkar}, \binits{A.}}:
+\batitle{Hyperband: A novel bandit-based approach to hyperparameter
+  optimization}.
+\bjtitle{Journal of Machine Learning Research}
+\bvolume{18}(\bissue{185}),
+\bfpage{1}--\blpage{52}
+(\byear{2018})
+\end{barticle}
+\endbibitem
+
+%%% 45
+\bibitem[\protect\citeauthoryear{Bergstra et~al.}{2011}]{Bergstra2011_TPE}
+\begin{bchapter}
+\bauthor{\bsnm{Bergstra}, \binits{J.}},
+\bauthor{\bsnm{Bardenet}, \binits{R.}},
+\bauthor{\bsnm{Bengio}, \binits{Y.}},
+\bauthor{\bsnm{K{\'e}gl}, \binits{B.}}:
+\bctitle{Algorithms for hyper-parameter optimization}.
+In: \bbtitle{Advances in Neural Information Processing Systems 24 (NeurIPS)},
+pp. \bfpage{2546}--\blpage{2554}
+(\byear{2011})
+\end{bchapter}
+\endbibitem
+
+%%% 46
+\bibitem[\protect\citeauthoryear{Falkner et~al.}{2018}]{Falkner2018_BOHB}
+\begin{bchapter}
+\bauthor{\bsnm{Falkner}, \binits{S.}},
+\bauthor{\bsnm{Klein}, \binits{A.}},
+\bauthor{\bsnm{Hutter}, \binits{F.}}:
+\bctitle{{BOHB}: Robust and efficient hyperparameter optimization at scale}.
+In: \bbtitle{Proceedings of the 35th International Conference on Machine
+  Learning}.
+\bsertitle{Proceedings of Machine Learning Research},
+vol. \bseriesno{80},
+pp. \bfpage{1437}--\blpage{1446}
+(\byear{2018})
+\end{bchapter}
+\endbibitem
+
+%%% 47
+\bibitem[\protect\citeauthoryear{Akiba et~al.}{2019}]{Akiba2019_Optuna}
+\begin{bchapter}
+\bauthor{\bsnm{Akiba}, \binits{T.}},
+\bauthor{\bsnm{Sano}, \binits{S.}},
+\bauthor{\bsnm{Yanase}, \binits{T.}},
+\bauthor{\bsnm{Ohta}, \binits{T.}},
+\bauthor{\bsnm{Koyama}, \binits{M.}}:
+\bctitle{Optuna: A next-generation hyperparameter optimization framework}.
+In: \bbtitle{Proceedings of the 25th ACM SIGKDD International Conference on
+  Knowledge Discovery \& Data Mining},
+pp. \bfpage{2623}--\blpage{2631}
+(\byear{2019}).
+\doiurl{10.1145/3292500.3330701}
+\end{bchapter}
+\endbibitem
+
+%%% 48
+\bibitem[\protect\citeauthoryear{Daulton et~al.}{2021}]{Daulton2021_NEHVI}
+\begin{bchapter}
+\bauthor{\bsnm{Daulton}, \binits{S.}},
+\bauthor{\bsnm{Balandat}, \binits{M.}},
+\bauthor{\bsnm{Bakshy}, \binits{E.}}:
+\bctitle{Parallel {B}ayesian optimization of multiple noisy objectives with
+  expected hypervolume improvement}.
+In: \bbtitle{Advances in Neural Information Processing Systems 34 (NeurIPS)}
+(\byear{2021})
+\end{bchapter}
+\endbibitem
+
+%%% 49
+\bibitem[\protect\citeauthoryear{Deb et~al.}{2002}]{Deb2002_NSGA2}
+\begin{barticle}
+\bauthor{\bsnm{Deb}, \binits{K.}},
+\bauthor{\bsnm{Pratap}, \binits{A.}},
+\bauthor{\bsnm{Agarwal}, \binits{S.}},
+\bauthor{\bsnm{Meyarivan}, \binits{T.}}:
+\batitle{A fast and elitist multiobjective genetic algorithm: {NSGA-II}}.
+\bjtitle{IEEE Transactions on Evolutionary Computation}
+\bvolume{6}(\bissue{2}),
+\bfpage{182}--\blpage{197}
+(\byear{2002})
+\doiurl{10.1109/4235.996017}
+\end{barticle}
 \endbibitem
 
 \end{thebibliography}
