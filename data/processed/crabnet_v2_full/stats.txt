@@ -1,0 +1,27 @@
+runs 173203, sets 41543, repeats per set mean 4.17
+model_size equal to v1 for 100.0000% of runs
+per-run mae: v2 0.336 to 1.186 eV (median 0.607); v1 same runs 0.169 to 1.214 (median 0.489)
+per-run rmse: v2 0.796 to 1.734 eV (median 1.113); v1 same runs 0.440 to 1.692 (median 0.973)
+per-run v2/v1 ratio: MAE median 1.237, RMSE median 1.140; v2 MAE > v1 MAE for 98.2% of runs
+runtime by GPU [s]:
+                          runs  median    p5    p95     max  total_gpu_days
+gpu                                                                       
+NVIDIA A100-SXM4-80GB  173169    85.3  12.3  425.0  1872.0           270.5
+NVIDIA L40S                17    51.6  11.0  227.3   227.5             0.0
+Tesla P100-PCIE-16GB       17   187.3  27.7  750.6   766.0             0.1
+v2 runtime 2.2 to 1872 s, runs over 1 h: 0; v1 same runs 2.8 to 33900 s, over 1 h: 31
+set-mean Spearman, v2: mae-rmse 0.944, mae-runtime -0.548, rmse-runtime -0.592, size-mae -0.023, size-rmse -0.036, size-runtime 0.347
+set-mean Spearman, v2 accuracy with v1 runtime: mae -0.543, rmse -0.588; v1 for reference: mae-rmse 0.970, mae-runtime -0.570, rmse-runtime -0.608
+set-mean Spearman v2 vs v1: mae 0.973, rmse 0.958, runtime 0.995
+Pareto sets: v2 mae-runtime 61, rmse-runtime 56; v2 accuracy with v1 runtime 69, 57; v1 65, 52
+best set by v2 mae: set 19062, v2 0.342, v1 0.226, train_frac 0.946, rank in v1 149; best v1 set 38157: v1 0.175, v2 0.362
+best set by v2 rmse: set 34947, v2 0.821, v1 0.517, train_frac 0.977, rank in v1 40; best v1 set 38157: v1 0.458, v2 0.854
+v2 set-mean MAE: min 0.342, 5th pct 0.412, median 0.607, max 1.151
+train_frac [0.01, 0.1): 3961 sets, median v2/v1 MAE 1.106, median v2 MAE 0.912, v1 0.826
+train_frac [0.1, 0.3): 8688 sets, median v2/v1 MAE 1.192, median v2 MAE 0.708, v1 0.587
+train_frac [0.3, 0.7): 16735 sets, median v2/v1 MAE 1.249, median v2 MAE 0.571, v1 0.461
+train_frac [0.7, 1.01): 12159 sets, median v2/v1 MAE 1.300, median v2 MAE 0.508, v1 0.405
+repeat SD of mae (41416 sets with 2+ repeats): p5 0.0024, median 0.0079, p95 0.0343 eV, p95/p5 14; Spearman(SD, mean) 0.28; skewness of standardized residuals 0.03
+repeat SD of runtime (41416 sets with 2+ repeats): p5 0.5701, median 3.7828, p95 23.3321 s, p95/p5 41; Spearman(SD, mean) 0.87; skewness of standardized residuals 0.14
+repeat SD of v1_run_mae (41416 sets with 2+ repeats): p5 0.0031, median 0.0100, p95 0.0466 eV, p95/p5 15; Spearman(SD, mean) 0.32; skewness of standardized residuals 0.07
+repeat SD of v1_run_runtime (41416 sets with 2+ repeats): p5 0.3446, median 7.3111, p95 68.2795 s, p95/p5 198; Spearman(SD, mean) 0.68; skewness of standardized residuals 0.67
