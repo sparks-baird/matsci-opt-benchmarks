@@ -1409,6 +1409,7 @@ elif mode == "collect_mfmo":
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    import matplotlib.ticker
 
     out = Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
@@ -1566,7 +1567,8 @@ elif mode == "collect_mfmo":
     n_mf = camp_mf.groupby("method").size()
     axa.legend(fontsize=5.5, frameon=False, title=f"{n_mf.max()} campaigns per strategy" if n_mf.min() == n_mf.max() else None, title_fontsize=5.5)
     axa.set_title("(a) Multi-fidelity, same GPU time", loc="left", fontsize=7)
-    axb.step(10 ** best[:, 1], best[:, 0], where="post", color="#b3b3b3", lw=2.0, label="Best known front")
+    # fronts as steps in order of increasing runtime (front() sorts by MAE)
+    axb.step(10 ** best[::-1, 1], best[::-1, 0], where="post", color="#b3b3b3", lw=2.0, label="Best known front")
     hv_mean = sum_mo.set_index("method")["mean"]
     for m in [m for m in MFMO["crabnet_mo"] if m in set(camp_mo["method"])]:
         cm = camp_mo[camp_mo["method"] == m]
@@ -1574,12 +1576,16 @@ elif mode == "collect_mfmo":
         F = front(g[["noise_free", "log10_runtime"]].to_numpy())
         axb.plot(g["noise_free_runtime_s"], g["noise_free"], "o", color=colors[m], ms=1.8, alpha=0.35, mec="none")
         ls = "--" if m in ("random", "sobol") else "-"
-        axb.step(10 ** F[:, 1], F[:, 0], ls, where="post", color=colors[m], lw=1.1, marker="o", ms=2.5, mec="white", mew=0.4, label=f"{LABELS[m]} (mean HV {hv_mean[m]:.2f})")
+        axb.step(10 ** F[::-1, 1], F[::-1, 0], ls, where="post", color=colors[m], lw=1.1, marker="o", ms=2.5, mec="white", mew=0.4, label=f"{LABELS[m]} (mean HV {hv_mean[m]:.2f})")
     axb.set_xscale("log")
-    axb.set(xlim=(10 ** best[:, 1].min() / 1.15, 10 ** ref[1]), ylim=(best[:, 0].min() - 0.01, ref[0]))
+    xlim = (10 ** best[:, 1].min() / 1.15, 10 ** ref[1])
+    axb.set(xlim=xlim, ylim=(best[:, 0].min() - 0.01, ref[0]))
+    axb.set_xticks([t for t in (10, 20, 50, 100, 200, 500, 1000) if xlim[0] <= t <= xlim[1]])
+    axb.xaxis.set_major_formatter(matplotlib.ticker.ScalarFormatter())
+    axb.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
     axb.set(xlabel="A100 runtime (s)", ylabel="MAE (eV)")
     axb.legend(fontsize=5.5, frameon=False)
-    axb.set_title("(b) Multi-objective, 50 evaluations: median campaign", loc="left", fontsize=7)
+    axb.set_title(f"(b) Multi-objective, {N_EVAL_MO} evaluations: median campaign", loc="left", fontsize=7)
     for ext in ("pdf", "png"):
         fig.savefig(out / f"crabnet_mf_mo.{ext}", dpi=300)
     plt.close(fig)
