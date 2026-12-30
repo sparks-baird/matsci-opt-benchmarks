@@ -95,7 +95,19 @@ if (d / "crabnet_mf_summary.csv").exists():
         results += ["Still running at this collect, so not in the figure or the paper: " + ", ".join(f"{MN[m]} ({n} of 20 campaigns finished)" for m, n in short.items()) + ".", ""]
     fails = mi.get("failed_campaigns", {})
     if fails:
-        results += ["Failed campaigns (they keep their last recommendation): " + "; ".join(f"`{k}` after {x['after_evaluations']} evaluations ({x['error'][:80]})" for k, x in fails.items()), ""]
+        cc = pd.read_csv(d / "crabnet_mf_campaigns.csv", index_col=0)
+        spent = lambda k: f", {cc.loc[k, 'total_cost_s'] / mi['budget_B_s']:.0%} of the budget" if k in cc.index else ""
+        results += ["Failed campaigns (they keep their last recommendation): " + "; ".join(f"`{k}` after {x['after_evaluations']} evaluations{spent(k)} ({x['error'][:80]})" for k, x in fails.items()), ""]
+    if (d / "fidelity_agreement.csv").exists():
+        fa = pd.read_csv(d / "fidelity_agreement.csv", dtype={"train_frac": str})
+        fj = json.loads((d / "fidelity_agreement.json").read_text())
+        lines3 = ["| train_frac | median cost relative to 1 | noise RMS (eV) | Spearman, all sets | Spearman, best tenth | share of the best tenth that is also best tenth at 1 |", "|---|---|---|---|---|---|"]
+        lines3 += [f"| {r.train_frac} | {r.cost_ratio_median:.2f} | {r.noise_rms_all:.4f} | {r.spearman_all_observed:.2f} ({r.spearman_all_noise_free:.2f}) | {r.spearman_best_tenth_observed:.2f} ({r.spearman_best_tenth_noise_free:.2f}) "
+                   f"| {r.best_tenth_overlap_observed:.0%} ({r.best_tenth_overlap_noise_free:.0%}) |" for r in fa.itertuples()]
+        results += [f"How well one run at each fidelity of the multi-fidelity test ranks {fj['n_sets']:,} feasible uniform random sets by their noise-free MAE at train_frac = 1, over all sets and among "
+                    f"the best tenth at train_frac = 1 (MAE below {fj['best_tenth_threshold_mae_eV']:.3f} eV; standard deviation of their MAE {fj['mae_sd_best_tenth_train_frac_1']:.4f} eV, against "
+                    f"{fj['mae_sd_all_train_frac_1']:.3f} eV over all sets). Observed values (one rank-noise draw per set, as the optimizers saw them), with the noise-free values in parentheses. "
+                    "`python optimizer_benchmark.py fidelity_agreement OUT_DIR` (with BENCH_DIR holding the forests).", ""] + lines3 + [""]
 rt = ref.copy()
 cols = ["benchmark", "direction", "reference", "random_median", "study_best", "sobol_16384_best", "dataset_emulated_best", "dataset_measured_best", "known_optimum"]
 results += ["### Reference values (benchmark units)", "",

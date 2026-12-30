@@ -25,6 +25,7 @@ crabnet_mf/rank/bofire_mf/10,bofire_mf,10,111,8479.265297257902,0.39711508726592
 crabnet_mf/rank/bofire_mf/11,bofire_mf,11,99,8451.929361524582,0.38286730144541264,0.37066624074998417,4300.98966514715,8,18,73,True,,
 crabnet_mf/rank/bofire_mf/12,bofire_mf,12,110,8252.371705381871,0.436959433443839,0.37541222371593597,4689.987075698096,5,9,96,False,110.0,ModelFittingError: All attempts to fit the model have failed.
 crabnet_mf/rank/bofire_mf/13,bofire_mf,13,55,4529.397180085183,0.4667632641946279,0.37118039911216344,1962.3539460431784,5,3,47,False,55.0,ModelFittingError: All attempts to fit the model have failed.
+crabnet_mf/rank/bofire_mf/14,bofire_mf,14,249,7364.757574410447,0.3950321624139979,0.3691727419041973,11005.65422324487,4,3,242,False,249.0,ModelFittingError: All attempts to fit the model have failed.
 crabnet_mf/rank/bofire_mf/15,bofire_mf,15,70,3130.431310880184,0.4259031333710604,0.39023548142138315,2038.0589256340172,8,6,56,False,70.0,ModelFittingError: All attempts to fit the model have failed.
 crabnet_mf/rank/bofire_mf/16,bofire_mf,16,84,4654.590431330204,0.44689358326719864,0.36718304774567884,3047.7187337670475,5,3,76,False,84.0,ModelFittingError: All attempts to fit the model have failed.
 crabnet_mf/rank/bofire_mf/17,bofire_mf,17,148,8449.84572350502,0.4125845456345269,0.40975003824405987,6608.434486445971,6,15,127,True,,

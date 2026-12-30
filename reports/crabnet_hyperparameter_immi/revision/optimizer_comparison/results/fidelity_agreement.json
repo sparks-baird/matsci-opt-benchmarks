@@ -1,0 +1,6 @@
+{
+  "n_sets": 20000,
+  "best_tenth_threshold_mae_eV": 0.4130495133606614,
+  "mae_sd_all_train_frac_1": 0.1335988297761144,
+  "mae_sd_best_tenth_train_frac_1": 0.012471538511830723
+}

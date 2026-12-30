@@ -1,0 +1,4 @@
+train_frac,cost_ratio_median,noise_rms_all,noise_rms_best_tenth,spearman_all_noise_free,spearman_best_tenth_noise_free,best_tenth_overlap_noise_free,spearman_all_observed,spearman_best_tenth_observed,best_tenth_overlap_observed
+1,1,0.008424,0.005168,1,1,1,0.9974,0.9264,0.918
+1/3,0.3969,0.009244,0.007732,0.8974,0.2667,0.5175,0.8955,0.2535,0.5115
+1/9,0.1519,0.01076,0.01004,0.8121,0.3133,0.4125,0.8095,0.3143,0.396

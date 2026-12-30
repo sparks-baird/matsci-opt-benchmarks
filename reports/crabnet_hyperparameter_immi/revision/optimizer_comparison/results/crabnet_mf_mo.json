@@ -14,7 +14,7 @@
   "campaigns": {
     "crabnet_mf": {
       "bofire": 20,
-      "bofire_mf": 19,
+      "bofire_mf": 20,
       "hyperband": 20,
       "random": 20,
       "tpe_hyperband": 20
@@ -33,6 +33,10 @@
     },
     "crabnet_mf/rank/bofire_mf/13": {
       "after_evaluations": 55,
+      "error": "ModelFittingError: All attempts to fit the model have failed."
+    },
+    "crabnet_mf/rank/bofire_mf/14": {
+      "after_evaluations": 249,
       "error": "ModelFittingError: All attempts to fit the model have failed."
     },
     "crabnet_mf/rank/bofire_mf/15": {

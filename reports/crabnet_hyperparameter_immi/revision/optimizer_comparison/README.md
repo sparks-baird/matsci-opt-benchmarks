@@ -9,7 +9,7 @@ Code: `scripts/crabnet_hyperparameter/optimizer_benchmark.py` (campaigns, tables
 figures), `olympus_bridge.py` (Olympus in its own Python 3.7 container) and
 `optimizer_benchmark_orc.sh` (containers, Slurm submission, resubmission, collect).
 
-## Results (collected 18:26 UTC on 30 December 2026: 3,040 of 3,040 campaigns)
+## Results (collected 23:33 UTC on 30 December 2026: 3,040 of 3,040 campaigns)
 
 **What sets CrabNet apart (feature table below).** Of the nine benchmarks, CrabNet is the only one that is high-dimensional and built from real or simulated data (Styblinski-Tang also has 23 inputs but is analytic; the others have 3 to 8), and the only one with a fidelity parameter whose cost was measured (`train_frac`, A100 runtime). It also has mixed variables, linear constraints, noise measured from repeated runs, and a trade-off between accuracy and runtime (MAE and RMSE act as one objective). `suzuki_i` has two objectives and particle packing has several outputs and possible fidelity settings, with 4 and 8 inputs.
 
@@ -19,7 +19,7 @@ figures), `olympus_bridge.py` (Olympus in its own Python 3.7 container) and
 
 **Noise.** CrabNet's measured noise is small next to the spread of MAE over the space (RMS 0.009 eV against an SD of 0.134 eV), so adding it does not significantly change the best point found by any strategy. It is smallest where the MAE is lowest (RMS 0.005 eV among the best tenth of the points sampled by random search and the space-filling designs, 0.008 eV over all of them). Constant Gaussian noise of the same average size gives the same ranking of the strategies (Spearman 0.95 between the two rankings) but costs more: the best point found by the model-based strategies loses 0.05 of gain on average with constant noise and none with the measured noise, and for the non-adaptive designs the best observation, the point a user would pick, loses 0.11 against 0.03. A constant-noise stand-in would overstate what noise costs on this problem. The particle-packing surrogate is the opposite case: at 1,000 particles its noise is six times the spread of its noise-free values, and with that noise the model-based strategies lose their whole advantage (mean gain 0.82 without noise, 0.03 with it).
 
-**Multi-fidelity and multi-objective tests (v2 surrogates, 20 campaigns per strategy).** Multi-fidelity, budget 2.3 A100 GPU hours per campaign (50 x the median full-fidelity runtime of random sets, 169 s): noise-free MAE at train_frac = 1 of the recommended set 0.385 eV for random search and 0.379 eV for BoFire at train_frac = 1, 0.382 eV for Hyperband and 0.385 eV for TPE with Hyperband; a run at train_frac = 1/9 or 1/3 costs a median 15% or 40% of the same set at 1. Multi-objective (MAE and log10 runtime, 50 evaluations): share of the best known hypervolume 0.80 for BoFire MOBO, 0.61 for random search, 0.61 for Sobol and 0.57 for NSGA-II (reference point 0.750 eV and 253 s). Tables: `results/crabnet_mf_summary.csv`, `results/crabnet_mo_summary.csv`.
+**Multi-fidelity and multi-objective tests (v2 surrogates, 20 campaigns per strategy).** Multi-fidelity, budget 2.3 A100 GPU hours per campaign (50 x the median full-fidelity runtime of random sets, 169 s): noise-free MAE at train_frac = 1 of the recommended set 0.385 eV for random search and 0.379 eV for BoFire at train_frac = 1, 0.382 eV for Hyperband and 0.385 eV for TPE with Hyperband, 0.408 eV for BoFire's multi-fidelity strategy; a run at train_frac = 1/9 or 1/3 costs a median 15% or 40% of the same set at 1. 6 of the 20 campaigns of BoFire's multi-fidelity strategy stopped with ModelFittingError after 37% to 98% of the budget and keep their last recommendation; its 14 campaigns that spent the whole budget minus random search on the same seeds: 0.015 eV (95% interval 0.003 to 0.027). One run at train_frac = 1/9 or 1/3 ranks 20,000 random feasible sets by their noise-free MAE at 1 with Spearman 0.81 or 0.90, but the best tenth of them only with 0.31 or 0.25 (one noisy run at 1: 0.93; `results/fidelity_agreement.csv`). Multi-objective (MAE and log10 runtime, 50 evaluations): share of the best known hypervolume 0.80 for BoFire MOBO, 0.61 for random search, 0.61 for Sobol and 0.57 for NSGA-II (reference point 0.750 eV and 253 s). Tables: `results/crabnet_mf_summary.csv`, `results/crabnet_mo_summary.csv`.
 
 ### Gain over random search after 50 evaluations, each benchmark's own noise
 
@@ -189,7 +189,7 @@ Rank noise on MAE and runtime (mae_rank and runtime_rank drawn independently for
 |---|---|---|---|---|---|---|
 | Random | 20 | 0.385 (0.380 to 0.391) |  | 0.385 (0.379 to 0.390) |  | 40.2 / 0.0 / 0.0 |
 | BoFire, train_frac = 1 | 20 | 0.379 (0.374 to 0.384) | −0.007 (−0.013 to 0.001) | 0.377 (0.373 to 0.381) | −0.008 (−0.014 to −0.001) | 35.1 / 0.0 / 0.0 |
-| BoFire multi-fidelity | 19 | 0.409 (0.396 to 0.421) | 0.023 (0.011 to 0.035) | 0.380 (0.374 to 0.387) | −0.005 (−0.013 to 0.005) | 8.1 / 8.4 / 80.1 |
+| BoFire multi-fidelity | 20 | 0.408 (0.396 to 0.420) | 0.023 (0.011 to 0.034) | 0.380 (0.374 to 0.386) | −0.005 (−0.014 to 0.004) | 7.9 / 8.1 / 88.2 |
 | Hyperband (Optuna) | 20 | 0.382 (0.377 to 0.388) | −0.003 (−0.010 to 0.006) | 0.379 (0.375 to 0.384) | −0.005 (−0.011 to 0.001) | 17.0 / 30.2 / 48.1 |
 | TPE + Hyperband (Optuna) | 20 | 0.385 (0.377 to 0.394) | 0.000 (−0.008 to 0.008) | 0.382 (0.374 to 0.390) | −0.002 (−0.010 to 0.005) | 17.1 / 26.4 / 36.8 |
 
@@ -202,9 +202,15 @@ Multi-objective: MAE and log10 runtime at train_frac = 1, both minimized, 50 eva
 | NSGA-II (pymoo) | 20 | 0.57 (0.51 to 0.62) | −0.227 (−0.291 to −0.162) |
 | BoFire MOBO (qLogNEHVI) | 20 | 0.80 (0.74 to 0.84) |  |
 
-Still running at this collect, so not in the figure or the paper: BoFire multi-fidelity (19 of 20 campaigns finished).
+Failed campaigns (they keep their last recommendation): `crabnet_mf/rank/bofire_mf/12` after 110 evaluations, 98% of the budget (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/13` after 55 evaluations, 54% of the budget (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/14` after 249 evaluations, 87% of the budget (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/15` after 70 evaluations, 37% of the budget (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/16` after 84 evaluations, 55% of the budget (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/18` after 115 evaluations, 84% of the budget (ModelFittingError: All attempts to fit the model have failed.)
 
-Failed campaigns (they keep their last recommendation): `crabnet_mf/rank/bofire_mf/12` after 110 evaluations (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/13` after 55 evaluations (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/15` after 70 evaluations (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/16` after 84 evaluations (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/18` after 115 evaluations (ModelFittingError: All attempts to fit the model have failed.)
+How well one run at each fidelity of the multi-fidelity test ranks 20,000 feasible uniform random sets by their noise-free MAE at train_frac = 1, over all sets and among the best tenth at train_frac = 1 (MAE below 0.413 eV; standard deviation of their MAE 0.0125 eV, against 0.134 eV over all sets). Observed values (one rank-noise draw per set, as the optimizers saw them), with the noise-free values in parentheses. `python optimizer_benchmark.py fidelity_agreement OUT_DIR` (with BENCH_DIR holding the forests).
+
+| train_frac | median cost relative to 1 | noise RMS (eV) | Spearman, all sets | Spearman, best tenth | share of the best tenth that is also best tenth at 1 |
+|---|---|---|---|---|---|
+| 1 | 1.00 | 0.0084 | 1.00 (1.00) | 0.93 (1.00) | 92% (100%) |
+| 1/3 | 0.40 | 0.0092 | 0.90 (0.90) | 0.25 (0.27) | 51% (52%) |
+| 1/9 | 0.15 | 0.0108 | 0.81 (0.81) | 0.31 (0.31) | 40% (41%) |
 
 ### Reference values (benchmark units)
 
@@ -368,6 +374,7 @@ In this folder:
 | `results/evaluations.csv.gz` | every evaluation: observed and noise-free value, attempt, wall time, constraint violation (parameters are in the logs on ORC) |
 | `results/saasbo_check.csv` | SAASBO's gain minus that of Ax, BoFire and random search, paired by seed, on CrabNet and Styblinski-Tang, with bootstrap intervals and Wilcoxon p (from `tools/fill.py`) |
 | `results/importance.csv`, `results/importance.json` | first-order and total variance shares of each input for the v2 surrogate's noise-free MAE at train_frac = 1 (`importance` mode of `optimizer_benchmark.py`) |
+| `results/fidelity_agreement.csv`, `results/fidelity_agreement.json` | how well one run at train_frac = 1/9, 1/3 and 1 ranks 20,000 feasible random sets by their noise-free MAE at train_frac = 1, over all sets and among the best tenth, with noise size and cost (`fidelity_agreement` mode of `optimizer_benchmark.py`) |
 | `results/crabnet_mf_summary.csv`, `results/crabnet_mf_campaigns.csv`, `results/crabnet_mf_curves.csv` | multi-fidelity test: per strategy the MAE of the recommended set and of the best set at any fidelity, with paired differences; per campaign the runs at each train_frac, GPU time spent and failures; mean curve over GPU time |
 | `results/crabnet_mo_summary.csv`, `results/crabnet_mo_campaigns.csv`, `results/crabnet_mo_hypervolume_curves.csv`, `results/crabnet_mo_best_front.csv` | multi-objective test: hypervolume share per strategy and campaign, its mean over evaluations, and the best known front |
 | `results/crabnet_mf_mo.json`, `results/crabnet_mf_mo_evaluations.csv.gz` | budget, reference point, campaign counts and failures of both tests; every evaluation with its parameters |

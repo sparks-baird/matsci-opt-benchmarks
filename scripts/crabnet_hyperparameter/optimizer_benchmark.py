@@ -60,6 +60,8 @@ Usage (from the repository root, ``BENCH_DIR`` holds forests, manifest and resul
     python optimizer_benchmark.py collect OUT_DIR             # tables and figures
     python optimizer_benchmark.py manifest mfmo_timing        # or mfmo_full (MFMO tests)
     python optimizer_benchmark.py collect_mfmo OUT_DIR        # MFMO tables and figure
+    python optimizer_benchmark.py importance OUT_DIR          # inputs behind the MAE variance
+    python optimizer_benchmark.py fidelity_agreement OUT_DIR  # ranking at train_frac 1/9, 1/3
 """
 
 import json
@@ -1033,6 +1035,45 @@ elif mode == "importance":
     info |= {f"inputs_for_{int(q * 100)}pct_by_first_order": int((s < q).sum() + 1) if s.iloc[-1] >= q else None for q in (0.5, 0.8)}
     (out / "importance.json").write_text(json.dumps(info, indent=2))
     print(imp.round(4).to_string(), json.dumps(info, indent=1), sep="\n")
+
+elif mode == "fidelity_agreement":
+    # fidelity_agreement OUT_DIR: how well the MAE at each fidelity of the multi-fidelity
+    # test (train_frac = 1/9, 1/3, 1) ranks hyperparameter sets by their noise-free MAE
+    # at train_frac = 1, over 20,000 feasible uniform random sets and among the best
+    # tenth of them at train_frac = 1. Spearman correlation of the noise-free values and
+    # of the observed values (one rank-noise draw per set and fidelity, as the optimizers
+    # saw them), share of the best tenth at the fidelity that is also in the best tenth
+    # at train_frac = 1, noise size, and median cost relative to train_frac = 1.
+    from scipy.stats import spearmanr
+
+    out = Path(sys.argv[2])
+    out.mkdir(parents=True, exist_ok=True)
+    P = feasible_sample("crabnet", 20_000, np.random.default_rng(0))
+    v = {}
+    for j, (name, tf) in enumerate(FIDELITY.items()):
+        parts = []
+        for i in range(0, len(P), 5000):
+            Q = P[i : i + 5000]
+            parts.append(crabnet_pair(Q, [tf] * len(Q), [(j, i + k) for k in range(len(Q))]))
+        v[name] = {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
+    full = v["1"]["noise_free"]
+    top = full <= np.quantile(full, 0.1)
+    rows = []
+    for name in FIDELITY:
+        x = v[name]
+        r = {"train_frac": name, "cost_ratio_median": float(np.median(x["noise_free_runtime_s"] / v["1"]["noise_free_runtime_s"]))}
+        r |= {"noise_rms_all": float(np.sqrt(np.mean((x["observed"] - x["noise_free"]) ** 2)))}
+        r |= {"noise_rms_best_tenth": float(np.sqrt(np.mean((x["observed"][top] - x["noise_free"][top]) ** 2)))}
+        for kind in ("noise_free", "observed"):
+            r |= {f"spearman_all_{kind}": float(spearmanr(x[kind], full)[0]), f"spearman_best_tenth_{kind}": float(spearmanr(x[kind][top], full[top])[0])}
+            r |= {f"best_tenth_overlap_{kind}": float((top & (x[kind] <= np.quantile(x[kind], 0.1))).sum() / top.sum())}
+        rows.append(r)
+    agree = pd.DataFrame(rows)
+    agree.to_csv(out / "fidelity_agreement.csv", index=False, float_format="%.4g")
+    info = {"n_sets": len(P), "best_tenth_threshold_mae_eV": float(np.quantile(full, 0.1)), "mae_sd_all_train_frac_1": float(full.std())}
+    info |= {"mae_sd_best_tenth_train_frac_1": float(full[top].std())}
+    (out / "fidelity_agreement.json").write_text(json.dumps(info, indent=2))
+    print(agree.round(3).to_string(), json.dumps(info, indent=1), sep="\n")
 
 elif mode == "collect":
     # Score every finished campaign by its best noise-free value and put all
