@@ -204,8 +204,8 @@ status)
 pack)
     # every log in one archive (home is near its file limit); the loose copies are left
     # in place: remove results/ and logs/ only after checking the archive
-    ARCHIVE="$BENCH_DIR/optimizer_benchmark_logs_$(date -u +%Y%m%d).tar.gz"
-    tar czf "$ARCHIVE" -C "$BENCH_DIR" results logs manifest.json timing.json
+    ARCHIVE="$BENCH_DIR/${STUDY}_logs_$(date -u +%Y%m%d).tar.gz"
+    tar czf "$ARCHIVE" -C "$BENCH_DIR" results logs manifest.json timing.json $(cd "$BENCH_DIR" && ls budget.json 2> /dev/null)
     echo "$(tar tzf "$ARCHIVE" | wc -l) entries, $(du -h "$ARCHIVE" | cut -f1)"
     ;;
 collect|collect_mfmo)
