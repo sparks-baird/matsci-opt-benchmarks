@@ -4,10 +4,12 @@
 #   bash optimizer_benchmark_orc.sh setup            # build the four containers (once)
 #   bash optimizer_benchmark_orc.sh export           # surrogate forests -> .npy (Slurm job)
 #   bash optimizer_benchmark_orc.sh manifest PHASE   # timing | full | crabnet | crabnet_full
+#                                                    # | mfmo_timing | mfmo_full
 #   bash optimizer_benchmark_orc.sh submit           # submit every task with work left
 #   bash optimizer_benchmark_orc.sh watch            # submit every 5 min until done (detached)
 #   bash optimizer_benchmark_orc.sh status           # queue, campaigns done, orcquota
 #   bash optimizer_benchmark_orc.sh collect          # tables and figures
+#   bash optimizer_benchmark_orc.sh collect_mfmo     # the same for the MFMO tests
 #   bash optimizer_benchmark_orc.sh pack             # all logs in one .tar.gz
 #
 # A task stops itself before its time limit; the next submit sends it again and it
@@ -18,7 +20,8 @@
 # Settings: BENCH_DIR (default ~/matsci_runs/optimizer_benchmark), QOS (standby),
 # TIME (00:59:00), MEM (6G), MAX_QUEUED (800 array tasks), THROTTLE (running at once),
 # EXCLUDE (nodes to avoid; on 29 Dec 2026 every launch on cs-1-1 failed with "user env
-# retrieval failed").
+# retrieval failed"), SIF (the container in env/ that runs the optimizers, main.sif;
+# main_optuna.sif adds Optuna for the multi-fidelity and multi-objective tests).
 #
 # Containers keep the file count low (home is near its 2M-file limit): main.sif has
 # the optimizers (Python 3.12), olympus.sif has Olympus and TensorFlow 1.15
@@ -31,14 +34,18 @@ ACTION="$1"
 CODE="${CODE:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 export BENCH_DIR="${BENCH_DIR:-$HOME/matsci_runs/optimizer_benchmark}"
 ENV="$BENCH_DIR/env"
+SIF="${SIF:-main.sif}"
 QOS="${QOS:-standby}"
 TIME="${TIME:-00:59:00}"
 MEM="${MEM:-6G}"
 MAX_QUEUED="${MAX_QUEUED:-800}"
-JOB=optbench
+# job name per study folder: optbench for optimizer_benchmark, optbench_mfmo for
+# optimizer_benchmark_mfmo, so that submit only counts and cancels its own tasks
+STUDY="$(basename "$BENCH_DIR")"
+JOB="optbench${STUDY#optimizer_benchmark}"
 module load apptainer/1.2
 mkdir -p "$BENCH_DIR/logs" "$BENCH_DIR/results" "$ENV"
-py() { apptainer exec "$ENV/main.sif" python "$CODE/optimizer_benchmark.py" "$@"; }
+py() { apptainer exec "$ENV/$SIF" python "$CODE/optimizer_benchmark.py" "$@"; }
 
 case "$ACTION" in
 setup)
@@ -151,7 +158,7 @@ submit)
     echo "submitting tasks $todo"
     sbatch --job-name="$JOB" --array="$todo${THROTTLE:+%$THROTTLE}" --qos="$QOS" --time="$TIME" ${EXCLUDE:+--exclude="$EXCLUDE"} \
         --mem="$MEM" --nodes=1 --ntasks=1 --cpus-per-task=1 --requeue --open-mode=append \
-        --output="$BENCH_DIR/logs/task_%a.log" --export=ALL,BENCH_DIR="$BENCH_DIR",CODE="$CODE",ENV="$ENV" <<'EOF'
+        --output="$BENCH_DIR/logs/task_%a.log" --export=ALL,BENCH_DIR="$BENCH_DIR",CODE="$CODE",ENV="$ENV",SIF="$SIF" <<'EOF'
 #!/bin/bash
 # One array task: the Olympus bridge in the background, then the worker, which stops
 # itself before the time limit (TIME_LIMIT_S) and resumes from its log next time.
@@ -162,7 +169,7 @@ apptainer exec "$ENV/olympus.sif" python "$CODE/olympus_bridge.py" "$SOCK" > /de
 BRIDGE=$!
 for i in $(seq 180); do [ -S "$SOCK" ] && break; sleep 1; done
 echo "task $SLURM_ARRAY_TASK_ID job $SLURM_JOB_ID on $(hostname) at $(date -u +%FT%TZ)"
-OLYMPUS_SOCKET="$SOCK" apptainer exec "$ENV/main.sif" python "$CODE/optimizer_benchmark.py" \
+OLYMPUS_SOCKET="$SOCK" apptainer exec "$ENV/${SIF:-main.sif}" python "$CODE/optimizer_benchmark.py" \
     worker "$SLURM_ARRAY_TASK_ID" > "$SOCK.out" 2>&1
 rc=$?
 grep -v -i "warn" "$SOCK.out" | grep -v "^\[INFO" | tail -n 200
@@ -199,13 +206,13 @@ pack)
     tar czf "$ARCHIVE" -C "$BENCH_DIR" results logs manifest.json timing.json
     echo "$(tar tzf "$ARCHIVE" | wc -l) entries, $(du -h "$ARCHIVE" | cut -f1)"
     ;;
-collect)
+collect|collect_mfmo)
     # CRABNET_DATA: the v2 data (adds the surrogate at the deposited sets as a reference)
     export CRABNET_DATA="${CRABNET_DATA:-$HOME/crabnet_rerun/zenodo_v2/crabnet_hyperparameter_v2.parquet}"
-    py collect "${2:-$BENCH_DIR/collected}"
+    py "$ACTION" "${2:-$BENCH_DIR/collected}"
     ;;
 *)
-    echo "usage: bash optimizer_benchmark_orc.sh {setup|export|manifest|submit|watch|status|collect|pack}" >&2
+    echo "usage: bash optimizer_benchmark_orc.sh {setup|export|manifest|submit|watch|status|collect|collect_mfmo|pack}" >&2
     exit 2
     ;;
 esac

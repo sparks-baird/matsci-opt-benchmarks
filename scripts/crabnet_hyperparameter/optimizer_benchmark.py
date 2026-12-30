@@ -33,6 +33,20 @@ ax_saasbo (Ax with a SAAS fully Bayesian GP), bofire (SoboStrategy), all with th
 libraries' default settings. Random, Sobol, Latin hypercube and grid designs reject
 infeasible points; the GA repairs them; Ax and BoFire use the constraints natively.
 
+Two more tests on CrabNet v2 (``MFMO``, own methods, 20 seeds, rank noise on both
+surrogates: mae_rank and runtime_rank ~ U(0, 1), drawn independently per evaluation):
+
+- ``crabnet_mf`` (multi-fidelity): the same search space with train_frac in {1/9, 1/3, 1}.
+  An evaluation costs the noise-free A100 runtime of the v2 runtime surrogate at
+  (x, train_frac); a campaign runs until its cumulative cost reaches
+  B = 50 x the median runtime at train_frac = 1 over 4,000 feasible random sets
+  (``budget.json``). Methods: random and bofire (SoboStrategy) at train_frac = 1,
+  bofire_mf (MultiFidelityVarianceBasedStrategy, MultiTaskGP) and hyperband (Optuna
+  RandomSampler with HyperbandPruner, steps 1, 3, 9 = train_frac 1/9, 1/3, 1).
+- ``crabnet_mo`` (multi-objective): MAE and log10 A100 runtime at train_frac = 1, both
+  minimized, 50 evaluations. Methods: random, sobol, nsga2 (pymoo), bofire_mobo
+  (MoboStrategy).
+
 Usage (from the repository root, ``BENCH_DIR`` holds forests, manifest and results)::
 
     python optimizer_benchmark.py export PKL KEY FOREST_DIR   # sklearn forest -> .npy
@@ -43,6 +57,8 @@ Usage (from the repository root, ``BENCH_DIR`` holds forests, manifest and resul
     python optimizer_benchmark.py todo                        # tasks with work left
     python optimizer_benchmark.py status
     python optimizer_benchmark.py collect OUT_DIR             # tables and figures
+    python optimizer_benchmark.py manifest mfmo_timing        # or mfmo_full (MFMO tests)
+    python optimizer_benchmark.py collect_mfmo OUT_DIR        # MFMO tables and figure
 """
 
 import json
@@ -145,6 +161,14 @@ BENCHMARKS = {
     "styblinski_tang": {"floats": {f"x{i}": UNIT for i in range(23)}, "minimize": True, "noise": ["none", "gauss"]},
 }
 FORESTS = {"crabnet", "particle_packing"}
+MFMO = {
+    "crabnet_mf": ["random", "bofire", "bofire_mf", "hyperband"],
+    "crabnet_mo": ["random", "sobol", "nsga2", "bofire_mobo"],
+}
+MFMO_MODEL_BASED = ["bofire", "bofire_mf", "bofire_mobo"]  # resumed from their logs
+FIDELITY = {"1": 1.0, "1/3": 1 / 3, "1/9": 1 / 9}  # train_frac; BoFire fidelities 0, 1, 2
+MF_BUDGET_SCALE = float(os.environ.get("MF_BUDGET_SCALE", "1"))  # below 1 for smoke tests only
+N_EVAL_MO = int(os.environ.get("N_EVAL_MO", str(N_EVAL)))  # fewer for smoke tests only
 for name, b in BENCHMARKS.items():
     b.setdefault("choices", {})
     b.setdefault("constraints", [])
@@ -221,11 +245,12 @@ if mode == "export":
 cache = {}
 
 
-def forest_features(bench, p, rank):
+def forest_features(bench, p, rank, train_frac=1.0):
     if bench == "crabnet":
-        # the 27 columns of ~/crabnet_rerun/surrogates_v2/rf/mae.pkl (feature_names_in_)
+        # the 27 columns of ~/crabnet_rerun/surrogates_v2/rf/mae.pkl (feature_names_in_);
+        # runtime.pkl has the same columns with runtime_rank last
         x = [float(np.round(p[k])) if k in CRABNET_INTEGER else float(p[k]) for k in CRABNET]
-        x += [1.0, p["bias"] == "True", p["criterion"] == "RobustL1"]  # train_frac, bias, use_RobustL1
+        x += [train_frac, p["bias"] == "True", p["criterion"] == "RobustL1"]  # bias, use_RobustL1
         x += [p["elem_prop"] == e for e in ("magpie", "mat2vec", "onehot")]
         return x + [rank]  # mae_rank
     x = [p[k] for k in ("mu1", "mu2", "mu3", "std1", "std2", "std3", "comp1", "comp2")]
@@ -292,6 +317,44 @@ def objective(bench, noise, P, seeds):
     out = olympus({"x": X, "seed": int(seeds[0]) % 2**32})
     clean = np.array(out["noise_free"])
     return (np.array(out["observed"]) if noise != "none" else clean), clean
+
+
+def crabnet_pair(P, train_frac, keys):
+    """Observed and noise-free MAE (eV) and A100 runtime (s) of the v2 surrogates for
+    parameter dicts P at the given train_frac values. Each (seed, evaluation) key seeds
+    its rank noise, mae_rank and runtime_rank ~ U(0, 1) drawn independently; rank 0.5
+    gives the noise-free values. noise_free_full is the noise-free MAE at train_frac = 1."""
+    for name in ("crabnet", "crabnet_runtime"):
+        if ("forest", name) not in cache:
+            cache["forest", name] = load_forest(BENCH_DIR / "forests" / name)
+    u = np.array([np.random.default_rng([*k, 2023]).uniform(size=2) for k in keys]).reshape(-1, 2)
+    half, full = [0.5] * len(P), [1.0] * len(P)
+
+    def f(name, tf, rank):
+        return predict(cache["forest", name], [forest_features("crabnet", p, r, t) for p, t, r in zip(P, tf, rank)])
+
+    return {
+        "observed": f("crabnet", train_frac, u[:, 0]),
+        "noise_free": f("crabnet", train_frac, half),
+        "noise_free_full": f("crabnet", full, half),
+        "observed_runtime_s": f("crabnet_runtime", train_frac, u[:, 1]),
+        "noise_free_runtime_s": f("crabnet_runtime", train_frac, half),
+    }
+
+
+def mf_budget():
+    """GPU-time budget of the multi-fidelity test (computed once): B = 50 x the median
+    noise-free A100 runtime at train_frac = 1 over 4,000 feasible uniform random sets."""
+    path = BENCH_DIR / "budget.json"
+    if not path.exists():
+        P = feasible_sample("crabnet", 4000, np.random.default_rng(0))
+        runtime = crabnet_pair(P, [1.0] * len(P), [(0, 0)] * len(P))["noise_free_runtime_s"]
+        info = {"median_runtime_s": float(np.median(runtime)), "B_s": N_EVAL * float(np.median(runtime))}
+        info |= {"n_sets": len(P), "runtime_s_p5_p95": np.percentile(runtime, [5, 95]).tolist()}
+        tmp = path.with_suffix(f".{os.getpid()}")
+        tmp.write_text(json.dumps(info, indent=2))
+        tmp.replace(path)
+    return json.loads(path.read_text())
 
 
 # ----------------------------------------------------------------------- designs
@@ -363,6 +426,41 @@ def design(bench, method, seed):
         n *= 4
 
 
+def constraint_repair(bench):
+    """pymoo repair for the linear constraints (GA and NSGA-II)."""
+    from pymoo.core.repair import Repair
+
+    b = BENCHMARKS[bench]
+    names = b["names"]
+    groups = []  # chains a <= b <= c from order constraints (shared bounds)
+    for coef, rhs in b["linear"]:
+        if rhs == 0.0:
+            a, c = [k for k, v in coef.items() if v == 1.0][0], [k for k, v in coef.items() if v == -1.0][0]
+            g = next((g for g in groups if a in g or c in g), None)
+            if g is None:
+                groups.append([a, c])
+            elif a in g and c not in g:
+                g.insert(g.index(a) + 1, c)
+            elif c in g and a not in g:
+                g.insert(g.index(c), a)
+    sums = [[names.index(k) for k in coef] for coef, rhs in b["linear"] if rhs != 0.0]
+
+    class ConstraintRepair(Repair):
+        # order constraints share bounds and summed variables live in [0, 1], so
+        # the repair works in unit coordinates: sort chains, rescale sums above 1
+        def _do(self, problem, X, **kwargs):
+            X = np.array(X, dtype=float)
+            for g in groups:
+                ix = [names.index(k) for k in g]
+                X[:, ix] = np.sort(X[:, ix], axis=1)
+            for ix in sums:
+                total = X[:, ix].sum(axis=1, keepdims=True)
+                X[:, ix] = np.where(total > 1.0, X[:, ix] / total, X[:, ix])
+            return X
+
+    return ConstraintRepair()
+
+
 # --------------------------------------------------------------------- campaigns
 def read_log(path):
     if not Path(path).exists():
@@ -421,35 +519,7 @@ def run_campaign(bench, noise, method, seed, log_path, previous):
     elif method == "ga":
         from pymoo.algorithms.soo.nonconvex.ga import GA
         from pymoo.core.problem import Problem
-        from pymoo.core.repair import Repair
         from pymoo.optimize import minimize
-
-        names = b["names"]
-        groups = []  # chains a <= b <= c from order constraints (shared bounds)
-        for coef, rhs in b["linear"]:
-            if rhs == 0.0:
-                a, c = [k for k, v in coef.items() if v == 1.0][0], [k for k, v in coef.items() if v == -1.0][0]
-                g = next((g for g in groups if a in g or c in g), None)
-                if g is None:
-                    groups.append([a, c])
-                elif a in g and c not in g:
-                    g.insert(g.index(a) + 1, c)
-                elif c in g and a not in g:
-                    g.insert(g.index(c), a)
-        sums = [[names.index(k) for k in coef] for coef, rhs in b["linear"] if rhs != 0.0]
-
-        class ConstraintRepair(Repair):
-            # order constraints share bounds and summed variables live in [0, 1], so
-            # the repair works in unit coordinates: sort chains, rescale sums above 1
-            def _do(self, problem, X, **kwargs):
-                X = np.array(X, dtype=float)
-                for g in groups:
-                    ix = [names.index(k) for k in g]
-                    X[:, ix] = np.sort(X[:, ix], axis=1)
-                for ix in sums:
-                    total = X[:, ix].sum(axis=1, keepdims=True)
-                    X[:, ix] = np.where(total > 1.0, X[:, ix] / total, X[:, ix])
-                return X
 
         class BenchmarkProblem(Problem):
             def _evaluate(self, X, out, *args, **kwargs):
@@ -457,7 +527,7 @@ def run_campaign(bench, noise, method, seed, log_path, previous):
                 F = evaluate_batch(from_unit(bench, X[:n_left])) if n_left > 0 else []
                 out["F"] = np.array(F + [np.inf] * (len(X) - len(F)))
 
-        algorithm = GA(pop_size=10, repair=ConstraintRepair(), eliminate_duplicates=True)
+        algorithm = GA(pop_size=10, repair=constraint_repair(bench), eliminate_duplicates=True)
         minimize(BenchmarkProblem(n_var=b["dim"], n_obj=1, xl=0.0, xu=1.0), algorithm, ("n_eval", N_EVAL), seed=seed)
 
     elif method in ("ax", "ax_saasbo"):
@@ -536,6 +606,178 @@ def run_campaign(bench, noise, method, seed, log_path, previous):
     return "done"
 
 
+def run_mfmo(test, noise, method, seed, log_path, previous):
+    """Run (or resume) one campaign of the multi-fidelity or multi-objective test (rank
+    noise), appending one JSON line per evaluation. The BoFire methods resume from the
+    logged evaluations of their latest attempt; the others restart."""
+    b, names = BENCHMARKS["crabnet"], BENCHMARKS["crabnet"]["names"]
+    key = f"{test}/{noise}/{method}/{seed}"
+    resumable = method in MFMO_MODEL_BASED
+    attempt = max([r["attempt"] for r in previous] + [0])
+    done = [r for r in previous if r["attempt"] == attempt and "iteration" in r]
+    if not resumable or len(done) < N_INIT:
+        attempt, done = attempt + 1, []
+    rows = list(done)
+    t_offset = done[-1]["wall_time_s"] if done else 0.0
+    t0 = time.perf_counter()
+    budget = mf_budget()["B_s"] * MF_BUDGET_SCALE if test == "crabnet_mf" else None
+
+    def log(row):
+        with open(log_path, "a") as f:
+            f.write(json.dumps(row) + "\n")
+            f.flush()
+            os.fsync(f.fileno())
+
+    def spent():
+        if test == "crabnet_mf":  # stop after the evaluation that reaches the budget
+            return bool(rows) and rows[-1]["cum_cost_s"] >= budget
+        return len(rows) >= N_EVAL_MO
+
+    def evaluate(P, train_frac, extra=None):
+        """Evaluate sets P at their train_frac; returns what the optimizer sees: the
+        observed MAE (crabnet_mf) or [MAE, log10 runtime] (crabnet_mo)."""
+        if test == "crabnet_mo":
+            P = P[: N_EVAL_MO - len(rows)]
+        its = list(range(len(rows) + 1, len(rows) + 1 + len(P)))
+        v = crabnet_pair(P, train_frac, [(seed, i) for i in its])
+        for j, (p, i) in enumerate(zip(P, its)):
+            row = {"campaign": key, "attempt": attempt, "iteration": i, "train_frac": float(train_frac[j])}
+            row |= {k: float(a[j]) for k, a in v.items()}
+            if test == "crabnet_mf":
+                cost = row["noise_free_runtime_s"]
+                row |= {"cost_s": cost, "cum_cost_s": (rows[-1]["cum_cost_s"] if rows else 0.0) + cost}
+            row |= {"wall_time_s": t_offset + time.perf_counter() - t0, "violation": violation("crabnet", p), "params": p}
+            rows.append(row | (extra or {}))
+            if resumable:
+                log(rows[-1])
+        new = rows[len(rows) - len(P) :]
+        if test == "crabnet_mf":
+            return [r["observed"] for r in new]
+        return [[r["observed"], float(np.log10(r["observed_runtime_s"]))] for r in new]
+
+    def out_of_time(step_s):
+        return time.time() - T_START > TIME_LIMIT - max(1.5 * step_s, 30.0)
+
+    if test == "crabnet_mo" and method in ("random", "sobol"):
+        P = design("crabnet", method, seed)
+        evaluate(P, [1.0] * len(P))
+
+    elif method == "random":  # crabnet_mf: uniform random feasible sets at train_frac = 1
+        P = feasible_sample("crabnet", 500, np.random.default_rng(seed))
+        while not spent():
+            evaluate([P[len(rows)]], [1.0])
+
+    elif method == "hyperband":
+        import optuna
+
+        optuna.logging.set_verbosity(optuna.logging.WARNING)
+        pruner = optuna.pruners.HyperbandPruner(min_resource=1, max_resource=9, reduction_factor=3)
+        study = optuna.create_study(study_name=key, sampler=optuna.samplers.RandomSampler(seed=seed), pruner=pruner)
+        while not spent():
+            trial = study.ask()
+            p = {k: trial.suggest_float(k, lo, hi) for k, (lo, hi) in b["floats"].items()}
+            p |= {k: trial.suggest_categorical(k, v) for k, v in b["choices"].items()}
+            if violation("crabnet", p) > 0:  # infeasible: no run, no cost
+                study.tell(trial, state=optuna.trial.TrialState.FAIL)
+                continue
+            # a new run at each step (training-set size cannot be warm-started)
+            for step, tf in ((1, 1 / 9), (3, 1 / 3), (9, 1.0)):
+                y = evaluate([p], [tf], {"trial": trial.number, "rung": step})[0]
+                trial.report(y, step)
+                if step == 9:
+                    study.tell(trial, y)
+                elif trial.should_prune():
+                    study.tell(trial, state=optuna.trial.TrialState.PRUNED)
+                    break
+                if spent():
+                    break
+
+    elif method == "nsga2":
+        from pymoo.algorithms.moo.nsga2 import NSGA2
+        from pymoo.core.problem import Problem
+        from pymoo.optimize import minimize
+
+        class TwoObjectives(Problem):
+            def _evaluate(self, X, out, *args, **kwargs):
+                n_left = N_EVAL_MO - len(rows)
+                F = evaluate(from_unit("crabnet", X[:n_left]), [1.0] * len(X)) if n_left > 0 else []
+                out["F"] = np.array(F + [[np.inf, np.inf]] * (len(X) - len(F)))
+
+        algorithm = NSGA2(pop_size=10, repair=constraint_repair("crabnet"))
+        minimize(TwoObjectives(n_var=b["dim"], n_obj=2, xl=0.0, xu=1.0), algorithm, ("n_eval", N_EVAL_MO), seed=seed)
+
+    else:  # bofire, bofire_mf, bofire_mobo
+        import bofire.strategies.api as strategies
+        import torch
+        from bofire.data_models.constraints.api import LinearInequalityConstraint
+        from bofire.data_models.domain.api import Constraints, Domain, Inputs, Outputs
+        from bofire.data_models.enum import CategoricalEncodingEnum
+        from bofire.data_models.features.api import CategoricalInput, CategoricalTaskInput, ContinuousInput, ContinuousOutput
+        from bofire.data_models.objectives.api import MinimizeObjective
+        from bofire.data_models.strategies.api import MoboStrategy, MultiFidelityVarianceBasedStrategy, RandomStrategy, SoboStrategy
+        from bofire.data_models.surrogates.api import BotorchSurrogates, MultiTaskGPSurrogate
+
+        torch.set_num_threads(1)
+        inputs = [ContinuousInput(key=k, bounds=(float(lo), float(hi))) for k, (lo, hi) in b["floats"].items()]
+        inputs += [CategoricalInput(key=k, categories=v) for k, v in b["choices"].items()]
+        cons = [LinearInequalityConstraint(features=list(c), coefficients=list(c.values()), rhs=rhs) for c, rhs in b["linear"]]
+        outputs = ["mae", "log10_runtime"] if test == "crabnet_mo" else ["mae"]
+        task = [CategoricalTaskInput(key="fidelity", categories=list(FIDELITY), fidelities=[0, 1, 2])] if method == "bofire_mf" else []
+        label = {v: k for k, v in FIDELITY.items()}
+
+        def domain(extra):
+            return Domain(
+                inputs=Inputs(features=inputs + extra),
+                outputs=Outputs(features=[ContinuousOutput(key=k, objective=MinimizeObjective()) for k in outputs]),
+                constraints=Constraints(constraints=cons),
+            )
+
+        def experiments(rs):
+            X = pd.DataFrame([r["params"] for r in rs])[names]
+            if task:
+                X["fidelity"] = [label[r["train_frac"]] for r in rs]
+            X["mae"] = [r["observed"] for r in rs]
+            if test == "crabnet_mo":
+                X["log10_runtime"] = [np.log10(r["observed_runtime_s"]) for r in rs]
+            return X.assign(**{f"valid_{k}": 1 for k in outputs})
+
+        if not done:
+            # the bofire campaigns' 10 random sets; bofire_mf runs them at train_frac
+            # 1/9, 1/3, 1, 1/9, ... so that every fidelity is observed before its first ask
+            X = strategies.map(RandomStrategy(domain=domain([]), seed=seed)).ask(N_INIT)[names]
+            tf = [[1 / 9, 1 / 3, 1.0][i % 3] for i in range(N_INIT)] if task else [1.0] * N_INIT
+            evaluate(X.to_dict("records"), tf)
+        data_model = {"bofire": SoboStrategy, "bofire_mf": MultiFidelityVarianceBasedStrategy, "bofire_mobo": MoboStrategy}[method]
+        kwargs = {}
+        if task:
+            # the default MultiTaskGP spec except for ordinal codes for bias, criterion and
+            # elem_prop: BoFire 0.5.0 one-hot encodes them inside the botorch model, and
+            # MultiTaskGP.posterior counts the columns before that, takes the inputs for
+            # ones without the task column and predicts all three tasks (ask fails)
+            codes = {k: CategoricalEncodingEnum.ORDINAL for k in list(b["choices"]) + ["fidelity"]}
+            spec = MultiTaskGPSurrogate(inputs=domain(task).inputs, outputs=domain(task).outputs, categorical_encodings=codes)
+            kwargs["surrogate_specs"] = BotorchSurrogates(surrogates=[spec])
+        strategy = strategies.map(data_model(domain=domain(task), seed=seed + 1000 * attempt, **kwargs))
+        strategy.tell(experiments(rows))
+        step_s = 0.0
+        while not spent():
+            if out_of_time(step_s):
+                return "paused"
+            t = time.perf_counter()
+            X = strategy.ask(1).reset_index(drop=True)
+            n = len(rows)
+            evaluate(X[names].to_dict("records"), [FIDELITY[X["fidelity"][0]]] if task else [1.0])
+            strategy.tell(experiments(rows[n:]))
+            step_s = time.perf_counter() - t
+
+    if not resumable:
+        with open(log_path, "a") as f:
+            f.write("".join(json.dumps(r) + "\n" for r in rows))
+    with open(log_path, "a") as f:
+        f.write(json.dumps({"campaign": key, "attempt": attempt, "done": True, "n": len(rows)}) + "\n")
+    return "done"
+
+
 def reference(bench, log_path):
     """Best noise-free value on 2**14 feasible Sobol points, plus noise statistics."""
     from scipy.stats import qmc
@@ -594,7 +836,8 @@ manifest = json.loads(manifest_file.read_text()) if manifest_file.exists() else 
 if mode == "campaign":
     bench, noise, method, seed, out = sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5]), sys.argv[6]
     key = f"{bench}/{noise}/{method}/{seed}"
-    print(run_campaign(bench, noise, method, seed, out, [r for r in read_log(out) if r["campaign"] == key]))
+    run = run_mfmo if bench in MFMO else run_campaign
+    print(run(bench, noise, method, seed, out, [r for r in read_log(out) if r["campaign"] == key]))
 
 elif mode == "worker":
     task = int(sys.argv[2])
@@ -615,7 +858,8 @@ elif mode == "worker":
         else:
             bench, noise, method, seed = key.split("/")
             try:
-                status = run_campaign(bench, noise, method, int(seed), log_path, [r for r in previous if r["campaign"] == key])
+                run = run_mfmo if bench in MFMO else run_campaign
+                status = run(bench, noise, method, int(seed), log_path, [r for r in previous if r["campaign"] == key])
             except (OSError, json.JSONDecodeError, MemoryError):
                 raise  # infrastructure (Olympus bridge, disk, memory): the task fails and submit resends it
             except Exception as e:  # the method itself failed, e.g. a GP that cannot be fit
@@ -641,10 +885,18 @@ elif mode == "manifest":
         new += [[f"{b}/reference"] for b in benches]
         new += [[k] for k in campaign_keys(benches, MODEL_BASED, [0], first_noise_only=True)]
         new += [campaign_keys([b], METHODS[:5]) for b in benches]  # fast methods, one task each
-    if phase in ("full", "crabnet_full"):
+    mfmo_bo = [f"{t}/rank/{m}" for t, ms in MFMO.items() for m in ms if m in MFMO_MODEL_BASED]
+    if phase == "mfmo_timing":
+        # seed 0 of each BoFire method, one task each; each fast method's 20 seeds in one task
+        new += [[f"{c}/0"] for c in mfmo_bo]
+        new += [[f"{t}/rank/{m}/{s}" for s in range(N_SEEDS)] for t, ms in MFMO.items() for m in ms if m not in MFMO_MODEL_BASED]
+    if phase in ("full", "crabnet_full", "mfmo_full"):
         benches = ["crabnet"] if phase == "crabnet_full" else non_crabnet
         timing = json.loads((BENCH_DIR / "timing.json").read_text())  # seconds per campaign
-        todo = [k for k in campaign_keys(benches, MODEL_BASED) if k not in listed]
+        keys = campaign_keys(benches, MODEL_BASED)
+        if phase == "mfmo_full":
+            keys = [f"{c}/{s}" for c in mfmo_bo for s in range(N_SEEDS)]
+        todo = [k for k in keys if k not in listed]
         budget = float(os.environ.get("TASK_BUDGET_S", "2400"))
         tasks, current, used = [], [], 0.0
         def est_s(k):
@@ -666,9 +918,31 @@ elif mode == "manifest":
 elif mode == "timing":
     # seconds per model-based campaign, from the seed-0 campaigns of the timing phase;
     # unfinished ones are extrapolated from their BO iterations (cost grows with n)
-    rows = [r for r in results() if "iteration" in r]
+    rows = results()
+    complete = finished(rows)
+    rows = [r for r in rows if "iteration" in r]
+    present = {r["campaign"].split("/")[0] for r in rows}
     timing = {}
-    for bench in BENCHMARKS:
+    for test in [t for t in MFMO if t in present]:
+        for method in [m for m in MFMO[test] if m in MFMO_MODEL_BASED]:
+            key = f"{test}/rank/{method}/0"
+            r = [x for x in rows if x["campaign"] == key]
+            last = max([x["attempt"] for x in r] + [0])
+            r = sorted((x for x in r if x["attempt"] == last), key=lambda x: x["iteration"])
+            if key in complete:
+                timing[f"{test}/{method}"] = r[-1]["wall_time_s"]
+            elif len(r) > N_INIT + 1:
+                # BO steps left: to N_EVAL, or to the budget at the mean cost per BO step so far
+                per = (r[-1]["wall_time_s"] - r[N_INIT - 1]["wall_time_s"]) / (len(r) - N_INIT)
+                left = N_EVAL_MO - len(r)
+                if test == "crabnet_mf":
+                    cost = (r[-1]["cum_cost_s"] - r[N_INIT - 1]["cum_cost_s"]) / (len(r) - N_INIT)
+                    left = max(0.0, mf_budget()["B_s"] * MF_BUDGET_SCALE - r[-1]["cum_cost_s"]) / cost
+                    print(key, f"{len(r) + left:.0f} evaluations expected at the budget")
+                timing[f"{test}/{method}"] = r[-1]["wall_time_s"] + 1.5 * per * left
+            spent = f", {r[-1]['cum_cost_s'] / (mf_budget()['B_s'] * MF_BUDGET_SCALE):.0%} of the budget" if r and test == "crabnet_mf" else ""
+            print(key, len(r), f"evaluations{spent},", f"{timing.get(f'{test}/{method}', float('nan')):.0f} s")
+    for bench in [b for b in BENCHMARKS if b in present]:
         for method in MODEL_BASED:
             key = f"{bench}/{BENCHMARKS[bench]['noise'][1]}/{method}/0"
             r = sorted((x for x in rows if x["campaign"] == key), key=lambda x: x["iteration"])
@@ -1120,3 +1394,192 @@ elif mode == "collect":
         for ext in ("pdf", "png"):
             fig.savefig(out / f"optimizer_crabnet_convergence.{ext}", dpi=300)
         plt.close(fig)
+
+elif mode == "collect_mfmo":
+    # Multi-fidelity: a campaign's score after each evaluation is the noise-free MAE at
+    # train_frac = 1 of its recommended set, the set with the lowest observed MAE among
+    # its evaluations at the highest train_frac evaluated so far; scored against the GPU
+    # time spent and at the budget B. Multi-objective: hypervolume of the noise-free
+    # (MAE, log10 runtime) points evaluated, normalized by that of the best known front
+    # (non-dominated points of the surrogate at the deposited v2 sets and of every point
+    # evaluated in the test); reference point = the front's worst values plus 10% of its
+    # range. Intervals: 95% bootstrap over seeds (2,000 resamples), paired by seed for
+    # differences.
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    out = Path(sys.argv[2])
+    out.mkdir(parents=True, exist_ok=True)
+    rows = results()
+    complete = finished(rows)
+    failed = {r["campaign"]: r for r in rows if r.get("failed")}
+    ev = pd.DataFrame([r for r in rows if "iteration" in r and r["campaign"] in complete])
+    ev = ev[ev["attempt"] == ev.groupby("campaign")["attempt"].transform("max")]
+    ev = ev.drop_duplicates(["campaign", "iteration"]).sort_values(["campaign", "iteration"], ignore_index=True)
+    ev[["test", "noise", "method", "seed"]] = ev["campaign"].str.split("/", expand=True)
+    ev["seed"] = ev["seed"].astype(int)
+    packed = ev.drop(columns=["campaign"]).assign(params=ev["params"].map(json.dumps))
+    packed.to_csv(out / "crabnet_mf_mo_evaluations.csv.gz", index=False)
+    rng, n_boot = np.random.default_rng(0), 2000
+    budget = mf_budget()
+    B = budget["B_s"] * MF_BUDGET_SCALE
+    REF_MAE = 0.3421  # best known noise-free MAE at train_frac = 1 (optimizer comparison)
+
+    def summary(camp, test, col, baselines):
+        """Mean and 95% bootstrap interval per method; paired-by-seed differences."""
+        table = []
+        for m in [m for m in MFMO[test] if m in set(camp["method"])]:
+            x = camp[camp["method"] == m].set_index("seed")[col]
+            mb = x.to_numpy()[rng.integers(0, len(x), (n_boot, len(x)))].mean(axis=1)
+            r = {"method": m, "n_campaigns": len(x), "mean": x.mean(), "ci_lo": np.percentile(mb, 2.5)}
+            r |= {"ci_hi": np.percentile(mb, 97.5), "median": x.median(), "sd": x.std(ddof=1)}
+            for base in baselines:
+                y = camp[camp["method"] == base].set_index("seed")[col]
+                s = x.index.intersection(y.index)
+                if base == m or len(s) < 2:
+                    continue
+                d = (x[s] - y[s]).to_numpy()
+                db = d[rng.integers(0, len(d), (n_boot, len(d)))].mean(axis=1)
+                r |= {f"minus_{base}": d.mean(), f"minus_{base}_ci_lo": np.percentile(db, 2.5)}
+                r |= {f"minus_{base}_ci_hi": np.percentile(db, 97.5), f"minus_{base}_pairs": len(s)}
+            table.append(r)
+        return pd.DataFrame(table)
+
+    # ----------------------------------------------------------- multi-fidelity
+    mf = ev[ev["test"] == "crabnet_mf"].reset_index(drop=True)
+    rec = []
+    for _, g in mf.groupby("campaign", sort=False):
+        top, best = 0.0, (np.inf, np.nan)
+        for tf, y, full in zip(g["train_frac"], g["observed"], g["noise_free_full"]):
+            if tf > top:
+                top, best = tf, (np.inf, np.nan)
+            if tf == top and y < best[0]:
+                best = (y, full)
+            rec.append(best[1])
+    mf["recommended"] = rec
+    agg = {"method": ("method", "first"), "seed": ("seed", "first"), "evaluations": ("iteration", "size")}
+    agg |= {"total_cost_s": ("cum_cost_s", "last"), "recommended_mae": ("recommended", "last"), "wall_time_s": ("wall_time_s", "last")}
+    camp_mf = mf.groupby("campaign", sort=False).agg(**agg)
+    for name, tf in FIDELITY.items():
+        n_tf = mf[mf["train_frac"] == tf].groupby("campaign").size()
+        camp_mf[f"evaluations_train_frac_{name.replace('/', '_')}"] = n_tf.reindex(camp_mf.index).fillna(0).astype(int)
+    camp_mf["reached_budget"] = camp_mf["total_cost_s"] >= B
+    camp_mf["failed_after"] = camp_mf.index.map({k: r["n"] for k, r in failed.items()})
+    camp_mf["error"] = camp_mf.index.map({k: r["error"] for k, r in failed.items()})
+    camp_mf.to_csv(out / "crabnet_mf_campaigns.csv")
+    sum_mf = summary(camp_mf, "crabnet_mf", "recommended_mae", ["bofire", "random"])
+    sum_mf.to_csv(out / "crabnet_mf_summary.csv", index=False)
+    # step function of the recommended score over GPU time, on a grid from 0 to B; a
+    # campaign has no value before its first evaluation
+    grid = np.linspace(0.0, B, 201)
+    curves = []
+    for m in [m for m in MFMO["crabnet_mf"] if m in set(mf["method"])]:
+        V = []
+        for _, g in mf[mf["method"] == m].groupby("campaign"):
+            i = np.searchsorted(g["cum_cost_s"].to_numpy(), grid, side="right") - 1
+            V.append(np.where(i >= 0, g["recommended"].to_numpy()[np.maximum(i, 0)], np.nan))
+        V = np.array(V)
+        ok = np.isfinite(V)
+        n = ok.sum(axis=0)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            mean = np.where(ok, V, 0.0).sum(axis=0) / n
+            se = np.sqrt(np.where(ok, (V - mean) ** 2, 0.0).sum(axis=0) / (n - 1)) / np.sqrt(n)
+        curves.append(pd.DataFrame({"method": m, "gpu_s": grid, "gpu_hours": grid / 3600, "mean": mean, "se": se, "campaigns_with_recommendation": n, "campaigns": len(V)}))
+    curves = pd.concat(curves, ignore_index=True)
+    curves.to_csv(out / "crabnet_mf_curves.csv", index=False)
+
+    # ---------------------------------------------------------- multi-objective
+    mo = ev[ev["test"] == "crabnet_mo"].reset_index(drop=True)
+    mo["log10_runtime"] = np.log10(mo["noise_free_runtime_s"])
+
+    def front(F):
+        """Non-dominated rows of F, both columns minimized, sorted by the first."""
+        F = F[np.lexsort((F[:, 1], F[:, 0]))]
+        return F[F[:, 1] < np.minimum.accumulate(np.r_[np.inf, F[:-1, 1]])]
+
+    def hv2(F, ref):
+        """Hypervolume dominated by the rows of F (minimized) up to ref."""
+        F = F[(F[:, 0] < ref[0]) & (F[:, 1] < ref[1])]
+        F = F[np.argsort(F[:, 0])]
+        return float(np.sum(np.diff(np.r_[F[:, 0], ref[0]]) * (ref[1] - np.minimum.accumulate(F[:, 1]))))
+
+    d = pd.read_parquet(os.environ["CRABNET_DATA"])
+    sets = d.groupby("set_id").first()
+    P = [{k: float(r[k]) for k in CRABNET} | {"bias": str(bool(r["bias"])), "criterion": r["criterion"], "elem_prop": r["elem_prop"]} for _, r in sets.iterrows()]
+    P = [p for p in P if violation("crabnet", p) <= 1e-9]
+    v = crabnet_pair(P, [1.0] * len(P), [(0, 0)] * len(P))
+    data_pts = np.column_stack([v["noise_free"], np.log10(v["noise_free_runtime_s"])])
+    best = front(np.vstack([data_pts, mo[["noise_free", "log10_runtime"]].to_numpy()]))
+    ref = best.max(axis=0) + 0.1 * (best.max(axis=0) - best.min(axis=0))
+    hv_best = hv2(best, ref)
+    pd.DataFrame(best, columns=["mae", "log10_runtime_s"]).to_csv(out / "crabnet_mo_best_front.csv", index=False)
+    hv_rows = []
+    for key, g in mo.groupby("campaign", sort=False):
+        F = g[["noise_free", "log10_runtime"]].to_numpy()
+        hv_rows += [{"method": g["method"].iat[0], "seed": g["seed"].iat[0], "iteration": k, "hv_norm": hv2(F[:k], ref) / hv_best} for k in range(1, len(F) + 1)]
+    hv = pd.DataFrame(hv_rows)
+    camp_mo = mo.groupby("campaign", sort=False).agg(method=("method", "first"), seed=("seed", "first"), evaluations=("iteration", "size"), wall_time_s=("wall_time_s", "last"))
+    camp_mo["hv_norm"] = hv.groupby(["method", "seed"])["hv_norm"].last().reindex(list(zip(camp_mo["method"], camp_mo["seed"]))).to_numpy()
+    camp_mo["front_points"] = [len(front(g[["noise_free", "log10_runtime"]].to_numpy())) for _, g in mo.groupby("campaign", sort=False)]
+    camp_mo["failed_after"] = camp_mo.index.map({k: r["n"] for k, r in failed.items()})
+    camp_mo["error"] = camp_mo.index.map({k: r["error"] for k, r in failed.items()})
+    camp_mo.to_csv(out / "crabnet_mo_campaigns.csv")
+    sum_mo = summary(camp_mo, "crabnet_mo", "hv_norm", ["bofire_mobo"])
+    sum_mo.to_csv(out / "crabnet_mo_summary.csv", index=False)
+    # per evaluation, a failed campaign keeps its last value
+    hv_curve = []
+    for m, g in hv.groupby("method", sort=False):
+        c = g.pivot(index="iteration", columns="seed", values="hv_norm").reindex(range(1, N_EVAL_MO + 1)).ffill()
+        hv_curve.append(pd.DataFrame({"method": m, "iteration": c.index, "mean": c.mean(axis=1), "se": c.std(axis=1, ddof=1) / np.sqrt(c.shape[1])}))
+    pd.concat(hv_curve, ignore_index=True).to_csv(out / "crabnet_mo_hypervolume_curves.csv", index=False)
+
+    info = {"budget_B_s": B, "budget_B_gpu_hours": B / 3600, "median_runtime_s_train_frac_1": budget["median_runtime_s"]}
+    info |= {"reference_mae_eV": REF_MAE, "hv_reference_point": {"mae_eV": ref[0], "log10_runtime_s": ref[1]}}
+    info |= {"best_front_hypervolume": hv_best, "best_front_points": len(best), "deposited_sets_feasible": len(P)}
+    info |= {"best_front_points_from_deposited_sets": int(sum(any((best == p).all(axis=1)) for p in front(data_pts)))}
+    info |= {"campaigns": {"crabnet_mf": camp_mf.groupby("method").size().to_dict(), "crabnet_mo": camp_mo.groupby("method").size().to_dict()}}
+    info["failed_campaigns"] = {k: {"after_evaluations": r["n"], "error": r["error"]} for k, r in sorted(failed.items())}
+    (out / "crabnet_mf_mo.json").write_text(json.dumps(info, indent=2, default=float))
+    print(sum_mf.to_string())
+    print(sum_mo.to_string())
+    print(json.dumps({k: info[k] for k in ("budget_B_s", "median_runtime_s_train_frac_1", "hv_reference_point", "best_front_hypervolume", "best_front_points")}, default=float))
+
+    # ------------------------------------------------------------------- figure
+    LABELS = {"random": "Random", "sobol": "Sobol", "nsga2": "NSGA-II (pymoo)", "bofire": "BoFire, train_frac = 1"}
+    LABELS |= {"bofire_mf": "BoFire multi-fidelity", "hyperband": "Hyperband (Optuna)", "bofire_mobo": "BoFire MOBO"}
+    colors = {"random": "#257de0", "sobol": "#00b894", "nsga2": "#ee7fac", "bofire": "#ec4647"}
+    colors |= {"bofire_mf": "#6a4ce2", "hyperband": "#f2a600", "bofire_mobo": "#ec4647"}
+    plt.rcParams.update({"font.size": 7, "axes.spines.top": False, "axes.spines.right": False})
+    plt.rcParams.update({"axes.edgecolor": "#666666", "xtick.color": "#666666", "ytick.color": "#666666"})
+    plt.rcParams.update({"axes.labelcolor": "#191919", "text.color": "#191919"})
+    fig, (axa, axb) = plt.subplots(1, 2, figsize=(17 / 2.54, 7 / 2.54), constrained_layout=True)
+    for m, c in curves.groupby("method", sort=False):
+        ls = "--" if m == "random" else "-"
+        axa.plot(c["gpu_hours"], c["mean"], ls, color=colors[m], lw=1.2, label=LABELS[m])
+        axa.fill_between(c["gpu_hours"], c["mean"] - c["se"], c["mean"] + c["se"], color=colors[m], alpha=0.15, lw=0)
+    axa.axhline(REF_MAE, color="#666666", lw=0.8, ls=":")
+    axa.set(xlabel="A100 GPU hours spent", ylabel="Noise-free MAE at train_frac = 1\nof the recommended set (eV)", xlim=(0, B / 3600))
+    axa.grid(axis="y", color="#eeeeee", lw=0.5)
+    axa.set_axisbelow(True)
+    n_mf = camp_mf.groupby("method").size()
+    axa.legend(fontsize=5.5, frameon=False, title=f"{n_mf.max()} campaigns per strategy" if n_mf.min() == n_mf.max() else None, title_fontsize=5.5)
+    axa.set_title("(a) Multi-fidelity, same GPU time", loc="left", fontsize=7)
+    axb.step(10 ** best[:, 1], best[:, 0], where="post", color="#b3b3b3", lw=2.0, label="Best known front")
+    hv_mean = sum_mo.set_index("method")["mean"]
+    for m in [m for m in MFMO["crabnet_mo"] if m in set(camp_mo["method"])]:
+        cm = camp_mo[camp_mo["method"] == m]
+        g = mo[mo["campaign"] == (cm["hv_norm"] - cm["hv_norm"].median()).abs().idxmin()]
+        F = front(g[["noise_free", "log10_runtime"]].to_numpy())
+        axb.plot(g["noise_free_runtime_s"], g["noise_free"], "o", color=colors[m], ms=1.8, alpha=0.35, mec="none")
+        ls = "--" if m in ("random", "sobol") else "-"
+        axb.step(10 ** F[:, 1], F[:, 0], ls, where="post", color=colors[m], lw=1.1, marker="o", ms=2.5, mec="white", mew=0.4, label=f"{LABELS[m]} (mean HV {hv_mean[m]:.2f})")
+    axb.set_xscale("log")
+    axb.set(xlim=(10 ** best[:, 1].min() / 1.15, 10 ** ref[1]), ylim=(best[:, 0].min() - 0.01, ref[0]))
+    axb.set(xlabel="A100 runtime (s)", ylabel="MAE (eV)")
+    axb.legend(fontsize=5.5, frameon=False)
+    axb.set_title("(b) Multi-objective, 50 evaluations: median campaign", loc="left", fontsize=7)
+    for ext in ("pdf", "png"):
+        fig.savefig(out / f"crabnet_mf_mo.{ext}", dpi=300)
+    plt.close(fig)
