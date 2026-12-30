@@ -14,7 +14,7 @@
   "campaigns": {
     "crabnet_mf": {
       "bofire": 20,
-      "bofire_mf": 11,
+      "bofire_mf": 19,
       "hyperband": 20,
       "random": 20,
       "tpe_hyperband": 20
@@ -27,6 +27,10 @@
     }
   },
   "failed_campaigns": {
+    "crabnet_mf/rank/bofire_mf/12": {
+      "after_evaluations": 110,
+      "error": "ModelFittingError: All attempts to fit the model have failed."
+    },
     "crabnet_mf/rank/bofire_mf/13": {
       "after_evaluations": 55,
       "error": "ModelFittingError: All attempts to fit the model have failed."
@@ -37,6 +41,10 @@
     },
     "crabnet_mf/rank/bofire_mf/16": {
       "after_evaluations": 84,
+      "error": "ModelFittingError: All attempts to fit the model have failed."
+    },
+    "crabnet_mf/rank/bofire_mf/18": {
+      "after_evaluations": 115,
       "error": "ModelFittingError: All attempts to fit the model have failed."
     }
   }

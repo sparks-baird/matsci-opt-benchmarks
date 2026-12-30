@@ -189,7 +189,7 @@ Rank noise on MAE and runtime (mae_rank and runtime_rank drawn independently for
 |---|---|---|---|---|---|---|
 | Random | 20 | 0.385 (0.380 to 0.391) |  | 0.385 (0.379 to 0.390) |  | 40.2 / 0.0 / 0.0 |
 | BoFire, train_frac = 1 | 20 | 0.379 (0.374 to 0.384) | −0.007 (−0.013 to 0.001) | 0.377 (0.373 to 0.381) | −0.008 (−0.014 to −0.001) | 35.1 / 0.0 / 0.0 |
-| BoFire multi-fidelity | 11 | 0.408 (0.392 to 0.426) | 0.023 (0.008 to 0.039) | 0.379 (0.371 to 0.386) | −0.006 (−0.018 to 0.006) | 9.5 / 7.5 / 56.3 |
+| BoFire multi-fidelity | 19 | 0.409 (0.396 to 0.421) | 0.023 (0.011 to 0.035) | 0.380 (0.374 to 0.387) | −0.005 (−0.013 to 0.005) | 8.1 / 8.4 / 80.1 |
 | Hyperband (Optuna) | 20 | 0.382 (0.377 to 0.388) | −0.003 (−0.010 to 0.006) | 0.379 (0.375 to 0.384) | −0.005 (−0.011 to 0.001) | 17.0 / 30.2 / 48.1 |
 | TPE + Hyperband (Optuna) | 20 | 0.385 (0.377 to 0.394) | 0.000 (−0.008 to 0.008) | 0.382 (0.374 to 0.390) | −0.002 (−0.010 to 0.005) | 17.1 / 26.4 / 36.8 |
 
@@ -202,9 +202,9 @@ Multi-objective: MAE and log10 runtime at train_frac = 1, both minimized, 50 eva
 | NSGA-II (pymoo) | 20 | 0.57 (0.51 to 0.62) | −0.227 (−0.291 to −0.162) |
 | BoFire MOBO (qLogNEHVI) | 20 | 0.80 (0.74 to 0.84) |  |
 
-Still running at this collect, so not in the figure or the paper: BoFire multi-fidelity (11 of 20 campaigns finished).
+Still running at this collect, so not in the figure or the paper: BoFire multi-fidelity (19 of 20 campaigns finished).
 
-Failed campaigns (they keep their last recommendation): `crabnet_mf/rank/bofire_mf/13` after 55 evaluations (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/15` after 70 evaluations (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/16` after 84 evaluations (ModelFittingError: All attempts to fit the model have failed.)
+Failed campaigns (they keep their last recommendation): `crabnet_mf/rank/bofire_mf/12` after 110 evaluations (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/13` after 55 evaluations (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/15` after 70 evaluations (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/16` after 84 evaluations (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/18` after 115 evaluations (ModelFittingError: All attempts to fit the model have failed.)
 
 ### Reference values (benchmark units)
 
