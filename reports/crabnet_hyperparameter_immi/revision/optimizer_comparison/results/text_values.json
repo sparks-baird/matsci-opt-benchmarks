@@ -1,13 +1,13 @@
 {
- "campaigns_done": 3020,
+ "campaigns_done": 3040,
  "values": {
-  "RHO_CONSENSUS": "0.85",
-  "W_ALL": "0.67",
-  "W_NO_CRABNET": "0.66",
-  "EPS_CRABNET": "0.48",
+  "RHO_CONSENSUS": "0.86",
+  "W_ALL": "0.65",
+  "W_NO_CRABNET": "0.63",
+  "EPS_CRABNET": "0.50",
   "EPS_OLY_LO": "0.56",
   "EPS_OLY_HI": "0.71",
-  "BO_CRABNET": "0.29",
+  "BO_CRABNET": "0.30",
   "BO_HPLC": "0.36",
   "BO_ST": "0.23",
   "BO_LOW_LO": "0.67",
@@ -19,11 +19,11 @@
   "RMS_ALL": "0.008",
   "PICK_RANK": "0.03",
   "PICK_GAUSS": "0.11",
-  "BO_RANK_DROP": "0.02",
-  "BO_GAUSS_DROP": "0.07",
-  "CRAB_SENTENCE": "On CrabNet, after 50 evaluations Ax with SAASBO reached a mean best MAE of 0.365~eV ($g = 0.38$), Ax 0.367~eV ($g = 0.32$; 12 of 20 campaigns finished) and BoFire 0.373~eV ($g = 0.16$), against 0.382~eV for random search, 0.378 to 0.382~eV for the Sobol and Latin hypercube designs and the genetic algorithm, and 0.413~eV for grid search (Figure~\\ref{fig:optimizers}).",
-  "INTERIM_NOTE": " % INTERIM: 3020 of 3,040 campaigns; CrabNet numbers change when the remaining campaigns finish",
-  "INTERIM_MD": "**Interim.** Collected while campaigns were still running; finished at the time, over the noise settings: CrabNet with Ax, 40 of 60. Every other strategy is complete on every benchmark. Numbers for CrabNet, and the agreement between benchmarks, change when the rest finish; the others are final."
+  "BO_RANK_DROP": "$-$0.01",
+  "BO_GAUSS_DROP": "0.05",
+  "CRAB_SENTENCE": "On CrabNet, after 50 evaluations Ax with SAASBO reached a mean best MAE of 0.365~eV ($g = 0.38$), Ax 0.366~eV ($g = 0.34$) and BoFire 0.373~eV ($g = 0.16$), against 0.382~eV for random search, 0.378 to 0.382~eV for the Sobol and Latin hypercube designs and the genetic algorithm, and 0.413~eV for grid search (Figure~\\ref{fig:optimizers}).",
+  "INTERIM_NOTE": "",
+  "INTERIM_MD": ""
  },
  "checks": {
   "CrabNet separates less sharply than every Olympus benchmark (epsilon2)": true,

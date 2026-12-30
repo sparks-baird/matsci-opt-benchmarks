@@ -1,12 +1,12 @@
 {
   "budget": 50,
   "initial_points_model_based": 10,
-  "campaigns": 3020,
+  "campaigns": 3040,
   "campaigns_per_cell": {
     "count": 152.0,
-    "mean": 19.86842105263158,
-    "std": 0.9398056057012502,
-    "min": 12.0,
+    "mean": 20.0,
+    "std": 0.0,
+    "min": 20.0,
     "25%": 20.0,
     "50%": 20.0,
     "75%": 20.0,
@@ -14,10 +14,10 @@
   },
   "kendall_w": {
     "noisy": {
-      "kendall_w": 0.673721340388007,
+      "kendall_w": 0.6502057613168725,
       "ci": [
-        0.5131393298059964,
-        0.7149323927101704
+        0.5278953556731335,
+        0.7095825984714874
       ],
       "benchmarks": [
         "crabnet",
@@ -40,14 +40,14 @@
         "ax_saasbo",
         "bofire"
       ],
-      "kendall_w_without_crabnet": 0.6569940476190477,
-      "spearman_crabnet_vs_consensus_of_others": 0.8503146459584139
+      "kendall_w_without_crabnet": 0.6316964285714286,
+      "spearman_crabnet_vs_consensus_of_others": 0.8571428571428572
     },
     "none": {
       "kendall_w": 0.7583774250440917,
       "ci": [
-        0.6972369194591417,
-        0.7769106407995298
+        0.6886390358612581,
+        0.7698559670781894
       ],
       "benchmarks": [
         "crabnet",
