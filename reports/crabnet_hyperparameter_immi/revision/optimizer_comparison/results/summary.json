@@ -1,12 +1,12 @@
 {
   "budget": 50,
   "initial_points_model_based": 10,
-  "campaigns": 3006,
+  "campaigns": 3020,
   "campaigns_per_cell": {
     "count": 152.0,
-    "mean": 19.776315789473685,
-    "std": 1.5491820889261867,
-    "min": 7.0,
+    "mean": 19.86842105263158,
+    "std": 0.9398056057012502,
+    "min": 12.0,
     "25%": 20.0,
     "50%": 20.0,
     "75%": 20.0,
@@ -16,8 +16,8 @@
     "noisy": {
       "kendall_w": 0.673721340388007,
       "ci": [
-        0.5062757201646091,
-        0.717254556143445
+        0.5131393298059964,
+        0.7149323927101704
       ],
       "benchmarks": [
         "crabnet",
@@ -44,10 +44,10 @@
       "spearman_crabnet_vs_consensus_of_others": 0.8503146459584139
     },
     "none": {
-      "kendall_w": 0.7566137566137566,
+      "kendall_w": 0.7583774250440917,
       "ci": [
-        0.6965902410346855,
-        0.7675044091710759
+        0.6972369194591417,
+        0.7769106407995298
       ],
       "benchmarks": [
         "crabnet",
@@ -71,7 +71,7 @@
         "bofire"
       ],
       "kendall_w_without_crabnet": 0.75,
-      "spearman_crabnet_vs_consensus_of_others": 0.8622909085775464
+      "spearman_crabnet_vs_consensus_of_others": 0.8982196964349441
     }
   },
   "failed_campaigns": {
@@ -86,19 +86,6 @@
   },
   "ranking_correlation_noise_vs_baseline": {
     "crabnet/rank_vs_none": {
-      "spearman": 0.9523809523809524,
-      "methods": [
-        "random",
-        "grid",
-        "sobol",
-        "lhs",
-        "ga",
-        "ax",
-        "ax_saasbo",
-        "bofire"
-      ]
-    },
-    "crabnet/rank_vs_gauss": {
       "spearman": 0.9761904761904763,
       "methods": [
         "random",
@@ -111,8 +98,21 @@
         "bofire"
       ]
     },
+    "crabnet/rank_vs_gauss": {
+      "spearman": 0.9523809523809524,
+      "methods": [
+        "random",
+        "grid",
+        "sobol",
+        "lhs",
+        "ga",
+        "ax",
+        "ax_saasbo",
+        "bofire"
+      ]
+    },
     "crabnet/gauss_vs_none": {
-      "spearman": 1.0,
+      "spearman": 0.9761904761904763,
       "methods": [
         "random",
         "grid",

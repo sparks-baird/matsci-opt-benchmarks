@@ -1100,7 +1100,9 @@ elif mode == "collect":
             axx.grid(axis="y", color="#eeeeee", lw=0.5)
             axx.set_axisbelow(True)
         axk.set(xlabel="Evaluation", ylabel="Best noise-free MAE so far (eV)", xlim=(1, N_EVAL))
-        note = f"{min(n_used.values())} campaigns each" if len(set(n_used.values())) == 1 else "campaigns: " + ", ".join(f"{LABELS[m]} {k}" for m, k in n_used.items())
+        full = max(n_used.values())
+        short = [f"{LABELS[m]} {k}" for m, k in n_used.items() if k < full]
+        note = f"{full} campaigns per strategy" + (" (" + ", ".join(short) + ")" if short else "")
         axk.legend(fontsize=5.5, frameon=False, ncol=2, title=note, title_fontsize=5.5)
         axk.set_title("(a)", loc="left", fontsize=7)
         fin = camp[(camp["benchmark"] == "crabnet") & (camp["noise"] == "rank")]
