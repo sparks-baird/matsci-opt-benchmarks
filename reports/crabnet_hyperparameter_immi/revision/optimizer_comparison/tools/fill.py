@@ -52,6 +52,11 @@ ne = pd.read_csv(d / "noise_effect.csv")
 ne = ne[(ne.benchmark == "crabnet") & (ne.baseline == "none") & ne.method.isin(["random", "grid", "sobol", "lhs"])]
 for key, nz in (("PICK_RANK", "rank"), ("PICK_GAUSS", "gauss")):
     v[key] = f2(-ne.loc[ne.noise == nz, "difference_incumbent"].mean())
+# what each noise costs the best point found by the model-based strategies (paired by seed)
+ne_bo = pd.read_csv(d / "noise_effect.csv")
+ne_bo = ne_bo[(ne_bo.benchmark == "crabnet") & (ne_bo.baseline == "none") & ne_bo.method.isin(BO)]
+drop = {nz: -ne_bo.loc[ne_bo.noise == nz, "difference"].mean() for nz in ("rank", "gauss")}
+v["BO_RANK_DROP"], v["BO_GAUSS_DROP"] = f2(drop["rank"]), f2(drop["gauss"])
 c = camp[(camp.benchmark == "crabnet") & (camp.noise == "rank")].groupby("method").agg(n=("final_best", "size"), mae=("final_best", "mean"), g=("gain", "mean"))
 parts = []
 for i, m in enumerate(sorted([m for m in BO if m in c.index], key=lambda m: c.loc[m, "mae"])):
@@ -97,7 +102,8 @@ checks = {
     "best strategy on CrabNet closes only part of the gap (mean gain < 0.8)": bool(crab_best < 0.8),
     "rank and gauss noise give the same CrabNet ranking (rho >= 0.8)": bool(s["ranking_correlation_noise_vs_baseline"]["crabnet/rank_vs_gauss"]["spearman"] >= 0.8),
     "constant noise costs the picked point more than the measured noise": bool(pick["gauss"] > pick["rank"]),
-    "noise barely changes CrabNet for the adaptive methods (|difference| < 0.1)": bool((crab_noise["difference"].abs() < 0.1).all()),
+    "the measured noise does not significantly change the best point found on CrabNet (every 95% interval includes 0)": bool(((crab_noise["ci_lo"] <= 0) & (crab_noise["ci_hi"] >= 0)).all()),
+    "constant noise costs the model-based strategies' best point found more than the measured noise": bool(drop["gauss"] > drop["rank"]),
     "particle-packing noise removes the BO advantage (gain > 0.6 without, < 0.2 with)": bool(bo["particle_packing", "none"] > 0.6 and bo["particle_packing", "rank"] < 0.2),
 }
 for k, ok in checks.items():

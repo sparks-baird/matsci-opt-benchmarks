@@ -1,12 +1,12 @@
 {
   "budget": 50,
   "initial_points_model_based": 10,
-  "campaigns": 2934,
+  "campaigns": 3006,
   "campaigns_per_cell": {
-    "count": 150.0,
-    "mean": 19.56,
-    "std": 2.655828085323285,
-    "min": 1.0,
+    "count": 152.0,
+    "mean": 19.776315789473685,
+    "std": 1.5491820889261867,
+    "min": 7.0,
     "25%": 20.0,
     "50%": 20.0,
     "75%": 20.0,
@@ -14,10 +14,10 @@
   },
   "kendall_w": {
     "noisy": {
-      "kendall_w": 0.6022927689594356,
+      "kendall_w": 0.673721340388007,
       "ci": [
-        0.4457451499118166,
-        0.6428571428571429
+        0.5062757201646091,
+        0.717254556143445
       ],
       "benchmarks": [
         "crabnet",
@@ -36,17 +36,18 @@
         "sobol",
         "lhs",
         "ga",
+        "ax",
         "ax_saasbo",
         "bofire"
       ],
-      "kendall_w_without_crabnet": 0.5814732142857143,
-      "spearman_crabnet_vs_consensus_of_others": 0.8571428571428573
+      "kendall_w_without_crabnet": 0.6569940476190477,
+      "spearman_crabnet_vs_consensus_of_others": 0.8503146459584139
     },
     "none": {
-      "kendall_w": 0.6869488536155203,
+      "kendall_w": 0.7566137566137566,
       "ci": [
-        0.5987654320987654,
-        0.7041666666666666
+        0.6965902410346855,
+        0.7675044091710759
       ],
       "benchmarks": [
         "crabnet",
@@ -65,11 +66,12 @@
         "sobol",
         "lhs",
         "ga",
+        "ax",
         "ax_saasbo",
         "bofire"
       ],
-      "kendall_w_without_crabnet": 0.6763392857142857,
-      "spearman_crabnet_vs_consensus_of_others": 0.8571428571428573
+      "kendall_w_without_crabnet": 0.75,
+      "spearman_crabnet_vs_consensus_of_others": 0.8622909085775464
     }
   },
   "failed_campaigns": {
@@ -84,24 +86,28 @@
   },
   "ranking_correlation_noise_vs_baseline": {
     "crabnet/rank_vs_none": {
-      "spearman": 0.942857142857143,
+      "spearman": 0.9523809523809524,
       "methods": [
         "random",
         "grid",
         "sobol",
         "lhs",
         "ga",
+        "ax",
+        "ax_saasbo",
         "bofire"
       ]
     },
     "crabnet/rank_vs_gauss": {
-      "spearman": 0.942857142857143,
+      "spearman": 0.9761904761904763,
       "methods": [
         "random",
         "grid",
         "sobol",
         "lhs",
         "ga",
+        "ax",
+        "ax_saasbo",
         "bofire"
       ]
     },
@@ -113,6 +119,8 @@
         "sobol",
         "lhs",
         "ga",
+        "ax",
+        "ax_saasbo",
         "bofire"
       ]
     },
