@@ -1640,7 +1640,7 @@ elif mode == "collect_mfmo":
     n_mo = camp_mo.groupby("method").size()
     for m in [m for m in MFMO["crabnet_mo"] if n_mo.get(m, 0) == N_SEEDS]:
         cm = camp_mo[camp_mo["method"] == m]
-        g = mo[mo["campaign"] == (cm["hv_norm"] - cm["hv_norm"].median()).abs().idxmin()]
+        g = mo[mo["campaign"] == cm.sort_values(["hv_norm", "seed"]).index[(len(cm) - 1) // 2]]  # lower median
         F = front(g[["noise_free", "log10_runtime"]].to_numpy())
         axb.plot(g["noise_free_runtime_s"], g["noise_free"], "o", color=colors[m], ms=1.8, alpha=0.35, mec="none")
         ls = "--" if m in ("random", "sobol") else "-"
