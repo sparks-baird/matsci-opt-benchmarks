@@ -1628,7 +1628,8 @@ elif mode == "collect_mfmo":
         axa.plot(c["gpu_hours"], c["mean"], ls, color=colors[m], lw=1.2, label=LABELS[m])
         axa.fill_between(c["gpu_hours"], c["mean"] - c["se"], c["mean"] + c["se"], color=colors[m], alpha=0.15, lw=0)
     axa.axhline(REF_MAE, color="#666666", lw=0.8, ls=":")
-    axa.set(xlabel="A100 GPU hours spent", ylabel="Noise-free MAE at train_frac = 1\nof the recommended set (eV)", xlim=(0, B / 3600))
+    # the first recommendations of the BoFire campaigns (up to 0.9 eV) run off the top
+    axa.set(xlabel="A100 GPU hours spent", ylabel="Noise-free MAE at train_frac = 1\nof the recommended set (eV)", xlim=(0, B / 3600), ylim=(0.33, 0.55))
     axa.grid(axis="y", color="#eeeeee", lw=0.5)
     axa.set_axisbelow(True)
     axa.legend(fontsize=5.5, frameon=False, title=f"{N_SEEDS} campaigns per strategy", title_fontsize=5.5)
@@ -1651,7 +1652,7 @@ elif mode == "collect_mfmo":
     axb.xaxis.set_major_formatter(matplotlib.ticker.ScalarFormatter())
     axb.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
     axb.set(xlabel="A100 runtime (s)", ylabel="MAE (eV)")
-    axb.legend(fontsize=5.5, frameon=False)
+    axb.legend(fontsize=5.5, frameon=True, framealpha=0.9, edgecolor="none")
     axb.set_title(f"(b) Multi-objective, {N_EVAL_MO} evaluations: median campaign", loc="left", fontsize=7)
     for ext in ("pdf", "png"):
         fig.savefig(out / f"crabnet_mf_mo.{ext}", dpi=300)
