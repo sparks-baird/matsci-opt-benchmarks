@@ -338,7 +338,11 @@ task so that `submit` resends it.
 
 ## Updating the results
 
-When `status` reports all 3,040 campaigns done:
+When `status` reports all 3,040 campaigns done (the watch loop then stops by itself), run
+`collect` from a checkout of this branch's head: the ORC worktree of the runs is at
+`c6d9048`, and the figure code changed after that (`da3c5b2`). The worktree can be
+moved once nothing runs from it any more, with `git fetch origin <branch>` and
+`git checkout --detach FETCH_HEAD`.
 
     bash scripts/crabnet_hyperparameter/optimizer_benchmark_orc.sh collect        # on ORC
     cd reports/crabnet_hyperparameter_immi/revision/optimizer_comparison
