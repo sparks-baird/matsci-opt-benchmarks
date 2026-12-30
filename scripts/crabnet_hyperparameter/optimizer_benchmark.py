@@ -1618,7 +1618,11 @@ elif mode == "collect_mfmo":
     plt.rcParams.update({"axes.edgecolor": "#666666", "xtick.color": "#666666", "ytick.color": "#666666"})
     plt.rcParams.update({"axes.labelcolor": "#191919", "text.color": "#191919"})
     fig, (axa, axb) = plt.subplots(1, 2, figsize=(17 / 2.54, 7 / 2.54), constrained_layout=True)
+    # strategies whose 20 campaigns are complete; the tables also list the others
+    n_mf = camp_mf.groupby("method").size()
     for m, c in curves.groupby("method", sort=False):
+        if n_mf[m] < N_SEEDS:
+            continue
         ls = "--" if m == "random" else "-"
         axa.plot(c["gpu_hours"], c["mean"], ls, color=colors[m], lw=1.2, label=LABELS[m])
         axa.fill_between(c["gpu_hours"], c["mean"] - c["se"], c["mean"] + c["se"], color=colors[m], alpha=0.15, lw=0)
@@ -1626,13 +1630,13 @@ elif mode == "collect_mfmo":
     axa.set(xlabel="A100 GPU hours spent", ylabel="Noise-free MAE at train_frac = 1\nof the recommended set (eV)", xlim=(0, B / 3600))
     axa.grid(axis="y", color="#eeeeee", lw=0.5)
     axa.set_axisbelow(True)
-    n_mf = camp_mf.groupby("method").size()
-    axa.legend(fontsize=5.5, frameon=False, title=f"{n_mf.max()} campaigns per strategy" if n_mf.min() == n_mf.max() else None, title_fontsize=5.5)
+    axa.legend(fontsize=5.5, frameon=False, title=f"{N_SEEDS} campaigns per strategy", title_fontsize=5.5)
     axa.set_title("(a) Multi-fidelity, same GPU time", loc="left", fontsize=7)
     # fronts as steps in order of increasing runtime (front() sorts by MAE)
     axb.step(10 ** best[::-1, 1], best[::-1, 0], where="post", color="#b3b3b3", lw=2.0, label="Best known front")
     hv_mean = sum_mo.set_index("method")["mean"]
-    for m in [m for m in MFMO["crabnet_mo"] if m in set(camp_mo["method"])]:
+    n_mo = camp_mo.groupby("method").size()
+    for m in [m for m in MFMO["crabnet_mo"] if n_mo.get(m, 0) == N_SEEDS]:
         cm = camp_mo[camp_mo["method"] == m]
         g = mo[mo["campaign"] == (cm["hv_norm"] - cm["hv_norm"].median()).abs().idxmin()]
         F = front(g[["noise_free", "log10_runtime"]].to_numpy())

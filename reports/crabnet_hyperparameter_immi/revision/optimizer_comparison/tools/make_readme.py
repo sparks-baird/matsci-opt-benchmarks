@@ -65,6 +65,34 @@ results += ["### Inputs that carry the variance of the v2 surrogate's MAE", "",
             f"First-order shares sum to {info['first_order_sum']:.2f}; {info['inputs_for_50pct_by_first_order']} inputs reach 50% and {info['inputs_for_80pct_by_first_order']} reach 80%. "
             "`pos_scaler` has a first-order share but almost no total effect because the constraint emb_scaler + pos_scaler <= 1 ties it to emb_scaler. "
             "`python optimizer_benchmark.py importance OUT_DIR` (with BENCH_DIR holding the forests).", ""] + lines + [""]
+if (d / "crabnet_mf_summary.csv").exists():
+    mi = json.loads((d / "crabnet_mf_mo.json").read_text())
+    MN = {"random": "Random", "bofire": "BoFire, train_frac = 1", "bofire_mf": "BoFire multi-fidelity", "hyperband": "Hyperband (Optuna)", "tpe_hyperband": "TPE + Hyperband (Optuna)",
+          "sobol": "Sobol", "nsga2": "NSGA-II (pymoo)", "bofire_mobo": "BoFire MOBO (qLogNEHVI)"}
+    sm = pd.read_csv(d / "crabnet_mf_summary.csv")
+    cm = pd.read_csv(d / "crabnet_mf_campaigns.csv").groupby("method").mean(numeric_only=True)
+    ci = lambda r, c: f"{getattr(r, c):.3f} ({getattr(r, c + '_ci_lo'):.3f} to {getattr(r, c + '_ci_hi'):.3f})".replace("-0", "−0") if pd.notna(getattr(r, c, None)) else ""
+    rec, fnd = sm[sm.score == "recommended_mae"].set_index("method"), sm[sm.score == "best_found_mae"].set_index("method")
+    lines = ["| Strategy | campaigns | MAE of the recommended set (eV) | minus random | best set at any fidelity (eV) | minus random | runs at 1 / 1/3 / 1/9 |", "|---|---|---|---|---|---|---|"]
+    for m in rec.index:
+        r, f = next(rec.loc[[m]].itertuples()), next(fnd.loc[[m]].itertuples())
+        runs = " / ".join(f"{cm.loc[m, c]:.1f}" for c in ("evaluations_train_frac_1", "evaluations_train_frac_1_3", "evaluations_train_frac_1_9"))
+        lines.append(f"| {MN[m]} | {r.n_campaigns} | {r.mean:.3f} ({r.ci_lo:.3f} to {r.ci_hi:.3f}) | {ci(r, 'minus_random')} | {f.mean:.3f} ({f.ci_lo:.3f} to {f.ci_hi:.3f}) | {ci(f, 'minus_random')} | {runs} |")
+    mo = pd.read_csv(d / "crabnet_mo_summary.csv")
+    lines2 = ["| Strategy | campaigns | share of the best known hypervolume (95% interval) | minus BoFire MOBO |", "|---|---|---|---|"]
+    lines2 += [f"| {MN[r.method]} | {r.n_campaigns} | {r.mean:.2f} ({r.ci_lo:.2f} to {r.ci_hi:.2f}) | {ci(r, 'minus_bofire_mobo')} |" for r in mo.itertuples()]
+    hvp = mi["hv_reference_point"]
+    results += ["### Multi-fidelity and multi-objective tests (v2 surrogates)", "",
+                "Rank noise on MAE and runtime (mae_rank and runtime_rank drawn independently for every evaluation), noise-free scoring, 20 matched seeds per strategy; intervals: 2,000 bootstrap resamples of the seeds, paired by seed for differences. "
+                f"Multi-fidelity: every evaluation costs the noise-free A100 runtime of the v2 runtime surrogate at its train_frac; each campaign runs until it has spent B = {mi['budget_B_s']:,.0f} s ({mi['budget_B_gpu_hours']:.2f} GPU hours), "
+                f"50 x the median runtime at train_frac = 1 of 4,000 feasible random sets ({mi['median_runtime_s_train_frac_1']:.1f} s). The recommended set is the best observation at the highest train_frac evaluated; "
+                "the best set at any fidelity is the lowest noise-free MAE at train_frac = 1 among all sets a campaign evaluated, which no optimizer could pick without running it at full fidelity.", ""] + lines + [""]
+    results += [f"Multi-objective: MAE and log10 runtime at train_frac = 1, both minimized, 50 evaluations. Hypervolume of the noise-free points, as a share of the best known front's ({mi['best_front_points']} points: "
+                f"the surrogate at the {mi['deposited_sets_feasible']:,} feasible deposited sets and every point evaluated in the test, {mi['best_front_points_from_deposited_sets']} of them from deposited sets). "
+                f"Reference point MAE {hvp['mae_eV']:.4f} eV and log10 runtime {hvp['log10_runtime_s']:.4f} ({10 ** hvp['log10_runtime_s']:.0f} s): the worst values of the deposited sets' front plus 10% of its range.", ""] + lines2 + [""]
+    fails = mi.get("failed_campaigns", {})
+    if fails:
+        results += ["Failed campaigns: " + "; ".join(f"`{k}` after {x['after_evaluations']} evaluations ({x['error'][:80]})" for k, x in fails.items()), ""]
 rt = ref.copy()
 cols = ["benchmark", "direction", "reference", "random_median", "study_best", "sobol_16384_best", "dataset_emulated_best", "dataset_measured_best", "known_optimum"]
 results += ["### Reference values (benchmark units)", "",
