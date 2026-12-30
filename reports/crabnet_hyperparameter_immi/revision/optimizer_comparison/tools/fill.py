@@ -242,7 +242,9 @@ if complete:
         "\\caption{Multi-fidelity and multi-objective tests on the CrabNet surrogates (20 campaigns per strategy, measured noise on MAE and runtime, noise-free scoring). "
         f"(a) Noise-free MAE at \\texttt{{train\\_frac}} = 1 of the set each campaign would recommend, against the A100 time it has spent, up to a budget of {mi['budget_B_gpu_hours']:.1f} GPU hours "
         "(50 full-fidelity runs of median runtime); mean over campaigns, band: standard error. "
-        "Random search and BoFire run at \\texttt{train\\_frac} = 1; the other strategies also run at 1/9 and 1/3. The dotted line marks the surrogate at the best deposited hyperparameter set (0.342~eV). "
+        + ("Random search and BoFire at full fidelity run at \\texttt{train\\_frac} = 1; Hyperband, TPE with Hyperband and BoFire's multi-fidelity strategy also run at 1/9 and 1/3. " if with_mfbo else
+           "Random search and BoFire run at \\texttt{train\\_frac} = 1; the other strategies also run at 1/9 and 1/3. ")
+        + "The dotted line marks the surrogate at the best deposited hyperparameter set (0.342~eV). "
         "(b) Noise-free MAE against runtime at \\texttt{train\\_frac} = 1 after 50 evaluations: the evaluated points (dots) and front (line) of the campaign with the median hypervolume for each strategy, "
         "and the best front known from the surrogate at the deposited sets and all evaluated points (grey). The legend gives the mean hypervolume as a share of the best front's.}\n"
         "\\label{fig:mfmo}\n\\end{figure}\n"
@@ -259,7 +261,9 @@ if complete:
         f"Hyperband and TPE with Hyperband (Optuna), which also run at \\texttt{{train\\_frac}} = 1/9 and 1/3 (a median {100 * r9:.0f}\\% and {100 * r3:.0f}\\% of the cost of the same set at full fidelity), "
         f"reached {mae(smf, 'hyperband')} and {mae(smf, 'tpe_hyperband')}~eV, against {mae(smf, 'random')}~eV for random search and {mae(smf, 'bofire')}~eV for Bayesian optimization at full fidelity. "
         f"Screening at low fidelity left them about {n_full('hyperband')} full-fidelity runs per campaign, against {n_full('random')} for random search, and the best sets they ran at any fidelity were no better than random search's either."
-        + (f" BoFire's multi-fidelity strategy ran {100 * share9:.0f}\\% of its proposals at \\texttt{{train\\_frac}} = 1/9 and reached {mae(smf, 'bofire_mf')}~eV." if with_mfbo else "")
+        + (f" BoFire's multi-fidelity strategy ran {100 * share9:.0f}\\% of its proposals at \\texttt{{train\\_frac}} = 1/9, so its recommendation came from about {n_full('bofire_mf')} full-fidelity runs per campaign, "
+           f"and it did {'worse than' if worse else 'no better than'} random search ({mae(smf, 'bofire_mf')}~eV)"
+           + (f"; in {n_fail} of its 20 campaigns its model could not be fit before the budget was spent." if n_fail else ".") if with_mfbo else "")
         + " The fidelity parameter is therefore defined, characterized (Figure 3) and tested with multi-fidelity optimizers (Figure 7a). At its measured cost and noise, none of the methods we tested gained from the cheap runs, and Section 4 says so."
     )
     v["NEW_TESTS_MD"] = (
