@@ -197,9 +197,7 @@ if complete:
     r9 = (rungs.iloc[:, 0] / rungs.iloc[:, 2]).median()
     r3 = (rungs.iloc[:, 1] / rungs.iloc[:, 2]).median()
     mae = lambda t, m: f"{t.loc[m, 'mean']:.3f}"
-    dif = lambda t, m, b="random": (f"{f2(t.loc[m, f'minus_{b}'])}~eV, 95\\% interval {f2(t.loc[m, f'minus_{b}_ci_lo'])} to {f2(t.loc[m, f'minus_{b}_ci_hi'])}"
-                                    if abs(t.loc[m, f"minus_{b}"]) >= 0.01 else
-                                    f"{t.loc[m, f'minus_{b}']:.3f}~eV, 95\\% interval {t.loc[m, f'minus_{b}_ci_lo']:.3f} to {t.loc[m, f'minus_{b}_ci_hi']:.3f}").replace("-0", "$-$0")
+    dif = lambda t, m, b="random": f"{t.loc[m, f'minus_{b}']:.3f}~eV, 95\\% interval {t.loc[m, f'minus_{b}_ci_lo']:.3f} to {t.loc[m, f'minus_{b}_ci_hi']:.3f}".replace("-0", "$-$0")
     hv = lambda m: f"{smo.loc[m, 'mean']:.2f}"
     hvci = lambda m: f"{smo.loc[m, 'ci_lo']:.2f} to {smo.loc[m, 'ci_hi']:.2f}"
     n_full = lambda m: f"{cmf.loc[m, 'evaluations_train_frac_1']:.0f}"
@@ -209,8 +207,10 @@ if complete:
     if with_mfbo:
         steps = mev[(mev.method == "bofire_mf")].groupby("seed").apply(lambda g: g.iloc[10:], include_groups=False)
         share9 = (steps.train_frac < 0.2).mean()
-        mfbo_sentence = (f" BoFire's multi-fidelity strategy picks the lowest fidelity at which its model's predicted standard deviation at the proposed set exceeds a fixed threshold; "
-                         f"it ran {100 * share9:.0f}\\% of its proposals at \\texttt{{train\\_frac}} = 1/9 and recommended sets with {mae(smf, 'bofire_mf')}~eV ({dif(smf, 'bofire_mf')} against random search).")
+        worse = smf.loc["bofire_mf", "minus_random_ci_lo"] > 0
+        mfbo_sentence = (f" BoFire's multi-fidelity strategy picks the lowest fidelity at which its model's predicted standard deviation at the proposed set exceeds a fixed threshold. "
+                         f"It ran {100 * share9:.0f}\\% of its proposals at \\texttt{{train\\_frac}} = 1/9, so its recommendation came from about {n_full('bofire_mf')} full-fidelity runs per campaign, "
+                         f"and it did {'worse than' if worse else 'no better than'} random search ({mae(smf, 'bofire_mf')}~eV; {dif(smf, 'bofire_mf')}).")
     v["NEW_TESTS_PARAGRAPH"] = (
         "The single-objective campaigns leave out the fidelity parameter and the trade-off, so we ran two further tests on the surrogates (Figure~\\ref{fig:mfmo}), "
         "each with 20 campaigns per strategy and matched seeds, the measured noise on both MAE and runtime, and noise-free scoring. "
@@ -220,15 +220,18 @@ if complete:
         f"both from Optuna~\\cite{{Akiba2019_Optuna}}, also ran at \\texttt{{train\\_frac}} = 1/9 and 1/3, where a run cost a median {100 * r9:.0f}\\% and {100 * r3:.0f}\\% of the same set at full fidelity{mfbo_clause}. "
         "Each campaign was scored by the noise-free MAE at \\texttt{train\\_frac} = 1 of the set it would recommend, its best observation at the highest fidelity it had run. "
         f"The cheap runs did not pay off at this budget (Figure~\\ref{{fig:mfmo}}a). Hyperband ({mae(smf, 'hyperband')}~eV) and TPE with Hyperband ({mae(smf, 'tpe_hyperband')}~eV) did no better than random search at full fidelity "
-        f"({mae(smf, 'random')}~eV; differences paired by seed {dif(smf, 'hyperband')}, and {dif(smf, 'tpe_hyperband')}), "
+        f"({mae(smf, 'random')}~eV; differences paired by seed {dif(smf, 'hyperband')}, and {dif(smf, 'tpe_hyperband')}). "
         f"Screening at low fidelity left them about {n_full('hyperband')} full-fidelity runs per campaign, against {n_full('random')} for random search, "
         f"and scoring instead the best set each campaign ran at any fidelity, which an optimizer could identify only by running it at full fidelity, gave the same result ({dif(sfd, 'hyperband')}, and {dif(sfd, 'tpe_hyperband')}). "
-        f"BoFire at full fidelity reached {mae(smf, 'bofire')}~eV ({dif(smf, 'bofire')}).{mfbo_sentence} "
+        + (f"BoFire at full fidelity was the only strategy that beat random search ({mae(smf, 'bofire')}~eV; {dif(smf, 'bofire')})." if smf.loc["bofire", "minus_random_ci_hi"] < 0 else
+           f"No strategy clearly beat random search: BoFire at full fidelity came closest ({mae(smf, 'bofire')}~eV; {dif(smf, 'bofire')}).")
+        + f"{mfbo_sentence} "
         "In the multi-objective test, the strategies minimized MAE and runtime at \\texttt{train\\_frac} = 1 for 50 evaluations. "
         f"We scored the hypervolume of the noise-free points each campaign found, in MAE and $\\log_{{10}}$ runtime, as a share of that of the best front known (from the surrogate at the {mi['deposited_sets_feasible']:,} feasible deposited sets and every point evaluated in the test), "
         f"with the reference point fixed at {ref['mae_eV']:.2f}~eV and {10 ** ref['log10_runtime_s']:.0f}~s, the worst values of the deposited sets' front plus 10\\% of its range. "
         f"BoFire's multi-objective strategy, with its default qLogNEHVI acquisition~\\cite{{Daulton2021_NEHVI,Ament2023_LogEI}}, reached {hv('bofire_mobo')} of the best known hypervolume (95\\% interval {hvci('bofire_mobo')}), "
-        f"against {hv('random')} for random search, {hv('sobol')} for Sobol and {hv('nsga2')} for NSGA-II~\\cite{{Deb2002_NSGA2}} (Figure~\\ref{{fig:mfmo}}b).\n\n"
+        f"against {hv('random')} for random search, {hv('sobol')} for Sobol and {hv('nsga2')} for NSGA-II~\\cite{{Deb2002_NSGA2}} with a population of 10, five generations in 50 evaluations "
+        f"(BoFire minus random search, paired by seed: {-smo.loc['random', 'minus_bofire_mobo']:.2f}, 95\\% interval {-smo.loc['random', 'minus_bofire_mobo_ci_hi']:.2f} to {-smo.loc['random', 'minus_bofire_mobo_ci_lo']:.2f}; Figure~\\ref{{fig:mfmo}}b).\n\n"
     )
     v["NEW_TESTS_CLOSING"] = (". The two further tests use the last two features. In them, the cheap runs did not help the methods built to use them at this budget, "
                               "and Bayesian optimization mapped the trade-off between accuracy and runtime better than the evolutionary and space-filling strategies.")
@@ -279,6 +282,7 @@ here = Path(__file__).resolve().parent.parent
 for k in ("SAASBO_PARAGRAPH", "SAASBO_RESPONSE", "SAASBO_MD", "NEW_TESTS_PARAGRAPH", "NEW_TESTS_RESPONSE", "NEW_TESTS_FIGURE", "NEW_TESTS_MF_RESPONSE", "NEW_TESTS_MD"):
     v.setdefault(k, "")
 v.setdefault("NEW_TESTS_CLOSING", ", which these single-objective campaigns at full fidelity did not use.")
+v["SECTION4_FIGURES"] = "Figures 5 to 7" if complete else "Figures 5 and 6"
 v["FEATURE_TABLE"] = "\n".join(l for l in (here / "feature_table.tex").read_text().splitlines() if not l.startswith("%"))
 (d / "text_values.json").write_text(json.dumps({"campaigns_done": done, "values": {k: x for k, x in v.items() if k != "FEATURE_TABLE"}, "checks": checks}, indent=1))
 filled = {}

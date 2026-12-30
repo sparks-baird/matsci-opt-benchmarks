@@ -1461,8 +1461,8 @@ elif mode == "collect_mfmo":
     # known front (non-dominated points of the surrogate at the deposited v2 sets and of
     # every point evaluated in the test); the reference point is the worst values of the
     # deposited sets' front plus 10% of its range, so it does not depend on the
-    # campaigns. Intervals: 95% bootstrap over seeds (2,000 resamples), paired by seed
-    # for differences.
+    # campaigns. Intervals: 95% bootstrap over seeds (2,000 resamples, the same resamples
+    # for every strategy), paired by seed for differences.
     import matplotlib
 
     matplotlib.use("Agg")
@@ -1481,7 +1481,8 @@ elif mode == "collect_mfmo":
     ev["seed"] = ev["seed"].astype(int)
     packed = ev.drop(columns=["campaign"]).assign(params=ev["params"].map(json.dumps))
     packed.to_csv(out / "crabnet_mf_mo_evaluations.csv.gz", index=False)
-    rng, n_boot = np.random.default_rng(0), 2000
+    n_boot = 2000
+    boot = lambda n: np.random.default_rng(0).integers(0, n, (n_boot, n))  # same resamples for every strategy
     budget = mf_budget()
     B = budget["B_s"] * MF_BUDGET_SCALE
     REF_MAE = 0.3421  # best known noise-free MAE at train_frac = 1 (optimizer comparison)
@@ -1491,7 +1492,7 @@ elif mode == "collect_mfmo":
         table = []
         for m in [m for m in MFMO[test] if m in set(camp["method"])]:
             x = camp[camp["method"] == m].set_index("seed")[col]
-            mb = x.to_numpy()[rng.integers(0, len(x), (n_boot, len(x)))].mean(axis=1)
+            mb = x.to_numpy()[boot(len(x))].mean(axis=1)
             r = {"method": m, "n_campaigns": len(x), "mean": x.mean(), "ci_lo": np.percentile(mb, 2.5)}
             r |= {"ci_hi": np.percentile(mb, 97.5), "median": x.median(), "sd": x.std(ddof=1)}
             for base in baselines:
@@ -1500,7 +1501,7 @@ elif mode == "collect_mfmo":
                 if base == m or len(s) < 2:
                     continue
                 d = (x[s] - y[s]).to_numpy()
-                db = d[rng.integers(0, len(d), (n_boot, len(d)))].mean(axis=1)
+                db = d[boot(len(d))].mean(axis=1)
                 r |= {f"minus_{base}": d.mean(), f"minus_{base}_ci_lo": np.percentile(db, 2.5)}
                 r |= {f"minus_{base}_ci_hi": np.percentile(db, 97.5), f"minus_{base}_pairs": len(s)}
             table.append(r)
@@ -1588,7 +1589,7 @@ elif mode == "collect_mfmo":
     camp_mo["failed_after"] = camp_mo.index.map({k: r["n"] for k, r in failed.items()})
     camp_mo["error"] = camp_mo.index.map({k: r["error"] for k, r in failed.items()})
     camp_mo.to_csv(out / "crabnet_mo_campaigns.csv")
-    sum_mo = summary(camp_mo, "crabnet_mo", "hv_norm", ["bofire_mobo"])
+    sum_mo = summary(camp_mo, "crabnet_mo", "hv_norm", ["bofire_mobo", "random"])
     sum_mo.to_csv(out / "crabnet_mo_summary.csv", index=False)
     # per evaluation, a failed campaign keeps its last value
     hv_curve = []
