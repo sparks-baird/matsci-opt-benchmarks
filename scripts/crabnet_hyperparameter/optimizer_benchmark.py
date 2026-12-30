@@ -9,7 +9,8 @@ benchmarks and noise settings. ``optimizer_benchmark_orc.sh`` runs it on BYU ORC
 Benchmarks (``BENCHMARKS``):
 
 - ``crabnet``: CrabNet v2 surrogate MAE (minimize; the random forest refit on the v2
-  data, ``surrogates_v2/rf/mae.pkl``) at train_frac = 1 over 20 numeric
+  data, ``surrogates_v2/rf/mae.pkl``, published as key ``mae`` of ``surrogate_models.pkl``
+  in the version 2 Zenodo record, 10.5281/zenodo.25814761) at train_frac = 1 over 20 numeric
   and 3 categorical hyperparameters with betas1 <= betas2 and
   emb_scaler + pos_scaler <= 1. Noise ``rank``: mae_rank ~ U(0, 1) (the deposited
   repeats); ``gauss``: constant Gaussian with the same root-mean-square deviation from

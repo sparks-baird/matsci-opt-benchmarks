@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 #
-# make-upload-folder.sh -- collect the editable source the journal needs into one flat
-# folder, revision/upload/: the manuscript and tracked-changes sources, the response
-# letter, the bibliography, the Springer Nature class and style files, and every figure
-# the three documents include. Each document is then compiled in its own clean copy of
-# the folder, to check that it builds from the folder alone, and the resulting .bbl
-# files are kept in upload/ for systems that do not run BibTeX.
+# make-upload-folder.sh -- collect what the journal needs into one flat folder,
+# revision/upload/: the manuscript and tracked-changes sources, the response letter, the
+# bibliography, the Springer Nature class and style files, and every figure the three
+# documents include. Each document is then compiled in its own clean copy of the folder,
+# to check that it builds from the folder alone, and the resulting PDFs (clean
+# manuscript, tracked changes, response letter) and .bbl files (for systems that do not
+# run BibTeX) are kept in upload/.
 #
 # Usage (from this folder, after make-tracked-changes.sh):
 #   bash make-upload-folder.sh
@@ -42,6 +43,7 @@ for doc in "${DOCS[@]}"; do
          "${doc}.tex" >/dev/null 2>&1 ); then
     echo ">> ${doc}.tex compiles on its own"
     [ -f "${tmp}/${doc}.bbl" ] && cp "${tmp}/${doc}.bbl" "${UP}/"
+    cp "${tmp}/${doc}.pdf" "${UP}/"
   else
     echo ">> ${doc}.tex FAILED; see ${tmp}/${doc}.log" >&2
     exit 1

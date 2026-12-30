@@ -41,12 +41,33 @@ new CrabNet network for each Matbench fold). The optimizer comparison of Section
 | `edison/` | Edison query for the small-proxy to full-scale tuning reference (muP; FABOLAS). |
 | `new_refs_staging.bib` | Verified BibTeX entries merged into `../references.bib`. |
 | `analysis/` | JSON/CSV numbers behind the figures (data checks, Pareto fronts, fidelity, noise ablation, marginals, surrogate held-out accuracy, optimizer comparison). |
-| `response-to-reviewers.tex` (+ `.pdf`) | Point-by-point response; open items marked [TODO]. |
+| `response-to-reviewers.tex` (+ `.pdf`) | Point-by-point response to the editor and the three reviewers. |
 | `manuscript_v0_submitted.tex` (+ `.pdf`) | Submitted version, latexdiff baseline. |
 | `manuscript_diff.tex`, `manuscript_diff.pdf` | Tracked changes, submitted vs revision (source and PDF). |
 | `make-tracked-changes.sh` | Rebuilds `manuscript_diff.tex` and `manuscript_diff.pdf`. |
-| `upload/` | Files for the journal: manuscript source, tracked-changes source, bibliography, class and style files, figures, and the response letter, in one flat folder. |
-| `make-upload-folder.sh` | Rebuilds `upload/` and compiles each document in a clean copy of it. |
+| `upload/` | Files for the journal, in one flat folder: the clean manuscript, the manuscript with tracked changes and the response letter as PDF, with their LaTeX sources, the bibliography, the class and style files, and the figures. |
+| `make-upload-folder.sh` | Rebuilds `upload/`, compiles each document in a clean copy of it, and keeps the PDFs. |
+
+## Submitting the revision
+
+Manuscript number IMMJ-D-26-00144. Rebuild first (`bash make-tracked-changes.sh && bash
+make-upload-folder.sh`), then in Editorial Manager:
+
+1. Open the submission under "Submissions Needing Revision" and choose "Revise Submission".
+2. Upload the files in `upload/`, choosing the closest item type the system offers for each:
+   - response letter: `response-to-reviewers.pdf`;
+   - clean revised manuscript: `manuscript.pdf`, with its LaTeX source `manuscript.tex`,
+     `manuscript.bbl`, `references.bib`, `sn-jnl.cls`, `sn-mathphys-num.bst` and the
+     figure files (every other `.pdf` and `.png`);
+   - manuscript with tracked changes: `manuscript_diff.pdf` (source `manuscript_diff.tex`
+     and `manuscript_diff.bbl`).
+3. Enter NSF DMR-1651668 (National Science Foundation, Division of Materials Research) in
+   the Funding Information field. There are no other funders. The response letter says
+   this field is filled in.
+4. Give the data availability as the version 2 Zenodo record,
+   [10.5281/zenodo.25814761](https://doi.org/10.5281/zenodo.25814761), if the form asks.
+5. Compare the PDF that Editorial Manager builds with `upload/manuscript.pdf`, then approve
+   and submit.
 
 ## Toolchain
 
@@ -86,7 +107,8 @@ Regenerate the Pareto-front figures used in the Technical Validation (writes PNG
 vector PDF into `../figures/` and the numbers into `analysis/pareto_summary.json`). The
 data default to the version 2 table in `data/processed/crabnet_hyperparameter`; the
 surrogate is the random forest refit on version 2 (`surrogate_models.pkl` from the
-version 2 Zenodo record, or `scripts/crabnet_hyperparameter/fit_surrogates_v2.py`):
+version 2 Zenodo record, [10.5281/zenodo.25814761](https://doi.org/10.5281/zenodo.25814761),
+or `scripts/crabnet_hyperparameter/fit_surrogates_v2.py`):
 
 ```
 python3 ../../../scripts/crabnet_hyperparameter/plot_pareto_fronts.py \

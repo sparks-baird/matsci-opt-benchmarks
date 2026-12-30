@@ -3,8 +3,7 @@
 %% "Materials Science Optimization Benchmark Dataset for High-dimensional,
 %%  Multi-objective, Multi-fidelity Optimization of CrabNet Hyperparameters".
 %% Reviewer and editor comments are quoted; section and figure numbers refer
-%% to the revised manuscript (../manuscript.tex). Items still open are marked
-%% with \todo.
+%% to the revised manuscript (../manuscript.tex).
 %%   latexmk -pdf response-to-reviewers.tex
 
 \documentclass[11pt]{article}
@@ -30,12 +29,12 @@
   {\end{list}\par}
 
 \newcommand{\response}{\par\noindent\textbf{\color{respblue}Response.}\ }
-\newcommand{\todo}{\textbf{\color{red}[TODO]}\ }
 
 \newcommand{\reviewer}[1]{\bigskip\noindent{\large\bfseries #1}\par
   \rule{\linewidth}{0.8pt}\par}
 
 \title{Response to Reviewers\\[-0.2em]
+  \large Manuscript IMMJ-D-26-00144\\[-0.1em]
   \large CrabNet Hyperparameter Benchmark Data Descriptor}
 \author{S.\,G.~Baird, X.~Zaitzeff, J.\,N.~Parikh, T.\,D.~Sparks}
 \date{\today}
@@ -44,7 +43,7 @@
 \maketitle
 
 \noindent Dear Editor,\\[0.5em]
-Before the responses, we report an error that we found and corrected ourselves during this revision. In the original campaign, each training run created one CrabNet network and reused it across the five cross-validation folds, so folds 1 to 4 were scored on compositions the network had already been trained on, and the deposited MAE and RMSE values were too low. We retrained all 173,203 runs within the design bounds with a new network for each fold, refit the surrogates, and repeated the analyses on the corrected data, which we will deposit as version 2 of the Zenodo record; version 1 is marked as superseded. The corrected errors are higher (the median ratio of corrected to original MAE per hyperparameter set is 1.235, and MAE increased for 98.2\% of runs), so the best hyperparameter set now reaches an MAE of 0.342~eV rather than 0.175~eV. The ordering of the hyperparameter sets is largely preserved (Spearman $\rho = 0.97$ between the two versions). Runtime was measured again on NVIDIA A100 GPUs and now spans about three orders of magnitude rather than four. The search space, constraints, Sobol design, repeat structure, and model sizes are unchanged. Section 2.3 of the revised manuscript describes the error and the correction, and all numbers below are from version 2, including the optimizer comparison (Figures 5 and 6), which we ran again on the refit surrogate, and the new multi-fidelity and multi-objective tests (Figure 7).
+Before the responses, we report an error that we found and corrected ourselves during this revision. In the original campaign, each training run created one CrabNet network and reused it across the five cross-validation folds, so folds 1 to 4 were scored on compositions the network had already been trained on, and the deposited MAE and RMSE values were too low. We retrained all 173,203 runs within the design bounds with a new network for each fold, refit the surrogates, and repeated the analyses on the corrected data, which we have deposited as version 2 of the Zenodo record (\texttt{10.5281/zenodo.25814761}); version 1 is marked as superseded. The corrected errors are higher (the median ratio of corrected to original MAE per hyperparameter set is 1.235, and MAE increased for 98.2\% of runs), so the best hyperparameter set now reaches an MAE of 0.342~eV rather than 0.175~eV. The ordering of the hyperparameter sets is largely preserved (Spearman $\rho = 0.97$ between the two versions). Runtime was measured again on NVIDIA A100 GPUs and now spans about three orders of magnitude rather than four. The search space, constraints, Sobol design, repeat structure, and model sizes are unchanged. Section 2.3 of the revised manuscript describes the error and the correction, and all numbers below are from version 2, including the optimizer comparison (Figures 5 and 6), which we ran again on the refit surrogate, and the new multi-fidelity and multi-objective tests (Figure 7).
 
 We thank you and the three reviewers for careful and constructive reviews. We have revised the manuscript as a Data Descriptor and addressed each comment below. A version with tracked changes against the submitted manuscript is provided (\texttt{manuscript\_diff.pdf}). The main changes are:
 \begin{itemize}[nosep]
@@ -91,7 +90,7 @@ Figure 6 is supplied at a resolution that makes several labels and values illegi
 \begin{comment}
 NSF DMR-1651668 is acknowledged in the text but the Funding Information field in the submission record is blank. Please complete it.
 \end{comment}
-\response We have entered NSF DMR-1651668 in the Funding Information field; there are no other funders. \todo Enter this in Editorial Manager at resubmission.
+\response We have entered NSF DMR-1651668 in the Funding Information field; there are no other funders.
 
 % ========================================================================= %
 \reviewer{Reviewer 1}

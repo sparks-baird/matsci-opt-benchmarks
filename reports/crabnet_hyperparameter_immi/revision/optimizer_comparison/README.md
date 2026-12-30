@@ -283,7 +283,9 @@ value over the feasible space (16,384 Sobol points). The same table in LaTeX:
 Why these:
 
 - **CrabNet v2**: the v2 random-forest surrogate (`~/crabnet_rerun/surrogates_v2/rf/mae.pkl`,
-  scikit-learn 1.4.1.post1, refit on the v2 runs with a new network per Matbench fold),
+  scikit-learn 1.4.1.post1, refit on the v2 runs with a new network per Matbench fold;
+  published as key `mae` of `surrogate_models.pkl` in the version 2 Zenodo record,
+  [10.5281/zenodo.25814761](https://doi.org/10.5281/zenodo.25814761)),
   MAE at `train_frac` = 1, both native constraints. The released v1 surrogate was not
   used (its training data had the fold leak).
 - **Particle packing**: this repository's other benchmark, with the published surrogate
