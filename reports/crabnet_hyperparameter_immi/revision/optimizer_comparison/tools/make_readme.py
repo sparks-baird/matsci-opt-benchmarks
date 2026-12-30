@@ -50,6 +50,21 @@ results += ["### Effect of noise", "",
             "Change in mean gain when the benchmark's own noise is added (paired by seed): best point evaluated / point a user would pick (best observed). `*`: 95% bootstrap interval of the first excludes 0. Designs: mean change of the picked score for the four designs (their evaluated points do not depend on the noise). Last column: Spearman correlation of the strategies' mean gains with and without noise.", "",
             get("Noise effect"), ""]
 results += ["### CrabNet v2 in eV", "", get("CrabNet in eV"), ""]
+sa = pd.read_csv(d / "saasbo_check.csv")
+NM = {"crabnet": "CrabNet v2", "styblinski_tang": "Styblinski-Tang", "ax": "Ax", "bofire": "BoFire", "random": "Random"}
+lines = ["| Benchmark | noise | SAASBO minus | mean difference in gain (95% interval) | seeds where SAASBO is better | Wilcoxon p |", "|---|---|---|---|---|---|"]
+lines += [f"| {NM[r.benchmark]} | {r.noise} | {NM[r.versus]} | {r.difference:.2f} ({r.ci_lo:.2f} to {r.ci_hi:.2f}) | {r.saasbo_better} of {r.n_pairs} | {r.wilcoxon_p:.2g} |".replace("-0", "\u22120") for r in sa.itertuples()]
+results += ["### SAASBO check (paired by seed)", "",
+            "SAASBO assumes that only a few inputs matter; Styblinski-Tang is a sum of 23 identical one-dimensional terms, so every input matters equally. Intervals: 10,000 bootstrap resamples of the seeds.", ""] + lines + [""]
+imp = pd.read_csv(d / "importance.csv")
+info = json.loads((d / "importance.json").read_text())
+lines = ["| Input | first-order share | total share |", "|---|---|---|"] + [f"| {r.input} | {r.first_order:.3f} | {r.total:.3f} |" for r in imp.itertuples()]
+results += ["### Inputs that carry the variance of the v2 surrogate's MAE", "",
+            f"Noise-free MAE at train_frac = 1 over feasible uniform random sets. First-order share Var(E[y | x_i]) / Var(y) from 20 quantile bins (levels for categorical inputs) on {info['n_first_order']:,} sets; "
+            f"total share E[(y - y_i)^2] / (2 Var(y)) on {info['n_total']:,} sets, where y_i redraws x_i given the other inputs (uniform within its bounds and the native constraints). "
+            f"First-order shares sum to {info['first_order_sum']:.2f}; {info['inputs_for_50pct_by_first_order']} inputs reach 50% and {info['inputs_for_80pct_by_first_order']} reach 80%. "
+            "`pos_scaler` has a first-order share but almost no total effect because the constraint emb_scaler + pos_scaler <= 1 ties it to emb_scaler. "
+            "`python optimizer_benchmark.py importance OUT_DIR` (with BENCH_DIR holding the forests).", ""] + lines + [""]
 rt = ref.copy()
 cols = ["benchmark", "direction", "reference", "random_median", "study_best", "sobol_16384_best", "dataset_emulated_best", "dataset_measured_best", "known_optimum"]
 results += ["### Reference values (benchmark units)", "",

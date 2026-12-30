@@ -15,6 +15,8 @@ figures), `olympus_bridge.py` (Olympus in its own Python 3.7 container) and
 
 **Ranking result (single objective, full fidelity, which is all these campaigns test).** CrabNet ranks the strategies much as the other benchmarks do and does not separate them more sharply. Its ranking agrees with the consensus of the other eight benchmarks (Spearman 0.86), and the strategy explains less of the variation in the gain on CrabNet (epsilon squared 0.50) than on any Olympus emulator or test function (0.56 to 0.71). On almost every benchmark the model-based strategies lead, the space-filling designs and the GA stay near random search, and grid search is erratic (good on fullerenes and suzuki_i, whose best points lie on the bounds of the space, which the grid levels include, and far below random on HPLC, Levy and Styblinski-Tang). CrabNet is one of the hard benchmarks: the model-based strategies reach a mean gain of 0.30, as on HPLC (0.36) and the 23-D Styblinski-Tang function (0.23), against 0.67 to 0.88 on the 2- to 5-D benchmarks.
 
+**SAASBO check.** SAASBO assumes that only a few inputs matter. Paired by seed (own noise), its gain minus that of default Ax is 0.04 (95% interval −0.06 to 0.14) on CrabNet and −0.17 (95% interval −0.22 to −0.12) on Styblinski-Tang, where every input matters equally; minus BoFire 0.22 (95% interval 0.05 to 0.40) and −0.13 (95% interval −0.19 to −0.06); minus random 0.46 (95% interval 0.29 to 0.63) and 0.11 (95% interval 0.04 to 0.18). The v2 surrogate's MAE depends mostly on a few inputs: alpha and criterion explain 57% of its variance and, with emb_scaler and epochs_step, 80% (first-order shares over 200,000 feasible random sets at train_frac = 1; all first-order shares sum to 88%), and 16 of the 23 inputs have total effects below 0.5% each. Table: `results/saasbo_check.csv` and `results/importance.csv`.
+
 **Noise.** CrabNet's measured noise is small next to the spread of MAE over the space (RMS 0.009 eV against an SD of 0.134 eV), so adding it does not significantly change the best point found by any strategy. It is smallest where the MAE is lowest (RMS 0.005 eV among the best tenth of the points sampled by random search and the space-filling designs, 0.008 eV over all of them). Constant Gaussian noise of the same average size gives the same ranking of the strategies (Spearman 0.95 between the two rankings) but costs more: the best point found by the model-based strategies loses 0.05 of gain on average with constant noise and none with the measured noise, and for the non-adaptive designs the best observation, the point a user would pick, loses 0.11 against 0.03. A constant-noise stand-in would overstate what noise costs on this problem. The particle-packing surrogate is the opposite case: at 1,000 particles its noise is six times the spread of its noise-free values, and with that noise the model-based strategies lose their whole advantage (mean gain 0.82 without noise, 0.03 with it).
 
 ### Gain over random search after 50 evaluations, each benchmark's own noise
@@ -124,6 +126,58 @@ Change in mean gain when the benchmark's own noise is added (paired by seed): be
 | BoFire | 20 | 0.3731 (0.0133) | 0.3741 | 0.3730 | 0.3755 | 1642 |
 
 Reference: 0.3421 eV (best of the study 0.3537, of 16,384 Sobol points 0.3629, of the surrogate at the deposited sets 0.3421); best measured set mean 0.3458 eV; median of random search 0.3790 eV.
+
+### SAASBO check (paired by seed)
+
+SAASBO assumes that only a few inputs matter; Styblinski-Tang is a sum of 23 identical one-dimensional terms, so every input matters equally. Intervals: 10,000 bootstrap resamples of the seeds.
+
+| Benchmark | noise | SAASBO minus | mean difference in gain (95% interval) | seeds where SAASBO is better | Wilcoxon p |
+|---|---|---|---|---|---|
+| CrabNet v2 | rank | Ax | 0.04 (−0.06 to 0.14) | 12 of 20 | 0.25 |
+| CrabNet v2 | rank | BoFire | 0.22 (0.05 to 0.40) | 15 of 20 | 0.015 |
+| CrabNet v2 | rank | Random | 0.46 (0.29 to 0.63) | 18 of 20 | 6.3e−05 |
+| CrabNet v2 | none | Ax | 0.10 (−0.00 to 0.21) | 11 of 20 | 0.2 |
+| CrabNet v2 | none | BoFire | 0.23 (0.03 to 0.46) | 12 of 20 | 0.11 |
+| CrabNet v2 | none | Random | 0.47 (0.33 to 0.62) | 19 of 20 | 3.8e−06 |
+| CrabNet v2 | gauss | Ax | −0.07 (−0.23 to 0.07) | 7 of 20 | 0.5 |
+| CrabNet v2 | gauss | BoFire | 0.17 (−0.03 to 0.36) | 14 of 20 | 0.09 |
+| CrabNet v2 | gauss | Random | 0.34 (0.14 to 0.54) | 17 of 20 | 0.0027 |
+| Styblinski-Tang | gauss | Ax | −0.17 (−0.22 to −0.12) | 2 of 20 | 6.3e−05 |
+| Styblinski-Tang | gauss | BoFire | −0.13 (−0.19 to −0.06) | 4 of 20 | 0.0014 |
+| Styblinski-Tang | gauss | Random | 0.11 (0.04 to 0.18) | 14 of 20 | 0.011 |
+| Styblinski-Tang | none | Ax | −0.09 (−0.14 to −0.04) | 3 of 20 | 0.0027 |
+| Styblinski-Tang | none | BoFire | −0.08 (−0.14 to −0.02) | 4 of 20 | 0.019 |
+| Styblinski-Tang | none | Random | 0.14 (0.08 to 0.21) | 16 of 20 | 0.00085 |
+
+### Inputs that carry the variance of the v2 surrogate's MAE
+
+Noise-free MAE at train_frac = 1 over feasible uniform random sets. First-order share Var(E[y | x_i]) / Var(y) from 20 quantile bins (levels for categorical inputs) on 200,000 sets; total share E[(y - y_i)^2] / (2 Var(y)) on 20,000 sets, where y_i redraws x_i given the other inputs (uniform within its bounds and the native constraints). First-order shares sum to 0.88; 2 inputs reach 50% and 4 reach 80%. `pos_scaler` has a first-order share but almost no total effect because the constraint emb_scaler + pos_scaler <= 1 ties it to emb_scaler. `python optimizer_benchmark.py importance OUT_DIR` (with BENCH_DIR holding the forests).
+
+| Input | first-order share | total share |
+|---|---|---|
+| alpha | 0.391 | 0.481 |
+| criterion | 0.176 | 0.236 |
+| emb_scaler | 0.165 | 0.190 |
+| epochs_step | 0.072 | 0.116 |
+| betas1 | 0.012 | 0.049 |
+| batch_size | 0.018 | 0.043 |
+| N | 0.005 | 0.032 |
+| weight_decay | 0.001 | 0.003 |
+| fudge | 0.001 | 0.003 |
+| pos_scaler | 0.038 | 0.003 |
+| eps | 0.000 | 0.002 |
+| dropout | 0.000 | 0.002 |
+| d_model | 0.000 | 0.001 |
+| ple_resolution | 0.000 | 0.001 |
+| k | 0.000 | 0.001 |
+| dim_feedforward | 0.000 | 0.001 |
+| pe_resolution | 0.000 | 0.001 |
+| betas2 | 0.003 | 0.001 |
+| lr | 0.000 | 0.001 |
+| out_hidden4 | 0.000 | 0.001 |
+| elem_prop | 0.000 | 0.000 |
+| heads | 0.000 | 0.000 |
+| bias | 0.000 | 0.000 |
 
 ### Reference values (benchmark units)
 
@@ -285,6 +339,8 @@ In this folder:
 | `results/references.csv` | reference values, random-search medians, noise sizes |
 | `results/summary.json` | Kendall's W, ranking correlations with and without noise, failed campaigns, definitions |
 | `results/evaluations.csv.gz` | every evaluation: observed and noise-free value, attempt, wall time, constraint violation (parameters are in the logs on ORC) |
+| `results/saasbo_check.csv` | SAASBO's gain minus that of Ax, BoFire and random search, paired by seed, on CrabNet and Styblinski-Tang, with bootstrap intervals and Wilcoxon p (from `tools/fill.py`) |
+| `results/importance.csv`, `results/importance.json` | first-order and total variance shares of each input for the v2 surrogate's noise-free MAE at train_frac = 1 (`importance` mode of `optimizer_benchmark.py`) |
 | `results/text_values.json` | the numbers `tools/fill.py` puts into the drop-in text and the summary, and the check of each claim the text makes |
 | `manuscript_section4_optimizers.tex` | drop-in paragraph and figure environments for Section 4 |
 | `feature_table.tex` | the benchmark table |
@@ -303,7 +359,7 @@ On ORC, in `~/matsci_runs/optimizer_benchmark/` (not in git):
 | `logs/` (524 files) | 1 MB | Slurm output of every task and `watch.log` |
 | `collected/` | about 15 MB | output of `collect`, including `evaluations.csv.gz` with the parameters |
 | `manifest.json`, `timing.json` | small | task list (campaigns per array task) and timing |
-| `forests/crabnet/`, `forests/particle_packing/` | 544 MB, 1.5 GB | the two random forests as NumPy arrays (21.9 and 59.8 million nodes) |
+| `forests/crabnet/`, `forests/crabnet_runtime/`, `forests/particle_packing/` | 544 MB, 543 MB, 1.5 GB | the random forests as NumPy arrays (v2 MAE, v2 A100 runtime and particle packing; 21.9, 21.9 and 59.8 million nodes) |
 | `particle_packing/surrogate_models.pkl` | 3.7 GB | the Zenodo 7696165 surrogate |
 | `env/main.sif`, `olympus.sif`, `export.sif`, `export14.sif` | 697, 396, 144, 145 MB | containers |
 

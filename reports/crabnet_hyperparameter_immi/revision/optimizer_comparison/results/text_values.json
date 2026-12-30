@@ -25,9 +25,9 @@
   "CRAB_SENTENCE": "On CrabNet, after 50 evaluations Ax with SAASBO reached a mean best MAE of 0.365~eV ($g = 0.38$), Ax 0.366~eV ($g = 0.34$) and BoFire 0.373~eV ($g = 0.16$), against 0.382~eV for random search, 0.378 to 0.382~eV for the Sobol and Latin hypercube designs and the genetic algorithm, and 0.413~eV for grid search (Figure~\\ref{fig:optimizers}).",
   "INTERIM_NOTE": "",
   "INTERIM_MD": "",
-  "SAASBO_PARAGRAPH": "",
-  "SAASBO_RESPONSE": "",
-  "SAASBO_MD": "",
+  "SAASBO_PARAGRAPH": "\n\nThe comparison with the 23-dimensional analytic function shows one way in which CrabNet's search space differs from a generic high-dimensional one. SAASBO assumes that only a few inputs matter. On CrabNet it did as well as default Ax (difference in gain paired by seed 0.04, 95\\% interval $-$0.06 to 0.14) and better than BoFire (0.22, 95\\% interval 0.05 to 0.40) and random search (0.46, 95\\% interval 0.29 to 0.63). On Styblinski-Tang, where all 23 inputs matter equally, it did worse than default Ax ($-$0.17, 95\\% interval $-$0.22 to $-$0.12) and BoFire ($-$0.13, 95\\% interval $-$0.19 to $-$0.06), though still better than random search (0.11, 95\\% interval 0.04 to 0.18). The surrogate's MAE does depend mostly on a few inputs. Over 200,000 feasible random hyperparameter sets at \\texttt{train\\_frac} = 1, the Lookahead step size \\texttt{alpha} and the loss function (\\texttt{criterion}) alone explain 57\\% of its variance, and with \\texttt{emb\\_scaler} and \\texttt{epochs\\_step} 80\\% (first-order shares), while 16 of the 23 inputs each have a total effect below 0.5\\%. For MAE, the 23 dimensions therefore behave like a problem with a few important inputs, which SAASBO is designed for.",
+  "SAASBO_RESPONSE": " CrabNet does differ from the 23-dimensional analytic function in one respect. SAASBO, which assumes that only a few inputs matter, matched default Ax on CrabNet (difference in gain paired by seed 0.04, 95\\% interval $-$0.06 to 0.14) and beat BoFire (0.22, 95\\% interval 0.05 to 0.40), while on Styblinski-Tang, where every input matters equally, it trailed default Ax ($-$0.17, 95\\% interval $-$0.22 to $-$0.12) and BoFire ($-$0.13, 95\\% interval $-$0.19 to $-$0.06). In line with this, four of CrabNet's 23 inputs explain 80\\% of the variance of the surrogate's MAE.",
+  "SAASBO_MD": "\n\n**SAASBO check.** SAASBO assumes that only a few inputs matter. Paired by seed (own noise), its gain minus that of default Ax is 0.04 (95% interval \u22120.06 to 0.14) on CrabNet and \u22120.17 (95% interval \u22120.22 to \u22120.12) on Styblinski-Tang, where every input matters equally; minus BoFire 0.22 (95% interval 0.05 to 0.40) and \u22120.13 (95% interval \u22120.19 to \u22120.06); minus random 0.46 (95% interval 0.29 to 0.63) and 0.11 (95% interval 0.04 to 0.18). The v2 surrogate's MAE depends mostly on a few inputs: alpha and criterion explain 57% of its variance and, with emb_scaler and epochs_step, 80% (first-order shares over 200,000 feasible random sets at train_frac = 1; all first-order shares sum to 88%), and 16 of the 23 inputs have total effects below 0.5% each. Table: `results/saasbo_check.csv` and `results/importance.csv`.",
   "NEW_TESTS_PARAGRAPH": "",
   "NEW_TESTS_RESPONSE": "",
   "NEW_TESTS_FIGURE": "",
@@ -43,6 +43,11 @@
   "constant noise costs the picked point more than the measured noise": true,
   "the measured noise does not significantly change the best point found on CrabNet (every 95% interval includes 0)": true,
   "constant noise costs the model-based strategies' best point found more than the measured noise": true,
-  "particle-packing noise removes the BO advantage (gain > 0.6 without, < 0.2 with)": true
+  "particle-packing noise removes the BO advantage (gain > 0.6 without, < 0.2 with)": true,
+  "SAASBO matches default Ax on CrabNet (interval includes 0)": true,
+  "SAASBO beats BoFire and random on CrabNet (intervals above 0)": true,
+  "SAASBO trails default Ax and BoFire on Styblinski-Tang (intervals below 0)": true,
+  "SAASBO beats random on Styblinski-Tang (interval above 0)": true,
+  "four inputs explain at least 80% of the MAE variance": true
  }
 }

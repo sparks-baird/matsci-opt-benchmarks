@@ -7,7 +7,9 @@ import json
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+from scipy import stats
 
 d, out = Path(sys.argv[1]), Path(sys.argv[2])
 rk = pd.read_csv(d / "rankings.csv")
@@ -111,7 +113,67 @@ checks = {
 for k, ok in checks.items():
     if not ok:
         print("WARNING, claim no longer holds, rewrite the text:", k, file=sys.stderr)
-# text that later analyses add (SAASBO check, multi-fidelity and multi-objective tests)
+# SAASBO check: SAASBO assumes that only a few inputs matter. Its gain against default
+# Ax, BoFire and random search, paired by seed (95% bootstrap interval over seeds), on
+# CrabNet and on the 23-D Styblinski-Tang function, where every input matters equally;
+# and how many inputs carry the variance of the surrogate's MAE (importance mode of
+# optimizer_benchmark.py, results/importance.csv)
+boot_rng = np.random.default_rng(0)
+sa_rows = []
+for b_, nzs in (("crabnet", ("rank", "none", "gauss")), ("styblinski_tang", ("gauss", "none"))):
+    for nz in nzs:
+        g = camp[(camp.benchmark == b_) & (camp.noise == nz)].pivot(index="seed", columns="method", values="gain")
+        for other in ("ax", "bofire", "random"):
+            dd = (g["ax_saasbo"] - g[other]).dropna().to_numpy()
+            bm = dd[boot_rng.integers(0, len(dd), (10000, len(dd)))].mean(axis=1)
+            sa_rows.append({"benchmark": b_, "noise": nz, "versus": other, "n_pairs": len(dd), "gain_saasbo": g["ax_saasbo"].mean(), "gain_other": g[other].mean(),
+                            "difference": dd.mean(), "ci_lo": np.percentile(bm, 2.5), "ci_hi": np.percentile(bm, 97.5), "saasbo_better": int((dd > 0).sum()), "wilcoxon_p": stats.wilcoxon(dd).pvalue})
+sa = pd.DataFrame(sa_rows)
+sa.to_csv(d / "saasbo_check.csv", index=False, float_format="%.4g")
+own_sa = sa[[OWN[b_] == nz for b_, nz in zip(sa.benchmark, sa.noise)]].set_index(["benchmark", "versus"])
+fx = lambda b_, o: f"{f2(own_sa.loc[(b_, o), 'difference'])}, 95\\% interval {f2(own_sa.loc[(b_, o), 'ci_lo'])} to {f2(own_sa.loc[(b_, o), 'ci_hi'])}"
+fm = lambda b_, o: f"{own_sa.loc[(b_, o), 'difference']:.2f} (95% interval {own_sa.loc[(b_, o), 'ci_lo']:.2f} to {own_sa.loc[(b_, o), 'ci_hi']:.2f})".replace("-", "\u2212")
+imp = pd.read_csv(d / "importance.csv")
+imp_info = json.loads((d / "importance.json").read_text())
+fo = imp.sort_values("first_order", ascending=False)
+top2, top4 = fo["first_order"].head(2).sum(), fo["first_order"].head(4).sum()
+small = int((imp["total"] < 0.005).sum())
+NAMES_TEX = {"alpha": "the Lookahead step size \\texttt{alpha}", "criterion": "the loss function (\\texttt{criterion})", "emb_scaler": "\\texttt{emb\\_scaler}", "epochs_step": "\\texttt{epochs\\_step}"}
+names4 = [NAMES_TEX.get(k, k) for k in fo["input"].head(4)]
+v["SAASBO_PARAGRAPH"] = (
+    "\n\nThe comparison with the 23-dimensional analytic function shows one way in which CrabNet's search space differs from a generic high-dimensional one. "
+    "SAASBO assumes that only a few inputs matter. On CrabNet it did as well as default Ax (difference in gain paired by seed " + fx("crabnet", "ax") + ") "
+    "and better than BoFire (" + fx("crabnet", "bofire") + ") and random search (" + fx("crabnet", "random") + "). "
+    "On Styblinski-Tang, where all 23 inputs matter equally, it did worse than default Ax (" + fx("styblinski_tang", "ax") + ") and BoFire (" + fx("styblinski_tang", "bofire") + "), "
+    "though still better than random search (" + fx("styblinski_tang", "random") + "). "
+    f"The surrogate's MAE does depend mostly on a few inputs. Over {imp_info['n_first_order']:,} feasible random hyperparameter sets at \\texttt{{train\\_frac}} = 1, "
+    f"{names4[0]} and {names4[1]} alone explain {100 * top2:.0f}\\% of its variance, and with {names4[2]} and {names4[3]} {100 * top4:.0f}\\% (first-order shares), "
+    f"while {small} of the 23 inputs each have a total effect below 0.5\\%. For MAE, the 23 dimensions therefore behave like a problem with a few important inputs, which SAASBO is designed for."
+)
+v["SAASBO_RESPONSE"] = (
+    " CrabNet does differ from the 23-dimensional analytic function in one respect. SAASBO, which assumes that only a few inputs matter, matched default Ax on CrabNet "
+    "(difference in gain paired by seed " + fx("crabnet", "ax") + ") and beat BoFire (" + fx("crabnet", "bofire") + "), while on Styblinski-Tang, where every input matters equally, "
+    "it trailed default Ax (" + fx("styblinski_tang", "ax") + ") and BoFire (" + fx("styblinski_tang", "bofire") + "). "
+    f"In line with this, four of CrabNet's 23 inputs explain {100 * top4:.0f}\\% of the variance of the surrogate's MAE."
+)
+v["SAASBO_MD"] = (
+    "\n\n**SAASBO check.** SAASBO assumes that only a few inputs matter. Paired by seed (own noise), its gain minus that of default Ax is " + fm("crabnet", "ax") + " on CrabNet and "
+    + fm("styblinski_tang", "ax") + " on Styblinski-Tang, where every input matters equally; minus BoFire " + fm("crabnet", "bofire") + " and " + fm("styblinski_tang", "bofire") + "; minus random "
+    + fm("crabnet", "random") + " and " + fm("styblinski_tang", "random") + ". "
+    f"The v2 surrogate's MAE depends mostly on a few inputs: {fo['input'].iloc[0]} and {fo['input'].iloc[1]} explain {100 * top2:.0f}% of its variance and, with {fo['input'].iloc[2]} and {fo['input'].iloc[3]}, {100 * top4:.0f}% "
+    f"(first-order shares over {imp_info['n_first_order']:,} feasible random sets at train_frac = 1; all first-order shares sum to {100 * imp_info['first_order_sum']:.0f}%), and {small} of the 23 inputs have total effects below 0.5% each. "
+    "Table: `results/saasbo_check.csv` and `results/importance.csv`."
+)
+checks["SAASBO matches default Ax on CrabNet (interval includes 0)"] = bool(own_sa.loc[("crabnet", "ax"), "ci_lo"] <= 0 <= own_sa.loc[("crabnet", "ax"), "ci_hi"])
+checks["SAASBO beats BoFire and random on CrabNet (intervals above 0)"] = bool(own_sa.loc[("crabnet", "bofire"), "ci_lo"] > 0 and own_sa.loc[("crabnet", "random"), "ci_lo"] > 0)
+checks["SAASBO trails default Ax and BoFire on Styblinski-Tang (intervals below 0)"] = bool(own_sa.loc[("styblinski_tang", "ax"), "ci_hi"] < 0 and own_sa.loc[("styblinski_tang", "bofire"), "ci_hi"] < 0)
+checks["SAASBO beats random on Styblinski-Tang (interval above 0)"] = bool(own_sa.loc[("styblinski_tang", "random"), "ci_lo"] > 0)
+checks["four inputs explain at least 80% of the MAE variance"] = bool(top4 >= 0.8)
+for k, ok in checks.items():
+    if not ok:
+        print("WARNING, claim no longer holds, rewrite the text:", k, file=sys.stderr)
+
+# text that later analyses add (multi-fidelity and multi-objective tests)
 here = Path(__file__).resolve().parent.parent
 for k in ("SAASBO_PARAGRAPH", "SAASBO_RESPONSE", "SAASBO_MD", "NEW_TESTS_PARAGRAPH", "NEW_TESTS_RESPONSE", "NEW_TESTS_FIGURE"):
     v.setdefault(k, "")

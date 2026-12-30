@@ -705,6 +705,59 @@ elif mode == "status":
     print(df.pivot_table(index=["benchmark", "noise"], columns="method", values="done", aggfunc="sum").fillna(0).astype(int).to_string())
     print(f"{df['done'].sum()} of {len(df)} campaigns done")
 
+elif mode == "importance":
+    # importance OUT_DIR: how many inputs carry the variation of the noise-free CrabNet
+    # MAE over the campaigns' search space (feasible uniform sets, train_frac = 1, rank
+    # 0.5). First-order share Var(E[y | x_i]) / Var(y) from 20 quantile bins (levels for
+    # categorical inputs) on 200,000 sets; total share E[(y - y_i)^2] / (2 Var(y))
+    # (Jansen) on 20,000 sets, where y_i redraws x_i from its distribution given the
+    # other inputs (uniform within its bounds and the native constraints).
+    out = Path(sys.argv[2])
+    out.mkdir(parents=True, exist_ok=True)
+    b = BENCHMARKS["crabnet"]
+    setup("crabnet")
+
+    def f(P):
+        return np.concatenate([predict(cache["forest", "crabnet"], [forest_features("crabnet", p, 0.5) for p in P[i : i + 5000]]) for i in range(0, len(P), 5000)])
+
+    rng = np.random.default_rng(0)
+    P = [p for _ in range(20) for p in feasible_sample("crabnet", 10_000, rng)]
+    y = f(P)
+    rows = []
+    for k in b["names"]:
+        v = np.array([p[k] for p in P])
+        if k in b["choices"]:
+            group = v
+        else:
+            group = np.searchsorted(np.quantile(v, np.linspace(0, 1, 21)[1:-1]), v)
+        m = pd.Series(y).groupby(group).agg(["mean", "size"])
+        rows.append({"input": k, "first_order": float((m["size"] * (m["mean"] - y.mean()) ** 2).sum() / ((y - y.mean()) ** 2).sum())})
+    Q = [p for _ in range(2) for p in feasible_sample("crabnet", 10_000, rng)]
+    yq = f(Q)
+    for r in rows:
+        k = r["input"]
+        R = [dict(p) for p in Q]
+        for p in R:
+            if k in b["choices"]:
+                p[k] = b["choices"][k][rng.integers(len(b["choices"][k]))]
+                continue
+            lo, hi = b["floats"][k]
+            if k == "betas1":
+                hi = p["betas2"]
+            elif k == "betas2":
+                lo = p["betas1"]
+            elif k in ("emb_scaler", "pos_scaler"):
+                hi = 1.0 - p["pos_scaler" if k == "emb_scaler" else "emb_scaler"]
+            p[k] = rng.uniform(lo, hi)
+        r["total"] = float(((yq - f(R)) ** 2).mean() / (2 * yq.var()))
+    imp = pd.DataFrame(rows).sort_values("total", ascending=False, ignore_index=True)
+    imp.to_csv(out / "importance.csv", index=False)
+    info = {"n_first_order": len(P), "n_total": len(Q), "mae_sd": float(y.std()), "first_order_sum": float(imp["first_order"].sum())}
+    s = imp["first_order"].sort_values(ascending=False).cumsum()
+    info |= {f"inputs_for_{int(q * 100)}pct_by_first_order": int((s < q).sum() + 1) if s.iloc[-1] >= q else None for q in (0.5, 0.8)}
+    (out / "importance.json").write_text(json.dumps(info, indent=2))
+    print(imp.round(4).to_string(), json.dumps(info, indent=1), sep="\n")
+
 elif mode == "collect":
     # Score every finished campaign by its best noise-free value and put all
     # benchmarks on one scale: gain over random search,
