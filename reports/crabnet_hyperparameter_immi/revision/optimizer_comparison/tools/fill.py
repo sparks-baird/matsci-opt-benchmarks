@@ -1,6 +1,7 @@
-"""Fill templates/*.tex with the numbers from the collect outputs.
+"""Fill templates/*.tex with the numbers from the collect outputs, and with a third
+argument put the filled text into the manuscript and the response letter:
 
-    python tools/fill.py results .
+    python tools/fill.py results . ../..
 """
 import json
 import sys
@@ -57,6 +58,7 @@ ne_bo = pd.read_csv(d / "noise_effect.csv")
 ne_bo = ne_bo[(ne_bo.benchmark == "crabnet") & (ne_bo.baseline == "none") & ne_bo.method.isin(BO)]
 drop = {nz: -ne_bo.loc[ne_bo.noise == nz, "difference"].mean() for nz in ("rank", "gauss")}
 v["BO_RANK_DROP"], v["BO_GAUSS_DROP"] = f2(drop["rank"]), f2(drop["gauss"])
+v["BO_RANK_DROP_PHRASE"] = "none" if drop["rank"] < 0.005 else v["BO_RANK_DROP"]
 c = camp[(camp.benchmark == "crabnet") & (camp.noise == "rank")].groupby("method").agg(n=("final_best", "size"), mae=("final_best", "mean"), g=("gain", "mean"))
 parts = []
 for i, m in enumerate(sorted([m for m in BO if m in c.index], key=lambda m: c.loc[m, "mae"])):
@@ -109,11 +111,33 @@ checks = {
 for k, ok in checks.items():
     if not ok:
         print("WARNING, claim no longer holds, rewrite the text:", k, file=sys.stderr)
-(d / "text_values.json").write_text(json.dumps({"campaigns_done": done, "values": v, "checks": checks}, indent=1))
+# text that later analyses add (SAASBO check, multi-fidelity and multi-objective tests)
+here = Path(__file__).resolve().parent.parent
+for k in ("SAASBO_PARAGRAPH", "SAASBO_RESPONSE", "SAASBO_MD", "NEW_TESTS_PARAGRAPH", "NEW_TESTS_RESPONSE", "NEW_TESTS_FIGURE"):
+    v.setdefault(k, "")
+v.setdefault("NEW_TESTS_CLOSING", ", which these single-objective campaigns at full fidelity did not use.")
+v["FEATURE_TABLE"] = "\n".join(l for l in (here / "feature_table.tex").read_text().splitlines() if not l.startswith("%"))
+(d / "text_values.json").write_text(json.dumps({"campaigns_done": done, "values": {k: x for k, x in v.items() if k != "FEATURE_TABLE"}, "checks": checks}, indent=1))
+filled = {}
 for name in ("manuscript_section4_optimizers.tex", "response_reviewer2_utility.tex"):
-    t = Path(__file__).resolve().parent.parent.joinpath("templates", name).read_text()
+    t = (here / "templates" / name).read_text()
     for k, x in v.items():
         t = t.replace("{{" + k + "}}", x)
-    assert "{{" not in t, name
+    assert "{{" not in t.replace("\\graphicspath{{", ""), name
     (out / name).write_text(t)
-print(json.dumps(v, indent=1))
+    filled[name] = "\n".join(l for l in t.splitlines() if not l.startswith("%")).strip() + "\n"
+# with a third argument (the manuscript folder), put the filled text into the manuscript
+# (between the noise figure and Usage Notes) and the response letter (the answer to
+# Reviewer 2's point on Olympus and particle packing)
+if len(sys.argv) > 3:
+    m = Path(sys.argv[3]) / "manuscript.tex"
+    t = m.read_text()
+    i = t.index("\\label{fig:noise}\n\\end{figure}\n") + len("\\label{fig:noise}\n\\end{figure}\n")
+    j = t.index("\\section{Usage Notes}")
+    m.write_text(t[:i] + "\n" + filled["manuscript_section4_optimizers.tex"] + "\n" + t[j:])
+    r = Path(sys.argv[3]) / "revision" / "response-to-reviewers.tex"
+    t = r.read_text()
+    i = t.index("\\end{comment}", t.index("such as Olympus or the particle packing benchmark.")) + len("\\end{comment}\n")
+    j = t.index("\\begin{comment}", i)
+    r.write_text(t[:i] + filled["response_reviewer2_utility.tex"] + "\n" + t[j:])
+print(json.dumps({k: x for k, x in v.items() if k != "FEATURE_TABLE"}, indent=1))

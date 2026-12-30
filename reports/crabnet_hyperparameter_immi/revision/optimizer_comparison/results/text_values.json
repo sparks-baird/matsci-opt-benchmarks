@@ -21,9 +21,17 @@
   "PICK_GAUSS": "0.11",
   "BO_RANK_DROP": "$-$0.01",
   "BO_GAUSS_DROP": "0.05",
+  "BO_RANK_DROP_PHRASE": "none",
   "CRAB_SENTENCE": "On CrabNet, after 50 evaluations Ax with SAASBO reached a mean best MAE of 0.365~eV ($g = 0.38$), Ax 0.366~eV ($g = 0.34$) and BoFire 0.373~eV ($g = 0.16$), against 0.382~eV for random search, 0.378 to 0.382~eV for the Sobol and Latin hypercube designs and the genetic algorithm, and 0.413~eV for grid search (Figure~\\ref{fig:optimizers}).",
   "INTERIM_NOTE": "",
-  "INTERIM_MD": ""
+  "INTERIM_MD": "",
+  "SAASBO_PARAGRAPH": "",
+  "SAASBO_RESPONSE": "",
+  "SAASBO_MD": "",
+  "NEW_TESTS_PARAGRAPH": "",
+  "NEW_TESTS_RESPONSE": "",
+  "NEW_TESTS_FIGURE": "",
+  "NEW_TESTS_CLOSING": ", which these single-objective campaigns at full fidelity did not use."
  },
  "checks": {
   "CrabNet separates less sharply than every Olympus benchmark (epsilon2)": true,

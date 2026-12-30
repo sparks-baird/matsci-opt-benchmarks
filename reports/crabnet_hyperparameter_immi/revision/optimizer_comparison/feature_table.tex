@@ -1,23 +1,24 @@
 % Drop-in table for Section 4 (needs booktabs, already loaded by manuscript.tex).
 % Noise ratio: root-mean-square deviation of the benchmark's own noise from the
 % noise-free value over 500 feasible Sobol points, divided by the standard deviation
-% of the noise-free values over 16,384 feasible Sobol points (references.csv).
+% of the noise-free values over 16,384 feasible Sobol points (results/references.csv).
 \begin{table}[h]
-\caption{Benchmarks of the optimizer comparison (Figure~\ref{fig:optimizers}). Dim.: inputs searched by the optimizer. Noise ratio: root-mean-square deviation of the benchmark's own noise from the noise-free value, divided by the standard deviation of the noise-free value over the feasible space. Objectives: those available, with the one used here first.}\label{tab:benchmarks}
+\caption{The nine benchmarks of the optimizer comparison (Figures~\ref{fig:optimizers} and~\ref{fig:comparison}). Dim.: inputs searched by the optimizer. Objectives: outputs that can serve as objectives; the comparison used one per benchmark, the first listed (for CrabNet, MAE) at full fidelity. Noise: the benchmark's own noise, with the noise ratio in parentheses (root-mean-square noise divided by the standard deviation of the noise-free value over the feasible space). Data: where the values come from, with the number of measurements behind each Olympus emulator.}\label{tab:benchmarks}
 \footnotesize
-\begin{tabular}{@{}p{0.13\linewidth}p{0.04\linewidth}p{0.16\linewidth}p{0.14\linewidth}p{0.14\linewidth}p{0.15\linewidth}p{0.06\linewidth}p{0.08\linewidth}@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{0.12\linewidth}p{0.045\linewidth}p{0.125\linewidth}p{0.12\linewidth}p{0.135\linewidth}p{0.13\linewidth}p{0.115\linewidth}p{0.095\linewidth}@{}}
 \toprule
-\textbf{Benchmark} & \textbf{Dim.} & \textbf{Variables} & \textbf{Constraints} & \textbf{Objectives} & \textbf{Noise} & \textbf{Noise ratio} & \textbf{Fidelity; source} \\
+\textbf{Benchmark} & \textbf{Dim.} & \textbf{Variables} & \textbf{Constraints} & \textbf{Objectives} & \textbf{Fidelity and cost} & \textbf{Noise} & \textbf{Data} \\
 \midrule
-CrabNet v2 (this work) & 23 & 10 continuous, 10 integer, 3 categorical (2, 2 and 3 levels) & $\beta_1 \le \beta_2$; emb.\ + pos.\ scaler $\le 1$ & MAE (min.); RMSE, runtime, model size & heteroskedastic, measured repeats (rank-conditioned surrogate) & 0.067 & \texttt{train\_frac} (fixed at 1); computational (173,203 trainings) \\
-Particle packing~\cite{Existing08_Baird2023_HardSphere} & 8 & 8 continuous & $\sigma_1 \le \sigma_2 \le \sigma_3$; $c_1 + c_2 \le 1$ & FBA packing fraction (max.); LS packing fraction, runtimes & heteroskedastic, simulated repeats (rank-conditioned surrogate) & 6.0 & particle count, box safety factor (fixed); simulated \\
-Olympus~\cite{Existing15_Hase2021_Olympus} \texttt{fullerenes} & 3 & 3 continuous & none & product mole fraction (max.) & BNN emulator, one weight draw & 0.084 & none; experimental (246) \\
-Olympus \texttt{suzuki\_i} & 4 & 3 continuous, 1 categorical (8 ligands) & none & yield (max.); turnover & BNN emulator & 0.29 & none; experimental (89) \\
-Olympus \texttt{hplc} & 6 & 6 continuous & none & peak area (max.) & BNN emulator & 0.074 & none; experimental (1,386) \\
-Olympus \texttt{oer\_plate\_3496} & 5 & 5 continuous (6 loadings) & loadings sum to 1 & overpotential (min.) & BNN emulator & 0.097 & none; experimental (2,121) \\
-Branin & 2 & 2 continuous & none & min. & Gaussian, 10\% of SD & 0.10 & none; analytic \\
-Levy & 6 & 6 continuous & none & min. & Gaussian, 10\% of SD & 0.10 & none; analytic \\
-Styblinski-Tang & 23 & 23 continuous & none & min. & Gaussian, 10\% of SD & 0.10 & none; analytic \\
+CrabNet v2 (this work) & 23 & 20 numeric (10 integer), 3 categorical & $\beta_1 \le \beta_2$; emb.\ + pos.\ scaler $\le 1$ & MAE or RMSE (one accuracy objective) against runtime; model size & \texttt{train\_frac}; measured A100 runtime & measured repeats, uneven (0.067) & real training runs (173,203) \\
+Particle packing~\cite{Existing08_Baird2023_HardSphere} & 8 & 8 continuous & $\sigma_1 \le \sigma_2 \le \sigma_3$; $c_1 + c_2 \le 1$ & two packing fractions, run times & possible (particle count, box size); run times & simulated repeats, uneven (6.0) & simulations \\
+Olympus~\cite{Existing15_Hase2021_Olympus} \texttt{fullerenes} & 3 & 3 continuous & none & product fraction & none & emulator (0.084) & experiments (246) \\
+Olympus \texttt{suzuki\_i} & 4 & 3 continuous, 1 categorical (8 ligands) & none & yield, turnover & none & emulator (0.29) & experiments (89) \\
+Olympus \texttt{hplc} & 6 & 6 continuous & none & peak area & none & emulator (0.074) & experiments (1,386) \\
+Olympus \texttt{oer\_plate\_3496} & 5 & 5 continuous (6 loadings) & loadings sum to 1 & overpotential & none & emulator (0.097) & experiments (2,121) \\
+Branin & 2 & 2 continuous & none & one value & none & added Gaussian (0.10) & analytic \\
+Levy & 6 & 6 continuous & none & one value & none & added Gaussian (0.10) & analytic \\
+Styblinski-Tang & 23 & 23 continuous & none & one value & none & added Gaussian (0.10) & analytic \\
 \bottomrule
 \end{tabular}
 \end{table}
