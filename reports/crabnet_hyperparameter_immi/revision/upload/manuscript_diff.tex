@@ -1,7 +1,7 @@
 %DIF 1-9c1-4
 %DIF LATEXDIFF DIFFERENCE FILE
 %DIF DEL /home/sbaird9/matsci_runs/runs/73-52655687707/tex/reports/crabnet_hyperparameter_immi/revision/manuscript_v0_submitted.tex   Wed Dec 30 11:34:43 2026
-%DIF ADD /home/sbaird9/matsci_runs/runs/73-52655687707/tex/reports/crabnet_hyperparameter_immi/manuscript.tex                         Wed Dec 30 13:32:29 2026
+%DIF ADD /home/sbaird9/matsci_runs/runs/73-52655687707/tex/reports/crabnet_hyperparameter_immi/manuscript.tex                         Wed Dec 30 13:51:52 2026
 %DIF < %% manuscript_v0_submitted.tex
 %DIF < %% LaTeX transcription of the manuscript as submitted to IMMI
 %DIF < %% (original_submission/CrabNet_Hyperparameters_IMMI_submission.docx),
@@ -621,27 +621,29 @@ with Hyperband, a Bayesian method in the style of BOHB~\mbox{%DIFAUXCMD
 \cite{Akiba2019_Optuna}}\hskip0pt%DIFAUXCMD
 , also ran at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1/9 }\DIFaddend and \DIFdelbegin \DIFdel{percentage-based parameters. }%DIFDELCMD < \end{itemize}
 %DIFDELCMD < %%%
-\DIFdelend \DIFaddbegin \DIFadd{1/3, where a run cost a median 15\% and 40\% of the same set at full fidelity. Each campaign was scored by the noise-free MAE at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1 of the set it would recommend, its best observation at the highest fidelity it had run. The cheap runs did not pay off at this budget (Figure~\ref{fig:mfmo}a). Hyperband (0.382~eV) and TPE with Hyperband (0.385~eV) did no better than random search at full fidelity (0.385~eV; differences paired by seed $-$0.003~eV, 95\% interval $-$0.010 to 0.006, and 0.000~eV, 95\% interval $-$0.008 to 0.008). Screening at low fidelity left them about 17 full-fidelity runs per campaign, against 40 for random search, and scoring instead the best set each campaign ran at any fidelity, which an optimizer could identify only by running it at full fidelity, gave the same result ($-$0.005~eV, 95\% interval $-$0.011 to 0.001, and $-$0.002~eV, 95\% interval $-$0.010 to 0.005). No strategy clearly beat random search: BoFire at full fidelity came closest (0.379~eV; $-$0.007~eV, 95\% interval $-$0.013 to 0.001). In the multi-objective test, the strategies minimized MAE and runtime at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1 for 50 evaluations. We scored the hypervolume of the noise-free points each campaign found, in MAE and $\log_{10}$ runtime, as a share of that of the best front known (from the surrogate at the 41,543 feasible deposited sets and every point evaluated in the test), with the reference point fixed at 0.75~eV and 253~s, the worst values of the deposited sets' front plus 10\% of its range. BoFire's multi-objective strategy, with its default qLogNEHVI acquisition~\mbox{%DIFAUXCMD
+\DIFdelend \DIFaddbegin \DIFadd{1/3, where a run cost a median 15\% and 40\% of the same set at full fidelity. Each campaign was scored by the noise-free MAE at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1 of the set it would recommend, its best observation at the highest fidelity it had run. The cheap runs did not pay off at this budget (Figure~\ref{fig:mfmo}a). Hyperband (0.382~eV) and TPE with Hyperband (0.385~eV) did no better than random search at full fidelity (0.385~eV; differences paired by seed $-$0.003~eV, 95\% interval $-$0.010 to 0.006, and 0.000~eV, 95\% interval $-$0.008 to 0.008). Screening at low fidelity left them about 17 full-fidelity runs per campaign, against 40 for random search, and scoring instead the best set each campaign ran at any fidelity, which an optimizer could identify only by running it at full fidelity, gave the same result ($-$0.005~eV, 95\% interval $-$0.011 to 0.001, and $-$0.002~eV, 95\% interval $-$0.010 to 0.005). No strategy clearly beat random search: BoFire at full fidelity came closest (0.379~eV; $-$0.007~eV, 95\% interval $-$0.013 to 0.001).
+}\DIFaddend 
+
+\DIFdelbegin \section*{\DIFdel{Ethics statements}}
+%DIFAUXCMD
+\DIFdelend \DIFaddbegin \DIFadd{In the multi-objective test, the strategies minimized MAE and runtime at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1 for 50 evaluations. We scored the hypervolume of the noise-free points each campaign found, in MAE and $\log_{10}$ runtime, as a share of that of the best front known (from the surrogate at the 41,543 feasible deposited sets and every point evaluated in the test), with the reference point fixed at 0.75~eV and 253~s, the worst values of the deposited sets' front plus 10\% of its range. BoFire's multi-objective strategy, with its default qLogNEHVI acquisition~\mbox{%DIFAUXCMD
 \cite{Daulton2021_NEHVI,Ament2023_LogEI}}\hskip0pt%DIFAUXCMD
 , reached 0.80 of the best known hypervolume (95\% interval 0.74 to 0.84), against 0.61 for random search, 0.61 for Sobol and 0.57 for NSGA-II~\mbox{%DIFAUXCMD
 \cite{Deb2002_NSGA2} }\hskip0pt%DIFAUXCMD
 with a population of 10, five generations in 50 evaluations (BoFire minus random search, paired by seed: 0.19, 95\% interval 0.12 to 0.24; Figure~\ref{fig:mfmo}b).
 }\DIFaddend 
 
-\DIFdelbegin \section*{\DIFdel{Ethics statements}}
-%DIFAUXCMD
-\DIFdelend \DIFaddbegin \DIFadd{For single-objective optimization at full fidelity, CrabNet therefore ranks optimizers as the established benchmarks do and is not more informative for ranking them. What it adds is the combination in Table~\ref{tab:benchmarks}: a hard, high-dimensional problem from a real training process, with mixed variables, constraints, measured noise, a fidelity parameter with a measured cost, and a trade-off between accuracy and runtime. The two further tests use the last two features. In them, the cheap runs did not help the methods built to use them at this budget, and Bayesian optimization mapped the trade-off between accuracy and runtime better than the evolutionary and space-filling strategies.
+\DIFdelbegin \DIFdel{There are no statements to declare. }\DIFdelend \DIFaddbegin \DIFadd{For single-objective optimization at full fidelity, CrabNet therefore ranks optimizers as the established benchmarks do and is not more informative for ranking them. What it adds is the combination in Table~\ref{tab:benchmarks}: a hard, high-dimensional problem from a real training process, with mixed variables, constraints, measured noise, a fidelity parameter with a measured cost, and a trade-off between accuracy and runtime. The two further tests use the last two features. In them, the cheap runs did not help the methods built to use them at this budget, and Bayesian optimization mapped the trade-off between accuracy and runtime better than the evolutionary and space-filling strategies.
 }\DIFaddend 
 
-\DIFdelbegin \DIFdel{There are no statements to declare. }\DIFdelend \DIFaddbegin \begin{figure}[h]
+\DIFaddbegin \begin{figure}[h]
 \centering
 \includegraphics[width=\linewidth]{optimizer_crabnet_convergence.pdf}
 \caption{\DIFaddFL{Optimization strategies on the CrabNet surrogate (minimize MAE, }\texttt{\DIFaddFL{train\_frac}} \DIFaddFL{= 1, noisy observations; 20 campaigns of 50 evaluations per strategy). (a) Best noise-free MAE found so far (surrogate at median noise rank) against the number of evaluations, mean over campaigns (band: standard error). Dashed lines are non-adaptive designs and solid lines adaptive methods. (b) Best noise-free MAE after 50 evaluations; dots are campaigns and bars the mean and standard error. The dotted line marks the surrogate at the best deposited hyperparameter set (0.342~eV).}}
 \label{fig:optimizers}
 \end{figure}
-\DIFaddend 
 
-\DIFaddbegin \begin{figure}[h]
+\begin{figure}[h]
 \centering
 \includegraphics[width=\linewidth]{optimizer_comparison.pdf}
 \caption{\DIFaddFL{The eight strategies on the nine benchmarks of Table~\ref{tab:benchmarks}, with each benchmark's own noise (20 campaigns of 50 evaluations per strategy and benchmark). (a) Gain over random search after 50 evaluations, $g = (R - y)/(R - y^{*})$, mean and 95\% bootstrap interval over campaigns; points below $-2$ are drawn at $-2$ with their value. (b) Spearman correlation between benchmarks of the strategies' mean gains. (c) Change in the gain of the genetic algorithm and the model-based strategies when the benchmark's noise is added, paired by seed, with 95\% bootstrap intervals; the non-adaptive designs evaluate the same points with and without noise. The second column compares CrabNet's rank-conditioned noise with constant Gaussian noise of the same root-mean-square size.}}
