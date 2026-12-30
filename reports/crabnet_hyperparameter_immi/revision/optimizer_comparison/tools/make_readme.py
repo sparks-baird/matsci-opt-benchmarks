@@ -90,9 +90,12 @@ if (d / "crabnet_mf_summary.csv").exists():
     results += [f"Multi-objective: MAE and log10 runtime at train_frac = 1, both minimized, 50 evaluations. Hypervolume of the noise-free points, as a share of the best known front's ({mi['best_front_points']} points: "
                 f"the surrogate at the {mi['deposited_sets_feasible']:,} feasible deposited sets and every point evaluated in the test, {mi['best_front_points_from_deposited_sets']} of them from deposited sets). "
                 f"Reference point MAE {hvp['mae_eV']:.4f} eV and log10 runtime {hvp['log10_runtime_s']:.4f} ({10 ** hvp['log10_runtime_s']:.0f} s): the worst values of the deposited sets' front plus 10% of its range.", ""] + lines2 + [""]
+    short = {m: n for test in mi["campaigns"].values() for m, n in test.items() if n < 20}
+    if short:
+        results += ["Still running at this collect, so not in the figure or the paper: " + ", ".join(f"{MN[m]} ({n} of 20 campaigns finished)" for m, n in short.items()) + ".", ""]
     fails = mi.get("failed_campaigns", {})
     if fails:
-        results += ["Failed campaigns: " + "; ".join(f"`{k}` after {x['after_evaluations']} evaluations ({x['error'][:80]})" for k, x in fails.items()), ""]
+        results += ["Failed campaigns (they keep their last recommendation): " + "; ".join(f"`{k}` after {x['after_evaluations']} evaluations ({x['error'][:80]})" for k, x in fails.items()), ""]
 rt = ref.copy()
 cols = ["benchmark", "direction", "reference", "random_median", "study_best", "sobol_16384_best", "dataset_emulated_best", "dataset_measured_best", "known_optimum"]
 results += ["### Reference values (benchmark units)", "",

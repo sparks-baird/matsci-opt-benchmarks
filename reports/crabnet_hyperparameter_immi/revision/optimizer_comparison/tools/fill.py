@@ -207,10 +207,12 @@ if complete:
     if with_mfbo:
         steps = mev[(mev.method == "bofire_mf")].groupby("seed").apply(lambda g: g.iloc[10:], include_groups=False)
         share9 = (steps.train_frac < 0.2).mean()
+        n_fail = sum(k.startswith("crabnet_mf/rank/bofire_mf/") for k in mi["failed_campaigns"])
         worse = smf.loc["bofire_mf", "minus_random_ci_lo"] > 0
         mfbo_sentence = (f" BoFire's multi-fidelity strategy picks the lowest fidelity at which its model's predicted standard deviation at the proposed set exceeds a fixed threshold. "
                          f"It ran {100 * share9:.0f}\\% of its proposals at \\texttt{{train\\_frac}} = 1/9, so its recommendation came from about {n_full('bofire_mf')} full-fidelity runs per campaign, "
-                         f"and it did {'worse than' if worse else 'no better than'} random search ({mae(smf, 'bofire_mf')}~eV; {dif(smf, 'bofire_mf')}).")
+                         f"and it did {'worse than' if worse else 'no better than'} random search ({mae(smf, 'bofire_mf')}~eV; {dif(smf, 'bofire_mf')})."
+                         + (f" In {n_fail} of its 20 campaigns its model could not be fit before the budget was spent, and those campaigns kept their last recommendation." if n_fail else ""))
     v["NEW_TESTS_PARAGRAPH"] = (
         "The single-objective campaigns leave out the fidelity parameter and the trade-off, so we ran two further tests on the surrogates (Figure~\\ref{fig:mfmo}), "
         "each with 20 campaigns per strategy and matched seeds, the measured noise on both MAE and runtime, and noise-free scoring. "
@@ -252,7 +254,7 @@ if complete:
         f"against {hv('random')} for random search, {hv('sobol')} for Sobol and {hv('nsga2')} for NSGA-II."
     )
     v["NEW_TESTS_MF_RESPONSE"] = (
-        "\n\nWe also tested whether optimizers can exploit it (Section 4, Figure 7a). Every evaluation was charged the A100 runtime the surrogate predicts for it, and each campaign could spend "
+        "\n\nWe also tested whether optimizers can exploit the fidelity parameter (Section 4, Figure 7a). Every evaluation was charged the A100 runtime the surrogate predicts for it, and each campaign could spend "
         f"{mi['budget_B_gpu_hours']:.1f} GPU hours, the cost of 50 typical full-fidelity runs (20 campaigns per strategy, measured noise, noise-free scoring of the set each campaign would recommend). "
         f"Hyperband and TPE with Hyperband (Optuna), which also run at \\texttt{{train\\_frac}} = 1/9 and 1/3 (a median {100 * r9:.0f}\\% and {100 * r3:.0f}\\% of the cost of the same set at full fidelity), "
         f"reached {mae(smf, 'hyperband')} and {mae(smf, 'tpe_hyperband')}~eV, against {mae(smf, 'random')}~eV for random search and {mae(smf, 'bofire')}~eV for Bayesian optimization at full fidelity. "

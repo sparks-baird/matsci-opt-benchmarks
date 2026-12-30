@@ -6,6 +6,17 @@
 set -e
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FIG="$HERE/../../figures"
+if [ "${1:-}" = mfmo ]; then
+    # bash tools/fetch.sh mfmo: the output of collect_mfmo (multi-fidelity and
+    # multi-objective tests), evaluations with their parameters
+    SRC=matsci_runs/optimizer_benchmark_mfmo/collected
+    for f in crabnet_mf_campaigns.csv crabnet_mf_curves.csv crabnet_mf_summary.csv crabnet_mf_mo.json crabnet_mf_mo_evaluations.csv.gz \
+             crabnet_mo_best_front.csv crabnet_mo_campaigns.csv crabnet_mo_hypervolume_curves.csv crabnet_mo_summary.csv; do
+        scp -q "orc:$SRC/$f" "$HERE/results/"
+    done
+    for ext in pdf png; do scp -q "orc:$SRC/crabnet_mf_mo.$ext" "$FIG/optimizer_crabnet_mf_mo.$ext"; done
+    exit 0
+fi
 SRC="${1:-matsci_runs/optimizer_benchmark/collected}"
 TMP="$(mktemp -d)"
 for f in campaigns.csv rankings.csv references.csv separation.csv agreement.csv noise_effect.csv summary.json evaluations.csv.gz \

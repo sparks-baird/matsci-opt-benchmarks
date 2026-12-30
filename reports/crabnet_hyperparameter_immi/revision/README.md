@@ -5,7 +5,7 @@ Support artifacts for responding to the *Integrating Materials and Manufacturing
 Innovation* (IMMI) reviews of the CrabNet hyperparameter Data Descriptor. The revised
 manuscript is `../manuscript.tex`; every result in it comes from the version 2 data (a
 new CrabNet network for each Matbench fold). The optimizer comparison of Section 4
-(Figures 5 and 6, Table 3) is documented in
+(Figures 5 to 7, Table 3) is documented in
 [`optimizer_comparison/`](./optimizer_comparison/README.md).
 
 ## Start here
