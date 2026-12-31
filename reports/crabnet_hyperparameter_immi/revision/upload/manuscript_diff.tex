@@ -131,6 +131,7 @@
 
 %DIF END PREAMBLE EXTENSION ADDED BY LATEXDIFF
 
+\providecommand{\DIFaddtabFL}[1]{\leavevmode{\protect\color{blue}#1}}
 \begin{document}
 
 \title[CrabNet Hyperparameter Benchmark Dataset]{Materials Science Optimization Benchmark Dataset for High-dimensional, Multi-objective, Multi-fidelity Optimization of CrabNet Hyperparameters}
@@ -461,41 +462,41 @@ shows how large this difference is. For compositions of at least three elements 
 
 \begin{table}[h]
 \caption{\DIFaddFL{Data dictionary for }\texttt{\DIFaddFL{crabnet\_hyperparameter\_v2.csv}}\DIFaddFL{. Integer hyperparameters are marked (int). Bounds are those of the Sobol design.}}\label{tab:dictionary}
-\footnotesize
+\scriptsize
 \begin{tabular}{@{}p{0.24\linewidth}p{0.22\linewidth}p{0.48\linewidth}@{}}
 \toprule
-\textbf{\DIFaddFL{Column}} & \textbf{\DIFaddFL{Type and range}} & \textbf{\DIFaddFL{Description}} \\
+\textbf{\DIFaddtabFL{Column}} & \textbf{\DIFaddtabFL{Type and range}} & \textbf{\DIFaddtabFL{Description}} \\
 \midrule
-\texttt{\DIFaddFL{run\_id}}\DIFaddFL{, }\texttt{\DIFaddFL{set\_id}} & \DIFaddFL{int, int }& \DIFaddFL{run identifier (0 to 173,202) and hyperparameter set identifier (41,543 sets; repeats of a set share it) }\\
-\texttt{\DIFaddFL{v1\_row}} & \DIFaddFL{int }& \DIFaddFL{row of the same run in the superseded version 1 table (}\texttt{\DIFaddFL{sobol\_regression.csv}}\DIFaddFL{) }\\
-\texttt{\DIFaddFL{sample\_seed}} & \DIFaddFL{int }& \DIFaddFL{seed of the random training subset drawn with }\texttt{\DIFaddFL{train\_frac}} \\
-\texttt{\DIFaddFL{N}} & \DIFaddFL{int, 1 to 10 }& \DIFaddFL{number of attention layers }\\
-\texttt{\DIFaddFL{d\_model}} & \DIFaddFL{int, 100 to 1024 }& \DIFaddFL{model (embedding) dimension }\\
-\texttt{\DIFaddFL{dim\_feedforward}} & \DIFaddFL{int, 1024 to 4096 }& \DIFaddFL{width of the feed-forward sublayers }\\
-\texttt{\DIFaddFL{heads}} & \DIFaddFL{int, 1 to 10 }& \DIFaddFL{number of attention heads }\\
-\texttt{\DIFaddFL{dropout}} & \DIFaddFL{float, 0 to 1 }& \DIFaddFL{dropout probability }\\
-\texttt{\DIFaddFL{emb\_scaler}}\DIFaddFL{, }\texttt{\DIFaddFL{pos\_scaler}} & \DIFaddFL{float, 0 to 1 each, sum $\le 1$ }& \DIFaddFL{weights of the element embedding and of the fractional encoding (the log fractional encoding receives the remainder) }\\
-\texttt{\DIFaddFL{pe\_resolution}}\DIFaddFL{, }\texttt{\DIFaddFL{ple\_resolution}} & \DIFaddFL{int, 2500 to 10000 }& \DIFaddFL{resolution of the fractional and log fractional encodings }\\
-\texttt{\DIFaddFL{fudge}} & \DIFaddFL{float, 0 to 0.1 }& \DIFaddFL{random perturbation of element fractions during training }\\
-\texttt{\DIFaddFL{out\_hidden4}} & \DIFaddFL{int, 32 to 512 }& \DIFaddFL{width of the last hidden layer of the output network }\\
-\texttt{\DIFaddFL{bias}} & \DIFaddFL{boolean }& \DIFaddFL{CrabNet }\texttt{\DIFaddFL{bias}} \DIFaddFL{flag }\\
-\texttt{\DIFaddFL{epochs\_step}} & \DIFaddFL{int, 5 to 20 }& \DIFaddFL{training epochs divided by four }\\
-\texttt{\DIFaddFL{batch\_size}} & \DIFaddFL{int, 32 to 256 }& \DIFaddFL{batch size }\\
-\texttt{\DIFaddFL{lr}} & \DIFaddFL{float, $10^{-4}$ to $6\times10^{-3}$ }& \DIFaddFL{learning rate }\\
-\texttt{\DIFaddFL{weight\_decay}} & \DIFaddFL{float, 0 to 1 }& \DIFaddFL{weight decay }\\
-\texttt{\DIFaddFL{eps}} & \DIFaddFL{float, $10^{-7}$ to $10^{-4}$ }& \DIFaddFL{optimizer epsilon }\\
-\texttt{\DIFaddFL{betas1}}\DIFaddFL{, }\texttt{\DIFaddFL{betas2}} & \DIFaddFL{float, 0.5 to 0.9999, }\texttt{\DIFaddFL{betas1}} \DIFaddFL{$\le$ }\texttt{\DIFaddFL{betas2}} & \DIFaddFL{optimizer beta coefficients }\\
-\texttt{\DIFaddFL{alpha}}\DIFaddFL{, }\texttt{\DIFaddFL{k}} & \DIFaddFL{float 0 to 1, int 2 to 10 }& \DIFaddFL{Lookahead optimizer step size and synchronization period }\\
-\texttt{\DIFaddFL{criterion}} & \DIFaddFL{RobustL1, RobustL2 }& \DIFaddFL{loss function }\\
-\texttt{\DIFaddFL{elem\_prop}} & \DIFaddFL{mat2vec, magpie, onehot }& \DIFaddFL{element featurization }\\
-\texttt{\DIFaddFL{train\_frac}} & \DIFaddFL{float, 0.01 to 1 }& \DIFaddFL{fraction of each training split used (fidelity parameter) }\\
-\texttt{\DIFaddFL{mae}}\DIFaddFL{, }\texttt{\DIFaddFL{rmse}} & \DIFaddFL{float (eV) }& \DIFaddFL{test }\DIFaddendFL MAE and RMSE \DIFdelbeginFL \DIFdelFL{are both model accuracy metrics and we see overlap of impactful hyperparameters between the two. The percentage of data used to train the model decreases predicted MAE and RMSE significantly as well as the emb\_scalar which served as elemental embeddings weights. For model size,the output is a deterministic output based on the number of attention layers, N, }\DIFdelendFL \DIFaddbeginFL \DIFaddFL{averaged over the five Matbench folds, with a new network for each fold }\\
-\texttt{\DIFaddFL{runtime}} & \DIFaddFL{float (s) }& \DIFaddFL{wall-clock time of the run (all five folds) on the GPU in }\texttt{\DIFaddFL{gpu}} \\
-\texttt{\DIFaddFL{model\_size}} & \DIFaddFL{int }& \DIFaddFL{number of trainable parameters }\\
-\texttt{\DIFaddFL{gpu}} & \DIFaddFL{string }& \DIFaddFL{GPU model (NVIDIA A100-SXM4-80GB for all but 34 runs) }\\
-\texttt{\DIFaddFL{mae\_rank}}\DIFaddFL{, }\texttt{\DIFaddFL{rmse\_rank}}\DIFaddFL{, }\texttt{\DIFaddFL{runtime\_rank}} & \DIFaddFL{float, 0 to 1 }& \DIFaddFL{dense percentile rank of the output within the repeats of the same hyperparameter set (runtime: A100 runs only, empty for the other 34 runs) }\\
-\texttt{\DIFaddFL{v1\_runtime}} & \DIFaddFL{float (s) }& \DIFaddFL{wall-clock time of the same run in version 1, on one RTX 2080 Ti }\\
-\texttt{\DIFaddFL{fold0\_mae}} \DIFaddFL{to }\texttt{\DIFaddFL{fold4\_runtime}} & \DIFaddFL{float }& \DIFaddFL{for each fold $k$ = 0 to 4: test MAE (eV), RMSE (eV), mean absolute percentage error (fraction, Matbench definition), and maximum absolute error (eV), and the time to build, train, and score the fold's network (s) }\\
+\texttt{\DIFaddtabFL{run\_id}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{set\_id}} & \DIFaddtabFL{int, int }& \DIFaddtabFL{run identifier (0 to 173,202) and hyperparameter set identifier (41,543 sets; repeats of a set share it) }\\
+\texttt{\DIFaddtabFL{v1\_row}} & \DIFaddtabFL{int }& \DIFaddtabFL{row of the same run in the superseded version 1 table (}\texttt{\DIFaddtabFL{sobol\_regression.csv}}\DIFaddtabFL{) }\\
+\texttt{\DIFaddtabFL{sample\_seed}} & \DIFaddtabFL{int }& \DIFaddtabFL{seed of the random training subset drawn with }\texttt{\DIFaddtabFL{train\_frac}} \\
+\texttt{\DIFaddtabFL{N}} & \DIFaddtabFL{int, 1 to 10 }& \DIFaddtabFL{number of attention layers }\\
+\texttt{\DIFaddtabFL{d\_model}} & \DIFaddtabFL{int, 100 to 1024 }& \DIFaddtabFL{model (embedding) dimension }\\
+\texttt{\DIFaddtabFL{dim\_feedforward}} & \DIFaddtabFL{int, 1024 to 4096 }& \DIFaddtabFL{width of the feed-forward sublayers }\\
+\texttt{\DIFaddtabFL{heads}} & \DIFaddtabFL{int, 1 to 10 }& \DIFaddtabFL{number of attention heads }\\
+\texttt{\DIFaddtabFL{dropout}} & \DIFaddtabFL{float, 0 to 1 }& \DIFaddtabFL{dropout probability }\\
+\texttt{\DIFaddtabFL{emb\_scaler}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{pos\_scaler}} & \DIFaddtabFL{float, 0 to 1 each, sum $\le 1$ }& \DIFaddtabFL{weights of the element embedding and of the fractional encoding (the log fractional encoding receives the remainder) }\\
+\texttt{\DIFaddtabFL{pe\_resolution}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{ple\_resolution}} & \DIFaddtabFL{int, 2500 to 10000 }& \DIFaddtabFL{resolution of the fractional and log fractional encodings }\\
+\texttt{\DIFaddtabFL{fudge}} & \DIFaddtabFL{float, 0 to 0.1 }& \DIFaddtabFL{random perturbation of element fractions during training }\\
+\texttt{\DIFaddtabFL{out\_hidden4}} & \DIFaddtabFL{int, 32 to 512 }& \DIFaddtabFL{width of the last hidden layer of the output network }\\
+\texttt{\DIFaddtabFL{bias}} & \DIFaddtabFL{boolean }& \DIFaddtabFL{CrabNet }\texttt{\DIFaddtabFL{bias}} \DIFaddtabFL{flag }\\
+\texttt{\DIFaddtabFL{epochs\_step}} & \DIFaddtabFL{int, 5 to 20 }& \DIFaddtabFL{training epochs divided by four }\\
+\texttt{\DIFaddtabFL{batch\_size}} & \DIFaddtabFL{int, 32 to 256 }& \DIFaddtabFL{batch size }\\
+\texttt{\DIFaddtabFL{lr}} & \DIFaddtabFL{float, $10^{-4}$ to $6\times10^{-3}$ }& \DIFaddtabFL{learning rate }\\
+\texttt{\DIFaddtabFL{weight\_decay}} & \DIFaddtabFL{float, 0 to 1 }& \DIFaddtabFL{weight decay }\\
+\texttt{\DIFaddtabFL{eps}} & \DIFaddtabFL{float, $10^{-7}$ to $10^{-4}$ }& \DIFaddtabFL{optimizer epsilon }\\
+\texttt{\DIFaddtabFL{betas1}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{betas2}} & \DIFaddtabFL{float, 0.5 to 0.9999, }\texttt{\DIFaddtabFL{betas1}} \DIFaddtabFL{$\le$ }\texttt{\DIFaddtabFL{betas2}} & \DIFaddtabFL{optimizer beta coefficients }\\
+\texttt{\DIFaddtabFL{alpha}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{k}} & \DIFaddtabFL{float 0 to 1, int 2 to 10 }& \DIFaddtabFL{Lookahead optimizer step size and synchronization period }\\
+\texttt{\DIFaddtabFL{criterion}} & \DIFaddtabFL{RobustL1, RobustL2 }& \DIFaddtabFL{loss function }\\
+\texttt{\DIFaddtabFL{elem\_prop}} & \DIFaddtabFL{mat2vec, magpie, onehot }& \DIFaddtabFL{element featurization }\\
+\texttt{\DIFaddtabFL{train\_frac}} & \DIFaddtabFL{float, 0.01 to 1 }& \DIFaddtabFL{fraction of each training split used (fidelity parameter) }\\
+\texttt{\DIFaddtabFL{mae}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{rmse}} & \DIFaddtabFL{float (eV) }& \DIFaddtabFL{test }\DIFaddendFL MAE and RMSE \DIFdelbeginFL \DIFdelFL{are both model accuracy metrics and we see overlap of impactful hyperparameters between the two. The percentage of data used to train the model decreases predicted MAE and RMSE significantly as well as the emb\_scalar which served as elemental embeddings weights. For model size,the output is a deterministic output based on the number of attention layers, N, }\DIFdelendFL \DIFaddbeginFL \DIFaddtabFL{averaged over the five Matbench folds, with a new network for each fold }\\
+\texttt{\DIFaddtabFL{runtime}} & \DIFaddtabFL{float (s) }& \DIFaddtabFL{wall-clock time of the run (all five folds) on the GPU in }\texttt{\DIFaddtabFL{gpu}} \\
+\texttt{\DIFaddtabFL{model\_size}} & \DIFaddtabFL{int }& \DIFaddtabFL{number of trainable parameters }\\
+\texttt{\DIFaddtabFL{gpu}} & \DIFaddtabFL{string }& \DIFaddtabFL{GPU model (NVIDIA A100-SXM4-80GB for all but 34 runs) }\\
+\texttt{\DIFaddtabFL{mae\_rank}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{rmse\_rank}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{runtime\_rank}} & \DIFaddtabFL{float, 0 to 1 }& \DIFaddtabFL{dense percentile rank of the output within the repeats of the same hyperparameter set (runtime: A100 runs only, empty for the other 34 runs) }\\
+\texttt{\DIFaddtabFL{v1\_runtime}} & \DIFaddtabFL{float (s) }& \DIFaddtabFL{wall-clock time of the same run in version 1, on one RTX 2080 Ti }\\
+\texttt{\DIFaddtabFL{fold0\_mae}} \DIFaddtabFL{to }\texttt{\DIFaddtabFL{fold4\_runtime}} & \DIFaddtabFL{float }& \DIFaddtabFL{for each fold $k$ = 0 to 4: test MAE (eV), RMSE (eV), mean absolute percentage error (fraction, Matbench definition), and maximum absolute error (eV), and the time to build, train, and score the fold's network (s) }\\
 \bottomrule
 \end{tabular}
 \end{table}
