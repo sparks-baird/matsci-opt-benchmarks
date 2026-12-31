@@ -24,6 +24,8 @@ with train_frac = 0.003, are left out):
 
 paired_fidelity trains new sets at three train_frac values each. Its manifest comes from
 scripts/crabnet_hyperparameter/paired_fidelity.py; this script only runs and collects it.
+paired_fidelity_cpu holds the same runs, one per task, for CPU nodes (ALLOW_CPU=1 and
+rerun_cpu.sbatch), with results kept apart from the A100 results.
 
 One design draws new points instead, the way v1 was generated, as a small end-to-end
 test of a fresh dataset:
@@ -62,8 +64,11 @@ parser.add_argument("mode", choices=["manifest", "run", "collect", "todo"])
 parser.add_argument(
     "--design",
     default="decision",
-    choices=["smoke", "decision", "one-per-set", "full", "dummy", "paired_fidelity"],
-)
+    choices=[
+        "smoke", "decision", "one-per-set", "full", "dummy", "paired_fidelity",
+        "paired_fidelity_cpu",
+    ],
+)  # fmt: skip
 parser.add_argument("--hours", type=float, default=4.0, help="v1 runtime per task")
 parser.add_argument("--sobol", type=int, default=100, help="dummy: Sobol points")
 parser.add_argument("--simplex", type=int, default=100, help="dummy: simplex points")
@@ -115,7 +120,7 @@ def todo_tasks(runs, records):
 
 if args.mode == "manifest":
     assert not any(results_dir.glob("*.jsonl")), f"{results_dir} has results; move them first"
-    assert args.design != "paired_fidelity", "its manifest comes from paired_fidelity.py"
+    assert not args.design.startswith("paired"), "its manifest comes from paired_fidelity.py"
 
 if args.mode == "manifest" and args.design != "dummy":
     v1 = pd.read_csv(rerun_dir / "sobol_regression.csv")
@@ -257,7 +262,7 @@ if args.mode == "run":
         with out.open("a") as f:  # end a partial line left by a kill mid-write
             f.write("\n")
     gpu = torch.cuda.get_device_name() if torch.cuda.is_available() else "cpu"
-    if "SLURM_JOB_ID" in os.environ:
+    if "SLURM_JOB_ID" in os.environ and not os.environ.get("ALLOW_CPU"):
         # Stop before any run is recorded: a GPU this torch build has no kernels for
         # (Hopper, Blackwell) would otherwise record every run as a failure, and failed
         # runs are not retried. orc.sh submit requeues the task later.
@@ -286,6 +291,7 @@ if args.mode == "run":
             "slurm_job_id": os.environ.get("SLURM_JOB_ID"),
             "finished": datetime.now(timezone.utc).isoformat(),
             "torch": torch.__version__,
+            "threads": torch.get_num_threads(),
         }
         with out.open("a") as f:
             f.write(json.dumps(record, default=float) + "\n")
