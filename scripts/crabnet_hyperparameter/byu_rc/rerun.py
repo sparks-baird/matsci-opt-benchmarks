@@ -22,6 +22,9 @@ with train_frac = 0.003, are left out):
 - full: one run per v1 run (173,203 runs), so v2 keeps the v1 repeat structure
   (387 GPU-days)
 
+paired_fidelity trains new sets at three train_frac values each. Its manifest comes from
+scripts/crabnet_hyperparameter/paired_fidelity.py; this script only runs and collects it.
+
 One design draws new points instead, the way v1 was generated, as a small end-to-end
 test of a fresh dataset:
 
@@ -59,7 +62,7 @@ parser.add_argument("mode", choices=["manifest", "run", "collect", "todo"])
 parser.add_argument(
     "--design",
     default="decision",
-    choices=["smoke", "decision", "one-per-set", "full", "dummy"],
+    choices=["smoke", "decision", "one-per-set", "full", "dummy", "paired_fidelity"],
 )
 parser.add_argument("--hours", type=float, default=4.0, help="v1 runtime per task")
 parser.add_argument("--sobol", type=int, default=100, help="dummy: Sobol points")
@@ -112,6 +115,7 @@ def todo_tasks(runs, records):
 
 if args.mode == "manifest":
     assert not any(results_dir.glob("*.jsonl")), f"{results_dir} has results; move them first"
+    assert args.design != "paired_fidelity", "its manifest comes from paired_fidelity.py"
 
 if args.mode == "manifest" and args.design != "dummy":
     v1 = pd.read_csv(rerun_dir / "sobol_regression.csv")
@@ -318,7 +322,8 @@ if args.mode == "collect":
         print("median MAE by fold (no downward trend expected):", np.round(folds, 3))
     if len(table) and "v1_mae" not in table:
         cols = ["mae", "rmse", "runtime", "model_size"]
-        print("medians by block:\n", table.groupby("block")[cols].median().round(3))
+        by = [c for c in ("block", "group", "fidelity") if c in table]
+        print("medians:\n", table.groupby(by)[cols].median().round(3))
         sd = table.groupby("set_id")["mae"].std().median()
         print(f"median repeat SD of MAE: {sd:.4f} eV")
         print("median runtime by GPU [s]:", table.groupby("gpu")["runtime"].median().round(1).to_dict())
