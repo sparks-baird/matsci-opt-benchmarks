@@ -282,12 +282,13 @@ value over the feasible space (16,384 Sobol points). The same table in LaTeX:
 
 Why these:
 
-- **CrabNet v2**: the v2 random-forest surrogate (`~/crabnet_rerun/surrogates_v2/rf/mae.pkl`,
-  scikit-learn 1.4.1.post1, refit on the v2 runs with a new network per Matbench fold;
-  published as key `mae` of `surrogate_models.pkl` in the version 2 Zenodo record,
-  [10.5281/zenodo.25814761](https://doi.org/10.5281/zenodo.25814761)),
-  MAE at `train_frac` = 1, both native constraints. The released v1 surrogate was not
-  used (its training data had the fold leak).
+- **CrabNet v2**: the monotone gradient boosting surrogate chosen with the paired runs
+  (`../paired_fidelity/selection_rule.md`; scikit-learn 1.4.1.post1, fit on the runs of the
+  version 2 Zenodo record, [10.5281/zenodo.25814761](https://doi.org/10.5281/zenodo.25814761);
+  `surrogate_models_hgbr_mono.pkl`, prepared for version 3 of the record), MAE at
+  `train_frac` = 1, both native constraints. Its runtime model, the cost in the
+  multi-fidelity test, is fit on log runtime. The released v1 surrogate was not used (its
+  training data had the fold leak).
 - **Particle packing**: this repository's other benchmark, with the published surrogate
   (Zenodo 7696165, `fba` packing fraction, rank noise `fba_rank`) at 1,000 particles
   and safety factor 2.0, the module's composition (comp3 = 1 - comp1 - comp2) and the
@@ -375,8 +376,7 @@ In this folder:
 | `results/summary.json` | Kendall's W, ranking correlations with and without noise, failed campaigns, definitions |
 | `results/evaluations.csv.gz` | every evaluation: observed and noise-free value, attempt, wall time, constraint violation (parameters are in the logs on ORC) |
 | `results/saasbo_check.csv` | SAASBO's gain minus that of Ax, BoFire and random search, paired by seed, on CrabNet and Styblinski-Tang, with bootstrap intervals and Wilcoxon p (from `tools/fill.py`) |
-| `results/importance.csv`, `results/importance.json` | first-order and total variance shares of each input for the v2 surrogate's noise-free MAE at train_frac = 1 (`importance` mode of `optimizer_benchmark.py`) |
-| `results/fidelity_agreement.csv`, `results/fidelity_agreement.json` | how well one run at train_frac = 1/9, 1/3 and 1 ranks 20,000 feasible random sets by their noise-free MAE at train_frac = 1, over all sets and among the best tenth, with noise size and cost (`fidelity_agreement` mode of `optimizer_benchmark.py`) |
+| `results/importance.csv`, `results/importance.json` | first-order and total variance shares of each input for the surrogate's noise-free MAE at train_frac = 1 (`importance` mode of `optimizer_benchmark.py`) |
 | `results/crabnet_mf_summary.csv`, `results/crabnet_mf_campaigns.csv`, `results/crabnet_mf_curves.csv` | multi-fidelity test: per strategy the MAE of the recommended set and of the best set at any fidelity, with paired differences; per campaign the runs at each train_frac, GPU time spent and failures; mean curve over GPU time |
 | `results/crabnet_mo_summary.csv`, `results/crabnet_mo_campaigns.csv`, `results/crabnet_mo_hypervolume_curves.csv`, `results/crabnet_mo_best_front.csv` | multi-objective test: hypervolume share per strategy and campaign, its mean over evaluations, and the best known front |
 | `results/crabnet_mf_mo.json`, `results/crabnet_mf_mo_evaluations.csv.gz` | budget, reference point, campaign counts and failures of both tests; every evaluation with its parameters |
@@ -391,7 +391,13 @@ Figures, in `reports/crabnet_hyperparameter_immi/figures/` (PDF and PNG):
 `optimizer_crabnet_mf_mo` (multi-fidelity and multi-objective tests; Figure 7) and
 `optimizer_convergence` (gain against evaluations for every benchmark).
 
-On ORC, in `~/matsci_runs/optimizer_benchmark/` (not in git):
+On ORC (not in git), the CrabNet campaigns on the monotone surrogate, which the paper reports,
+are in `~/matsci_runs/runs/54-52871509481/optbench/`: `optimizer_benchmark_mono` (the eight
+strategies; the other eight benchmarks are copied from the study below), `optimizer_benchmark_mfmo_mono`
+and `optimizer_benchmark_mfmo_mono_3x` (multi-fidelity and multi-objective tests, the second at
+three times the budget), with the forests in `forests_hgbr_mono/` (31 MB for MAE, 0.4 MB for log
+runtime). They have the layout of the study on the v2 random forest, in
+`~/matsci_runs/optimizer_benchmark/`:
 
 | Path | Size | Contents |
 |---|---|---|
