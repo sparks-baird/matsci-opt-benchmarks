@@ -167,7 +167,7 @@ v["SAASBO_MD"] = (
     "\n\n**SAASBO check.** SAASBO assumes that only a few inputs matter. Paired by seed (own noise), its gain minus that of default Ax is " + fm("crabnet", "ax") + " on CrabNet and "
     + fm("styblinski_tang", "ax") + " on Styblinski-Tang, where every input matters equally; minus BoFire " + fm("crabnet", "bofire") + " and " + fm("styblinski_tang", "bofire") + "; minus random "
     + fm("crabnet", "random") + " and " + fm("styblinski_tang", "random") + ". "
-    f"The v2 surrogate's MAE depends mostly on a few inputs: {fo['input'].iloc[0]} and {fo['input'].iloc[1]} explain {100 * top2:.0f}% of its variance and, with {fo['input'].iloc[2]} and {fo['input'].iloc[3]}, {100 * top4:.0f}% "
+    f"The surrogate's MAE depends mostly on a few inputs: {fo['input'].iloc[0]} and {fo['input'].iloc[1]} explain {100 * top2:.0f}% of its variance and, with {fo['input'].iloc[2]} and {fo['input'].iloc[3]}, {100 * top4:.0f}% "
     f"(first-order shares over {imp_info['n_first_order']:,} feasible random sets at train_frac = 1; all first-order shares sum to {100 * imp_info['first_order_sum']:.0f}%), and {small} of the 23 inputs have total effects below 0.5% each. "
     "Table: `results/saasbo_check.csv` and `results/importance.csv`."
 )
@@ -175,7 +175,7 @@ checks["SAASBO matches default Ax on CrabNet (interval includes 0)"] = bool(own_
 checks["SAASBO beats BoFire and random on CrabNet (intervals above 0)"] = bool(own_sa.loc[("crabnet", "bofire"), "ci_lo"] > 0 and own_sa.loc[("crabnet", "random"), "ci_lo"] > 0)
 checks["SAASBO trails default Ax and BoFire on Styblinski-Tang (intervals below 0)"] = bool(own_sa.loc[("styblinski_tang", "ax"), "ci_hi"] < 0 and own_sa.loc[("styblinski_tang", "bofire"), "ci_hi"] < 0)
 checks["SAASBO beats random on Styblinski-Tang (interval above 0)"] = bool(own_sa.loc[("styblinski_tang", "random"), "ci_lo"] > 0)
-checks["four inputs explain at least 80% of the MAE variance"] = bool(top4 >= 0.8)
+checks["four inputs explain at least 80% of the MAE variance (as rounded in the text)"] = bool(round(100 * top4) >= 80)
 for k, ok in checks.items():
     if not ok:
         print("WARNING, claim no longer holds, rewrite the text:", k, file=sys.stderr)
@@ -236,11 +236,14 @@ if complete:
             dd = (okb.recommended_mae - rnd[okb.index]).to_numpy()
             db = dd[np.random.default_rng(0).integers(0, len(dd), (2000, len(dd)))].mean(axis=1)
             ok_lo, ok_hi = np.percentile(db, [2.5, 97.5])
-            fail_text = (f" In {n_fail} of its 20 campaigns, its Gaussian process model could not be fit (BoTorch's \\texttt{{ModelFittingError}}; in the campaigns we replayed, every one of the 50 fitting attempts gave a covariance matrix that was not positive definite) after {100 * spent.min():.0f}\\% to {100 * spent.max():.0f}\\% of the budget had been spent; "
-                         f"we scored these campaigns by the set they recommended when they stopped. The {len(okb)} campaigns that spent the whole budget did {versus(ok_lo, ok_hi)} random search on the same seeds "
-                         f"({okb.recommended_mae.mean():.3f} against {rnd[okb.index].mean():.3f}~eV; difference {dd.mean():.3f}~eV, 95\\% interval {ok_lo:.3f} to {ok_hi:.3f}).")
-            mfbo_fail_response = (f" In {n_fail} of its 20 campaigns its Gaussian process model could not be fit after {100 * spent.min():.0f}\\% to {100 * spent.max():.0f}\\% of the budget had been spent; "
-                                  f"these campaigns were scored by the set they recommended when they stopped, and the {len(okb)} campaigns that spent the whole budget did {versus(ok_lo, ok_hi)} random search.")
+            sg = lambda x: f"{x:.3f}".replace("-", "$-$")
+            share = f"{100 * spent.min():.0f}\\%" if n_fail == 1 else f"{100 * spent.min():.0f}\\% to {100 * spent.max():.0f}\\%"
+            these = "this campaign by the set it recommended when it stopped" if n_fail == 1 else "these campaigns by the set they recommended when they stopped"
+            fail_text = (f" In {n_fail} of its 20 campaigns, its Gaussian process model could not be fit (BoTorch's \\texttt{{ModelFittingError}}; in the campaigns we replayed, every one of the 50 fitting attempts gave a covariance matrix that was not positive definite) after {share} of the budget had been spent; "
+                         f"we scored {these}. The {len(okb)} campaigns that spent the whole budget did {versus(ok_lo, ok_hi)} random search on the same seeds "
+                         f"({okb.recommended_mae.mean():.3f} against {rnd[okb.index].mean():.3f}~eV; difference {sg(dd.mean())}~eV, 95\\% interval {sg(ok_lo)} to {sg(ok_hi)}).")
+            mfbo_fail_response = (f" In {n_fail} of its 20 campaigns its Gaussian process model could not be fit after {share} of the budget had been spent; "
+                                  f"we scored {these}, and the {len(okb)} campaigns that spent the whole budget did {versus(ok_lo, ok_hi)} random search.")
         mfbo_sentence = (f" BoFire's multi-fidelity strategy proposes a set by optimizing its acquisition function at full fidelity and runs it at the cheapest fidelity at which its model's predicted standard deviation exceeds 10\\% of the spread of all observed values" + ("; with 23 inputs, the model is rarely more certain than that at \\texttt{train\\_frac} = 1/9" if share9 > 0.8 else "") + ". "
                          f"It ran {100 * share9:.0f}\\% of its proposals at \\texttt{{train\\_frac}} = 1/9, so its recommendation rested on about {n_full('bofire_mf')} full-fidelity runs per campaign, "
                          f"and it did {vs(smf, 'bofire_mf')} random search ({mae(smf, 'bofire_mf')}~eV; {dif(smf, 'bofire_mf')})." + fail_text)
@@ -298,9 +301,9 @@ if complete:
         "\\caption{Multi-fidelity and multi-objective tests on the CrabNet surrogate (20 campaigns per strategy, measured noise on MAE and runtime, noise-free scoring). "
         f"(a) Noise-free MAE at \\texttt{{train\\_frac}} = 1 of the set each campaign would recommend, against the A100 time it has spent, up to a budget of {mi['budget_B_gpu_hours']:.1f} GPU hours "
         "(50 full-fidelity runs of median runtime); mean over campaigns, band: standard error. "
-        "Random search and BoFire at full fidelity run at \\texttt{train\\_frac} = 1; screening runs random sets at 1/9 and then the best of them at 1; Hyperband and TPE with Hyperband"
-        + (" and BoFire's multi-fidelity strategy" if with_mfbo else "") + " also run at 1/9 and 1/3"
-        + (f"; the {n_fail} campaigns of BoFire's multi-fidelity strategy whose model could not be fit keep their last recommendation up to the budget. " if with_mfbo and n_fail else ". ")
+        "Random search and BoFire at full fidelity run at \\texttt{train\\_frac} = 1; screening runs random sets at 1/9 and then the best of them at 1; Hyperband"
+        + (", TPE with Hyperband, and BoFire's multi-fidelity strategy" if with_mfbo else " and TPE with Hyperband") + " also run at 1/9 and 1/3"
+        + ((f"; the {n_fail} campaigns of BoFire's multi-fidelity strategy whose model could not be fit keep their last recommendation up to the budget. " if n_fail > 1 else "; the campaign of BoFire's multi-fidelity strategy whose model could not be fit keeps its last recommendation up to the budget. ") if with_mfbo and n_fail else ". ")
         + f"The dotted line marks {v['CRAB_REF_WHAT']} ({v['CRAB_REF']}~eV). "
         "(b) Noise-free MAE against runtime at \\texttt{train\\_frac} = 1 after 50 evaluations: the evaluated points (dots) and front (line) of the campaign with the median hypervolume for each strategy, "
         "and the best front known from the surrogate at the deposited sets and all evaluated points (grey). The legend gives the mean hypervolume as a share of the best front's.}\n"
@@ -327,7 +330,7 @@ if complete:
         f"{mae(smf, 'random')} eV for random search and {mae(smf, 'bofire')} eV for BoFire at train_frac = 1, {mae(smf, 'screen')} eV for two-stage screening, {mae(smf, 'hyperband')} eV for Hyperband and {mae(smf, 'tpe_hyperband')} eV for TPE with Hyperband"
         + (f", {mae(smf, 'bofire_mf')} eV for BoFire's multi-fidelity strategy" if with_mfbo else "")
         + f"; a run at train_frac = 1/9 or 1/3 costs a median {100 * r9:.0f}% or {100 * r3:.0f}% of the same set at 1. "
-        + (f"{n_fail} of the 20 campaigns of BoFire's multi-fidelity strategy stopped with ModelFittingError and keep their last recommendation. " if with_mfbo and n_fail else "")
+        + (f"{n_fail} of the 20 campaigns of BoFire's multi-fidelity strategy stopped with ModelFittingError and kept the last recommendation. " if with_mfbo and n_fail else "")
         + f"Multi-objective (MAE and log10 runtime, 50 evaluations): share of the best known hypervolume {hv('bofire_mobo')} for BoFire MOBO, {hv('random')} for random search, {hv('sobol')} for Sobol and {hv('nsga2')} for NSGA-II "
         f"(reference point {ref['mae_eV']:.3f} eV and {10 ** ref['log10_runtime_s']:.0f} s). Tables: `results/crabnet_mf_summary.csv`, `results/crabnet_mo_summary.csv`."
     )
