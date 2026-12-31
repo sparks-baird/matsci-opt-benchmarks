@@ -238,14 +238,15 @@ if args.mode == "measure":
     def stats(idx):
         out = {}
         k10 = max(1, int(round(0.1 * len(idx))))
-        best_full = set(idx[np.argsort(M[idx, 2])[:k10]])
+        # positions, not set ids, so that a set drawn twice by the bootstrap counts twice
+        best_full = set(np.argsort(M[idx, 2], kind="stable")[:k10])
         for i, f in [(0, "1/9"), (1, "1/3")]:
             rho = spear(M[idx, i], M[idx, 2])
             r1, rf = retest(idx, i), retest(idx, 2)
             kf, k1 = n[idx, i].mean(), n[idx, 2].mean()
             rel = [k * r / (1 + (k - 1) * r) for k, r in [(kf, r1), (k1, rf)]]
             ceiling = float(np.sqrt(rel[0] * rel[1]))
-            top_f = idx[np.argsort(M[idx, i])]
+            top_f = np.argsort(M[idx, i], kind="stable")
             out[f] = {
                 "spearman": rho,
                 "noise_ceiling": ceiling,
