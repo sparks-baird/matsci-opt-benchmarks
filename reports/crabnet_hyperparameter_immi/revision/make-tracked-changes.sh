@@ -70,6 +70,8 @@ j = diff.index("\\end{table}", i)
 tab = diff[i:j].replace("\\footnotesize", "\\scriptsize", 1).replace("\\DIFaddFL{", "\\DIFaddtabFL{")
 diff = diff[:i] + tab + diff[j:]
 diff = diff.replace("\\begin{document}", "\\providecommand{\\DIFaddtabFL}[1]{\\leavevmode{\\protect\\color{blue}#1}}\n\\begin{document}", 1)
+# the header names the two inputs by file name only, not by the folder they were built in
+diff = re.sub(r"^(%DIF (?:DEL|ADD) )\S*/", r"\1", diff, flags=re.M)
 open(sys.argv[3], "w").write(diff)
 PY
 
