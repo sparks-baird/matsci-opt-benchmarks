@@ -18,6 +18,7 @@ Modes::
     python paired_fidelity.py collect RERUN_DIR OUT_DIR
     python paired_fidelity.py measure OUT_DIR
     python paired_fidelity.py surrogates OUT_DIR SETS_CSV V2_PARQUET NAME,MODEL_DIR,HELDOUT_PREFIX ...
+    python paired_fidelity.py figure OUT_DIR FIGURE_STEM
 
 ``design`` writes RERUN_DIR/paired_fidelity/manifest.csv for ``rerun.py run --design
 paired_fidelity``. Runs are grouped in units of one set and one repeat (its three
@@ -39,7 +40,10 @@ ratios and the CPU vs A100 check, in OUT_DIR/measured.json and set_means.csv.
 MODEL_DIR holds mae.pkl and runtime.pkl; HELDOUT_PREFIX + ``mae_heldout.parquet`` holds
 the held-out predictions of fit_surrogates_v2.py. Writes OUT_DIR/surrogate_comparison.json
 and surrogate_curves.csv (each candidate's Spearman correlation with train_frac = 1 over
-the paired sets, noise-free, on a grid of train_frac).
+the paired sets on a grid of train_frac, noise-free and with its rank noise averaged over
+three draws, as for the measured set means). ``figure`` draws the measured set means,
+the correlations against the surrogates' and the informativeness against the cost ratio
+(FIGURE_STEM.pdf and .png).
 """
 
 import argparse
@@ -51,7 +55,7 @@ import numpy as np
 import pandas as pd
 
 parser = argparse.ArgumentParser()
-parser.add_argument("mode", choices=["design", "collect", "measure", "surrogates"])
+parser.add_argument("mode", choices=["design", "collect", "measure", "surrogates", "figure"])
 parser.add_argument("paths", nargs="+", type=Path)
 parser.add_argument("--hours", type=float, default=0.75)
 parser.add_argument("--seed", type=int, default=2026)
@@ -249,6 +253,7 @@ if args.mode == "measure":
                 "r2_linear": pearsonr(M[idx, i], M[idx, 2])[0] ** 2,
                 "single_run_retest_spearman": r1,
                 "single_run_retest_spearman_full": rf,
+                "single_run_spearman": np.nanmean([spear(V[idx, r, i], M[idx, 2]) for r in range(REPEATS)]),
                 "best10pct_overlap": len(best_full & set(top_f[:k10])) / k10,
                 "best10pct_kept_in_best_third": len(best_full & set(top_f[: int(np.ceil(len(idx) / 3))])) / k10,
             }
@@ -414,9 +419,21 @@ if args.mode == "surrogates":
             "runtime_ratio_median": {f: float(np.median(rt[tf] / np.clip(rt[1.0], 1e-9, None))) for f, tf in [("1/9", TF[0]), ("1/3", TF[1])]},
             "n_a100_runs": len(a100),
         }  # fmt: skip
+        # the same with the surrogate's noise, like the measured correlations: means of
+        # three rank draws per set at train_frac and three independent draws at 1
+        G = np.random.default_rng(2)
+        X0 = rows_for(sets.index, 1.0, "mae_rank")
+
+        def noisy(tf):
+            X = pd.concat([X0.assign(train_frac=tf)] * (n_sim * 3), ignore_index=True).assign(mae_rank=G.uniform(size=len(X0) * n_sim * 3))
+            p = mae_model.predict(X).reshape(n_sim, 3, len(sets)).mean(axis=1)
+            return pd.DataFrame(p, columns=sets.index).reindex(columns=range(S)).to_numpy()
+
+        ref, Q = noisy(1.0), {tf: noisy(tf) for tf in grid}
         for g, mask in members.items():
             idx = np.nonzero(mask & complete)[0]
-            curves += [{"surrogate": name, "group": g, "train_frac": tf, "spearman": spear(P[tf][idx], P[1.0][idx])} for tf in grid]
+            curves += [{"surrogate": name, "group": g, "train_frac": tf, "spearman": spear(P[tf][idx], P[1.0][idx]),
+                        "spearman_noisy": float(np.mean([spear(Q[tf][k, idx], ref[k, idx]) for k in range(n_sim)]))} for tf in grid]  # fmt: skip
         print(name, {k: round(v, 4) for k, v in crit[name].items()}, flush=True)
         del mae_model, rt_model
 
@@ -437,3 +454,70 @@ if args.mode == "surrogates":
     print("rank sums:", total.to_dict(), "-> chosen:", chosen)
     for name, d in extra.items():
         print(name, {k: (round(v["measured"], 3), round(v["surrogate_simulated"], 3), round(v["surrogate_noise_free"], 3)) for k, v in d["spearman"].items()})
+
+if args.mode == "figure":
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    out_dir, stem = args.paths
+    m = json.loads((out_dir / "measured.json").read_text())
+    curves = pd.read_csv(out_dir / "surrogate_curves.csv")
+    chosen = json.loads((out_dir / "surrogate_comparison.json").read_text())["chosen"]
+    other = "rf" if chosen != "rf" else "hgbr"
+    t = pd.read_csv(out_dir / "set_means.csv").dropna(subset=["mae_1/9", "mae_1/3", "mae_1"])
+    t["g"] = np.where(t["group"] == "random", "random", "good")
+    color = {"random": "#257de0", "good": "#ec4647"}
+    name = {"random": "Random sets", "good": "Good sets"}
+    model = {"rf": "random forest", "hgbr": "gradient boosting", "hgbr_mono": "monotone gradient boosting"}
+    plt.rcParams.update({"font.size": 7, "axes.spines.top": False, "axes.spines.right": False})
+    plt.rcParams.update({"axes.edgecolor": "#666666", "xtick.color": "#666666", "ytick.color": "#666666"})
+    fig, ax = plt.subplots(2, 2, figsize=(17 / 2.54, 12.5 / 2.54), constrained_layout=True)
+    for a, f, letter in [(ax[0, 0], "1/9", "a"), (ax[0, 1], "1/3", "b")]:
+        for g in ["random", "good"]:
+            d = t[t["g"] == g]
+            v = m["groups"][g][f]["spearman"]
+            lab = f"{name[g]} ({len(d)}): Spearman {v['value']:.2f} ({v['ci95'][0]:.2f} to {v['ci95'][1]:.2f})"
+            a.plot(d[f"mae_{f}"], d["mae_1"], "o", ms=2.2, alpha=0.6, mec="none", color=color[g], label=lab)
+        a.set(xlabel=f"MAE at train_frac = {f} (eV)", ylabel="MAE at train_frac = 1 (eV)")
+        a.set_title(f"({letter}) Measured, mean of the repeats of each set", loc="left", fontsize=7)
+        a.legend(fontsize=5.5, frameon=False, loc="upper left")
+    a = ax[1, 0]
+    for g in ["random", "good"]:
+        for s, ls in [(chosen, "-"), (other, "--")]:
+            c = curves[(curves["surrogate"] == s) & (curves["group"] == g)]
+            a.plot(c["train_frac"], c["spearman_noisy"], ls, color=color[g], lw=1.0)
+        for f, x in [("1/9", 1 / 9), ("1/3", 1 / 3)]:
+            v = m["groups"][g][f]["spearman"]
+            err = [[v["value"] - v["ci95"][0]], [v["ci95"][1] - v["value"]]]
+            a.errorbar(x, v["value"], yerr=err, fmt="o", color=color[g], ms=4, mec="white", mew=0.6, capsize=2, lw=1)
+            a.plot(x, m["groups"][g][f]["noise_ceiling"]["value"], "_", color=color[g], ms=8, mew=1.2)
+    a.set_xscale("log")
+    a.set_xticks([0.05, 1 / 9, 0.2, 1 / 3, 0.5, 1], ["0.05", "1/9", "0.2", "1/3", "0.5", "1"])
+    a.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    a.set(xlabel="train_frac", ylabel="Spearman correlation with MAE at train_frac = 1", ylim=(0, 1.02), xlim=(0.045, 1.05))
+    handles = [plt.Line2D([], [], color=color[g], lw=4, label=name[g]) for g in ["random", "good"]]
+    handles += [plt.Line2D([], [], ls="none", marker="o", color="#666666", ms=4, label="Measured (95% interval)")]
+    handles += [plt.Line2D([], [], ls="none", marker="_", color="#666666", ms=8, mew=1.2, label="Ceiling set by run-to-run noise")]
+    handles += [plt.Line2D([], [], ls=ls, color="#666666", lw=1, label=f"Surrogate: {model[s]}") for s, ls in [(chosen, "-"), (other, "--")]]
+    a.legend(handles=handles, fontsize=5.5, frameon=False, loc="lower right")
+    a.set_title("(c) Ranking agreement with full fidelity", loc="left", fontsize=7)
+    a = ax[1, 1]
+    a.add_patch(plt.Rectangle((0, 0.8), 0.1, 0.2, color="#e8e8e8", lw=0))
+    a.text(0.004, 0.985, "favorable for\nmulti-fidelity BO\n(Sabanza-Gil et al.)", va="top", fontsize=5.5, color="#666666")
+    for g in ["random", "good"]:
+        for f, mk in [("1/9", "o"), ("1/3", "s")]:
+            c, r2 = m["a100_cost"][g][f], m["groups"][g][f]["r2_linear"]
+            xerr = [[c["median_ratio"] - c["iqr"][0]], [c["iqr"][1] - c["median_ratio"]]]
+            yerr = [[r2["value"] - r2["ci95"][0]], [r2["ci95"][1] - r2["value"]]]
+            a.errorbar(c["median_ratio"], r2["value"], xerr=xerr, yerr=yerr, fmt=mk, color=color[g], ms=4, mec="white", mew=0.6, capsize=2, lw=1)
+            a.annotate(f"{f}", (c["median_ratio"], r2["value"]), xytext=(4, 3), textcoords="offset points", fontsize=5.5, color="#191919")
+    a.set(xlim=(0, 0.6), ylim=(0, 1.0), xlabel="Cost ratio: A100 runtime at train_frac 1/9 or 1/3 over that at 1",
+          ylabel="Informativeness: $R^2$ of MAE at 1\non MAE at train_frac (linear fit)")  # fmt: skip
+    handles = [plt.Line2D([], [], ls="none", marker=mk, color="#666666", ms=4, label=f"train_frac = {f}") for f, mk in [("1/9", "o"), ("1/3", "s")]]
+    a.legend(handles=handles + [plt.Line2D([], [], color=color[g], lw=4, label=name[g]) for g in ["random", "good"]], fontsize=5.5, frameon=False, loc="lower right")
+    a.set_title("(d) Informativeness and cost (medians and interquartile range)", loc="left", fontsize=7)
+    for ext in ("pdf", "png"):
+        fig.savefig(f"{stem}.{ext}", dpi=300)
+    print("figure", stem)
