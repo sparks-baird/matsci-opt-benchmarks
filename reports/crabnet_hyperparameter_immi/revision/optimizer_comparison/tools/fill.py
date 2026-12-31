@@ -186,7 +186,7 @@ for k, ok in checks.items():
 if (d / "crabnet_mf_mo.json").exists():
     mi = json.loads((d / "crabnet_mf_mo.json").read_text())
     n_mf, n_mo = mi["campaigns"]["crabnet_mf"], mi["campaigns"]["crabnet_mo"]
-    complete = all(n_mf.get(m, 0) == 20 for m in ("random", "bofire", "hyperband", "tpe_hyperband"))
+    complete = all(n_mf.get(m, 0) == 20 for m in ("random", "bofire", "hyperband", "tpe_hyperband", "screen"))
     complete &= all(n_mo.get(m, 0) == 20 for m in ("random", "sobol", "nsga2", "bofire_mobo"))
     with_mfbo = n_mf.get("bofire_mf", 0) == 20
 else:
@@ -210,6 +210,10 @@ if complete:
     n_full = lambda m: f"{cmf.loc[m, 'evaluations_train_frac_1']:.0f}"
     ref = mi["hv_reference_point"]
     mfbo_clause = ("; BoFire's multi-fidelity strategy~\\cite{Kandasamy2016_MFGPUCB,Folch2023_MFBO} chose among all three fidelities" if with_mfbo else "")
+    mfbo_clause += ("; and a two-stage screening baseline ran random sets at \\texttt{train\\_frac} = 1/9 until half the budget was spent, then ran them at full fidelity in order of their MAE at 1/9")
+    # measured agreement between fidelities (paired runs, revision/paired_fidelity/measured.json)
+    pm = json.loads((Path(__file__).resolve().parents[2] / "paired_fidelity" / "measured.json").read_text())["groups"]
+    pv = lambda g, f, k: f"{pm[g][f][k]['value']:.2f}"
     mfbo_sentence = mfbo_fail_response = ""
     versus = lambda lo, hi: "worse than" if lo > 0 else ("better than" if hi < 0 else "no better than")
     if with_mfbo:
