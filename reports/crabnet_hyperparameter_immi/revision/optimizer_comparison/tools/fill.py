@@ -41,6 +41,13 @@ v = {
     "PP_NONE": f2(bo["particle_packing", "none"]),
     "PP_RANK": f2(bo["particle_packing", "rank"]),
 }
+# CrabNet reference value, rank-noise size and spread over the Sobol points (references.csv)
+refs = pd.read_csv(d / "references.csv").set_index("benchmark").loc["crabnet"]
+what = {"dataset_emulated_best": "the surrogate at the best deposited hyperparameter set", "study_best": "the best point found by any campaign", "sobol_16384_best": "the best of 16,384 Sobol points"}
+v["CRAB_REF"] = f"{refs['reference']:.3f}"
+v["CRAB_REF_WHAT"] = next(w for k, w in what.items() if np.isclose(refs[k], refs["reference"]))
+v["CRAB_NOISE_RMS"] = f"{refs['noise_rms_rank']:.3f}"
+v["CRAB_SD"] = f"{refs['sobol_sd']:.3f}"
 # CrabNet noise near the optimum: rank-noise size among the best tenth of the points that
 # random search and the space-filling designs evaluated, and what each noise costs the
 # point a user would pick (best observation) for the non-adaptive designs, whose
@@ -139,7 +146,7 @@ fo = imp.sort_values("first_order", ascending=False)
 top2, top4 = fo["first_order"].head(2).sum(), fo["first_order"].head(4).sum()
 small = int((imp["total"] < 0.005).sum())
 NAMES_TEX = {"alpha": "the Lookahead step size \\texttt{alpha}", "criterion": "the loss function (\\texttt{criterion})", "emb_scaler": "\\texttt{emb\\_scaler}", "epochs_step": "\\texttt{epochs\\_step}"}
-names4 = [NAMES_TEX.get(k, k) for k in fo["input"].head(4)]
+names4 = [NAMES_TEX.get(k, "\\texttt{" + k.replace("_", "\\_") + "}") for k in fo["input"].head(4)]
 v["SAASBO_PARAGRAPH"] = (
     "\n\nThe comparison with the 23-dimensional analytic function shows one way in which CrabNet's search space differs from a generic high-dimensional one. "
     "SAASBO assumes that only a few inputs matter. On CrabNet it did as well as default Ax (difference in gain paired by seed " + fx("crabnet", "ax") + ") "
@@ -275,7 +282,7 @@ if complete:
         + ("Random search and BoFire at full fidelity run at \\texttt{train\\_frac} = 1; Hyperband, TPE with Hyperband and BoFire's multi-fidelity strategy also run at 1/9 and 1/3"
            + (f"; the {n_fail} campaigns of BoFire's multi-fidelity strategy whose model could not be fit keep their last recommendation up to the budget. " if n_fail else ". ") if with_mfbo else
            "Random search and BoFire run at \\texttt{train\\_frac} = 1; the other strategies also run at 1/9 and 1/3. ")
-        + "The dotted line marks the surrogate at the best deposited hyperparameter set (0.342~eV). "
+        + f"The dotted line marks {v['CRAB_REF_WHAT']} ({v['CRAB_REF']}~eV). "
         "(b) Noise-free MAE against runtime at \\texttt{train\\_frac} = 1 after 50 evaluations: the evaluated points (dots) and front (line) of the campaign with the median hypervolume for each strategy, "
         "and the best front known from the surrogate at the deposited sets and all evaluated points (grey). The legend gives the mean hypervolume as a share of the best front's.}\n"
         "\\label{fig:mfmo}\n\\end{figure}\n"
