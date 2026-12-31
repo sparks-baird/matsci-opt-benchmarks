@@ -55,10 +55,14 @@ make-upload-folder.sh`), then in Editorial Manager:
 
 1. Open the submission under "Submissions Needing Revision" and choose "Revise Submission".
 2. Upload the files in `upload/`, choosing the closest item type the system offers for each:
-   - response letter: `response-to-reviewers.pdf`;
+   - response letter: `response-to-reviewers.pdf` (its source `response-to-reviewers.tex`
+     uses `marginals.pdf` and `constraint_duck_test_scorecard.png`, which are not
+     manuscript figures);
    - clean revised manuscript: `manuscript.pdf`, with its LaTeX source `manuscript.tex`,
-     `manuscript.bbl`, `references.bib`, `sn-jnl.cls`, `sn-mathphys-num.bst` and the
-     figure files (every other `.pdf` and `.png`);
+     `manuscript.bbl`, `references.bib`, `sn-jnl.cls`, `sn-mathphys-num.bst` and its eight
+     figure files: `histograms_panel.pdf`, `pareto_rawdata.pdf`, `pareto_surrogate.pdf`,
+     `fidelity_surrogate.pdf`, `noise_ablation.pdf`, `optimizer_crabnet_convergence.pdf`,
+     `optimizer_comparison.pdf` and `optimizer_crabnet_mf_mo.pdf`;
    - manuscript with tracked changes: `manuscript_diff.pdf` (source `manuscript_diff.tex`
      and `manuscript_diff.bbl`).
 3. Enter NSF DMR-1651668 (National Science Foundation, Division of Materials Research) in
@@ -82,7 +86,7 @@ sudo apt-get install -y latexmk latexdiff pandoc libalgorithm-diff-perl \
 
 ## Common tasks
 
-Compile the point-by-point response (standalone, about 5 pages):
+Compile the point-by-point response (standalone, 9 pages):
 
 ```
 latexmk -pdf response-to-reviewers.tex
