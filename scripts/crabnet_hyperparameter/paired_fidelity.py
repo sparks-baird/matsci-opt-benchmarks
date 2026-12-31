@@ -481,7 +481,7 @@ if args.mode == "figure":
             lab = f"{name[g]} ({len(d)}): Spearman {v['value']:.2f} ({v['ci95'][0]:.2f} to {v['ci95'][1]:.2f})"
             a.plot(d[f"mae_{f}"], d["mae_1"], "o", ms=2.2, alpha=0.6, mec="none", color=color[g], label=lab)
         a.set(xlabel=f"MAE at train_frac = {f} (eV)", ylabel="MAE at train_frac = 1 (eV)")
-        a.set_title(f"({letter}) Measured, mean of the repeats of each set", loc="left", fontsize=7)
+        a.set_title(f"({letter}) Measured set means (all repeats), {f} against 1", loc="left", fontsize=7)
         a.legend(fontsize=5.5, frameon=False, loc="upper left")
     a = ax[1, 0]
     for g in ["random", "good"]:
@@ -496,7 +496,7 @@ if args.mode == "figure":
     a.set_xscale("log")
     a.set_xticks([0.05, 1 / 9, 0.2, 1 / 3, 0.5, 1], ["0.05", "1/9", "0.2", "1/3", "0.5", "1"])
     a.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
-    a.set(xlabel="train_frac", ylabel="Spearman correlation with MAE at train_frac = 1", ylim=(0, 1.02), xlim=(0.045, 1.05))
+    a.set(xlabel="train_frac", ylabel="Spearman correlation with train_frac = 1", ylim=(min(0.0, curves["spearman_noisy"].min() - 0.05), 1.02), xlim=(0.045, 1.05))
     handles = [plt.Line2D([], [], color=color[g], lw=4, label=name[g]) for g in ["random", "good"]]
     handles += [plt.Line2D([], [], ls="none", marker="o", color="#666666", ms=4, label="Measured (95% interval)")]
     handles += [plt.Line2D([], [], ls="none", marker="_", color="#666666", ms=8, mew=1.2, label="Ceiling set by run-to-run noise")]
@@ -513,11 +513,11 @@ if args.mode == "figure":
             yerr = [[r2["value"] - r2["ci95"][0]], [r2["ci95"][1] - r2["value"]]]
             a.errorbar(c["median_ratio"], r2["value"], xerr=xerr, yerr=yerr, fmt=mk, color=color[g], ms=4, mec="white", mew=0.6, capsize=2, lw=1)
             a.annotate(f"{f}", (c["median_ratio"], r2["value"]), xytext=(4, 3), textcoords="offset points", fontsize=5.5, color="#191919")
-    a.set(xlim=(0, 0.6), ylim=(0, 1.0), xlabel="Cost ratio: A100 runtime at train_frac 1/9 or 1/3 over that at 1",
-          ylabel="Informativeness: $R^2$ of MAE at 1\non MAE at train_frac (linear fit)")  # fmt: skip
+    a.set(xlim=(0, 0.6), ylim=(0, 1.0), xlabel="Cost ratio (A100 runtime over that at train_frac = 1)",
+          ylabel="Informativeness ($R^2$ of a linear fit\nof MAE at 1 on MAE at train_frac)")  # fmt: skip
     handles = [plt.Line2D([], [], ls="none", marker=mk, color="#666666", ms=4, label=f"train_frac = {f}") for f, mk in [("1/9", "o"), ("1/3", "s")]]
     a.legend(handles=handles + [plt.Line2D([], [], color=color[g], lw=4, label=name[g]) for g in ["random", "good"]], fontsize=5.5, frameon=False, loc="lower right")
-    a.set_title("(d) Informativeness and cost (medians and interquartile range)", loc="left", fontsize=7)
+    a.set_title("(d) Informativeness against cost", loc="left", fontsize=7)
     for ext in ("pdf", "png"):
         fig.savefig(f"{stem}.{ext}", dpi=300)
     print("figure", stem)
