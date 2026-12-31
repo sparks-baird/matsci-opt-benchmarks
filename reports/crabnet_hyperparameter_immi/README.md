@@ -2,7 +2,7 @@
 
 LaTeX project for the *Integrating Materials and Manufacturing Innovation*
 (IMMI, Springer Nature) **Data Descriptor** submission of the CrabNet
-hyperparameter benchmark dataset (Zenodo: version 2, DOI to be assigned;
+hyperparameter benchmark dataset (Zenodo: version 2, [10.5281/zenodo.25814761](https://doi.org/10.5281/zenodo.25814761);
 version 1, [10.5281/zenodo.7694268](https://doi.org/10.5281/zenodo.7694268), is superseded).
 
 This is a 1:1 port of the prior Data in Brief manuscript at

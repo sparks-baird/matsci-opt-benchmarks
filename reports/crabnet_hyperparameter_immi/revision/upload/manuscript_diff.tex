@@ -1,7 +1,7 @@
 %DIF 1-9c1-4
 %DIF LATEXDIFF DIFFERENCE FILE
-%DIF DEL /home/sbaird9/matsci_runs/runs/54-52595211575/repo/reports/crabnet_hyperparameter_immi/revision/manuscript_v0_submitted.tex   Tue Dec 29 12:59:57 2026
-%DIF ADD /home/sbaird9/matsci_runs/runs/54-52595211575/repo/reports/crabnet_hyperparameter_immi/manuscript.tex                         Tue Dec 29 14:15:59 2026
+%DIF DEL /home/sbaird9/matsci_runs/runs/73-52861397045/repo/reports/crabnet_hyperparameter_immi/revision/manuscript_v0_submitted.tex   Wed Dec 30 16:31:17 2026
+%DIF ADD /home/sbaird9/matsci_runs/runs/73-52861397045/repo/reports/crabnet_hyperparameter_immi/manuscript.tex                         Wed Dec 30 16:49:23 2026
 %DIF < %% manuscript_v0_submitted.tex
 %DIF < %% LaTeX transcription of the manuscript as submitted to IMMI
 %DIF < %% (original_submission/CrabNet_Hyperparameters_IMMI_submission.docx),
@@ -29,16 +29,19 @@
 \usepackage{textcomp}%
 \usepackage{manyfoot}%
 \usepackage{booktabs}%
+%DIF 22a17
+\usepackage{array}% %DIF > 
+%DIF -------
 \usepackage{algorithm}%
 \usepackage{algorithmicx}%
 \usepackage{algpseudocode}%
 \usepackage{listings}%
 
 \graphicspath{{figures/}}
-%DIF 28a23-25
+%DIF 28a24-26
  %DIF > 
-%% PLACEHOLDER: replace XXXXXXX with the DOI of the version 2 Zenodo record before submission. %DIF > 
-\newcommand{\vtwodoi}{10.5281/zenodo.XXXXXXX} %DIF > 
+%% DOI of the version 2 Zenodo record %DIF > 
+\newcommand{\vtwodoi}{10.5281/zenodo.25814761} %DIF > 
 %DIF -------
 
 \raggedbottom
@@ -128,6 +131,7 @@
 
 %DIF END PREAMBLE EXTENSION ADDED BY LATEXDIFF
 
+\providecommand{\DIFaddtabFL}[1]{\leavevmode{\protect\color{blue}#1}}
 \begin{document}
 
 \title[CrabNet Hyperparameter Benchmark Dataset]{Materials Science Optimization Benchmark Dataset for High-dimensional, Multi-objective, Multi-fidelity Optimization of CrabNet Hyperparameters}
@@ -159,7 +163,7 @@
 
 \DIFdelbegin %DIFDELCMD < \abstract{Benchmarks are crucial for driving progress in scientific disciplines. To be effective, benchmarks should closely mimic real-world tasks while being computationally efficient, allowing for accessibility and repeatability. Developing surrogate models indistinguishable from the true observations within the explored dataset bounds dramatically reduces the computational burden of running benchmarks without sacrificing quality, but this requires a large amount of initial data. In material science and chemistry, relevant optimization tasks can be challenging due to their hierarchical, noisy, multi-fidelity, multi-objective, high-dimensional, and non-linearly correlated variables. Additionally, they may include mixed numerical and categorical variables subject to linear and non-linear constraints. Experimentally verifying such tasks can be difficult, making benchmarks essential. This study aimed to overcome these challenges by generating 173219 quasi-random hyperparameter combinations across 23 hyperparameters and using them to train CrabNet on the Matbench experimental band gap dataset (Computational runtime: 387 RTX-2080-Ti GPU days). The results were stored in a free-tier shared MongoDB Atlas dataset, creating a regression dataset that maps hyperparameter combinations to the metrics mean absolute error (MAE), root mean squared error (RMSE), computational runtime, and model size for the trained CrabNet model. To better simulate training, heteroskedastic noise was incorporated into the regression dataset, and bad hyperparameter combinations were excluded. Percentile ranks were computed within each group of identical parameter sets to capture heteroskedastic noise, rather than assuming Gaussian noise as is done in traditional approaches. This approach can be applied to other benchmark datasets, bridging the gap between low cost optimization benchmarks with real-world optimization scenarios.}
 %DIFDELCMD < %%%
-\DIFdelend \DIFaddbegin \abstract{Benchmarks are crucial for driving progress in scientific disciplines. To be effective, benchmarks should closely mimic real-world tasks while being computationally efficient, allowing for accessibility and repeatability. In material science and chemistry, relevant optimization tasks can be challenging due to their hierarchical, noisy, multi-fidelity, multi-objective, high-dimensional, and non-linearly correlated variables. Additionally, they may include mixed numerical and categorical variables subject to linear and non-linear constraints. This dataset is a hyperparameter optimization benchmark engineered to emulate the difficulty structure of such materials formulation problems. We generated 65,536 quasi-random combinations of 23 hyperparameters plus a training-set fraction and used them to train CrabNet, a composition-based property prediction model, on the Matbench experimental band gap task. Of 327,680 scheduled training runs, 173,219 completed. Version 2 of the data retrains 173,203 of these runs with a corrected cross-validation loop (270.5 A100 GPU-days), giving 41,543 unique hyperparameter sets with 1 to 5 repeats each. The resulting regression dataset maps each hyperparameter combination to mean absolute error (MAE), root mean squared error (RMSE), computational runtime, and model size. The training-set fraction acts as a fidelity parameter: training on 30\% of the data costs about a third of the full runtime while preserving much of the ranking of hyperparameter sets. Repeated runs characterize heteroskedastic noise, and percentile ranks within each group of identical parameter sets are provided as a nonparametric description of that noise. Together with a released surrogate model, the dataset supports low-cost benchmarking of constrained, noisy, multi-objective, and multi-fidelity optimization algorithms.}
+\DIFdelend \DIFaddbegin \abstract{Benchmarks are crucial for driving progress in scientific disciplines. To be effective, benchmarks should closely mimic real-world tasks while being computationally efficient, allowing for accessibility and repeatability. In material science and chemistry, relevant optimization tasks can be challenging due to their hierarchical, noisy, multi-fidelity, multi-objective, high-dimensional, and non-linearly correlated variables. Additionally, they may include mixed numerical and categorical variables subject to linear and non-linear constraints. This dataset is a hyperparameter optimization benchmark engineered to emulate the difficulty structure of such materials formulation problems. We generated 65,536 quasi-random combinations of 23 hyperparameters plus a training-set fraction and used them to train CrabNet, a composition-based property prediction model, on the Matbench experimental band gap task. Of 327,680 scheduled training runs, 173,219 completed. Version 2 of the data retrains 173,203 of these runs with a corrected cross-validation loop (270.5 A100 GPU-days), giving 41,543 hyperparameter sets with 1 to 5 repeats each. The resulting regression dataset maps each hyperparameter combination to mean absolute error (MAE), root mean squared error (RMSE), runtime, and model size. The training-set fraction acts as a fidelity parameter: training on 30\% of the data costs about a third of the full runtime and largely preserves the ranking of hyperparameter sets, except among the best ones, which leaves an open challenge for multi-fidelity methods. Repeated runs characterize heteroskedastic noise, with percentile ranks among the repeats of each set as a nonparametric description. Together with a released surrogate model, the dataset supports low-cost benchmarking of constrained, noisy, multi-objective, and multi-fidelity optimization algorithms.}
 \DIFaddend 
 
 \DIFdelbegin %DIFDELCMD < \keywords{adaptive design, Bayesian optimization, formulation optimization}
@@ -255,24 +259,23 @@
 %DIFDELCMD < 
 
 %DIFDELCMD < %%%
-\DIFdel{The regression dataset contains hyperparameter sets (including repeats)spanning twenty-three hyperparameters as input for the CrabNet modeland their corresponding model's mean absolute error (MAE), root mean squared error (RMSE) , computational runtimes, and model size for a fully trained CrabNet model as outputs. }\DIFdelend \DIFaddbegin \DIFadd{The scope of the dataset should be stated plainly. It is a hyperparameter optimization benchmark built on a real materials machine learning task, engineered to emulate the difficulty structure of materials formulation problems (noise that changes across the search space, a cheap fidelity parameter, mixed variable types, several competing objectives, and optional composition-like constraints). It is not a materials design benchmark in which the inputs are chemical compositions or processing conditions. General hyperparameter optimization benchmarks such as HPOBench~\mbox{%DIFAUXCMD
+\DIFdel{The regression dataset contains hyperparameter sets (including repeats)spanning twenty-three hyperparameters as input for the CrabNet modeland their corresponding model's mean absolute error (MAE), root mean squared error (RMSE), computational runtimes, and model size for a fully trained CrabNet model as outputs. }%DIFDELCMD < 
+
+%DIFDELCMD < %%%
+\DIFdel{For histogram data for the number of successful repeats see Figure~1.
+}%DIFDELCMD < 
+
+%DIFDELCMD < %%%
+\DIFdel{For histograms of the mean absolute error, root-mean-square error, runtime, and model size, see Figure~2, Figure~3, Figure~4, }\DIFdelend \DIFaddbegin \DIFadd{The scope of the dataset should be stated plainly. It is a hyperparameter optimization benchmark built on a real materials machine learning task, engineered to emulate the difficulty structure of materials formulation problems (noise that changes across the search space, a cheap fidelity parameter, mixed variable types, several competing objectives, and optional composition-like constraints). It is not a materials design benchmark in which the inputs are chemical compositions or processing conditions. General hyperparameter optimization benchmarks such as HPOBench~\mbox{%DIFAUXCMD
 \cite{Eggensperger2021_HPOBench} }\hskip0pt%DIFAUXCMD
 and YAHPO Gym~\mbox{%DIFAUXCMD
 \cite{Pfisterer2022_YAHPOGym} }\hskip0pt%DIFAUXCMD
-cover many machine learning models; the dataset described here adds a materials property model, measured run-to-run noise from repeated training, and constraint modes that follow the geometry of composition constraints. Growing interest in self-driving laboratories~\mbox{%DIFAUXCMD
+cover many machine learning models; the dataset described here adds a materials property model, measured run-to-run noise from repeated training, }\DIFaddend and \DIFdelbegin \DIFdel{Figure~5, respectively. }\DIFdelend \DIFaddbegin \DIFadd{constraint modes that follow the geometry of composition constraints. Growing interest in self-driving laboratories~\mbox{%DIFAUXCMD
 \cite{Tom2024_SDL_Review,Abolhasani2023_SDL} }\hskip0pt%DIFAUXCMD
 and in newer composition-based models~\mbox{%DIFAUXCMD
 \cite{Madani2025_TransformerGraph} }\hskip0pt%DIFAUXCMD
 increases the need for such realistic yet inexpensive test problems.
 }\DIFaddend 
-
-\DIFdelbegin \DIFdel{For histogram data for the number of successful repeats see Figure~\ref{fig:repeats}. }\DIFdelend \DIFaddbegin \DIFadd{A typical materials researcher who wants to choose an optimization algorithm for an expensive campaign (for example, tuning a composition-based property model such as CrabNet, or planning a formulation study with Ax or BayBE) currently compares candidates on low-dimensional analytic test functions or on small tabular datasets, or simply uses a default. With this dataset, the same researcher can run many repeated campaigns against a surrogate of a real 24-input training process, with realistic noise, a fidelity parameter that trades accuracy for cost, and four objectives, at a cost of a fraction of a second per evaluation instead of up to half an hour of GPU time. The dataset and surrogate have already been used in this way: to compare Ax and BayBE~\mbox{%DIFAUXCMD
-\cite{Fitzner2025_BayBE} }\hskip0pt%DIFAUXCMD
-strategies in public benchmarking notebooks}\footnote{\url{https://github.com/AccelerationConsortium/baybe-multi-task-bo}}\DIFadd{, through an interactive HuggingFace Space}\footnote{\url{https://huggingface.co/spaces/AccelerationConsortium/crabnet-hyperparameter}}\DIFadd{, and in an Acceleration Consortium Kaggle competition}\footnote{\url{https://www.kaggle.com/datasets/acceleration-consortium/crabnet-optimization-challenge-dataset}}\DIFadd{. We see it as the first entry in an extensible family of benchmarks: the same pipeline can be applied to other model architectures and Matbench tasks.
-}\DIFaddend 
-
-\DIFdelbegin \DIFdel{For histograms of the mean absolute error, root-mean-square error, runtime, and model size, see Figure~\ref{fig:mae}, Figure~\ref{fig:rmse}, Figure~\ref{fig:gpu}, and Figure~\ref{fig:size}, respectively. }\DIFdelend \DIFaddbegin \section{\DIFadd{Methods}}\label{sec:methods}
-\DIFaddend 
 
 \DIFdelbegin %DIFDELCMD < \begin{figure}[h]
 %DIFDELCMD < \centering
@@ -285,8 +288,10 @@ strategies in public benchmarking notebooks}\footnote{\url{https://github.com/Ac
 %DIFDELCMD < \label{fig:repeats}
 %DIFDELCMD < \end{figure}
 %DIFDELCMD < %%%
-\DIFdelend \DIFaddbegin \subsection{\DIFadd{CrabNet, Matbench, and Ax}}\label{sec:methods-tools}
-\DIFaddend 
+\DIFdelend \DIFaddbegin \DIFadd{A typical materials researcher who wants to choose an optimization algorithm for an expensive campaign (for example, tuning a composition-based property model such as CrabNet, or planning a formulation study with Ax or BayBE) currently compares candidates on low-dimensional analytic test functions or on small tabular datasets, or simply uses a default. With this dataset, the same researcher can run many repeated campaigns against a surrogate of a real 24-input training process, with realistic noise, a fidelity parameter that trades accuracy for cost, and four objectives, at a cost of a fraction of a second per evaluation instead of up to half an hour of GPU time. The dataset and surrogate have already been used in this way: to compare Ax and BayBE~\mbox{%DIFAUXCMD
+\cite{Fitzner2025_BayBE} }\hskip0pt%DIFAUXCMD
+strategies in public benchmarking notebooks}\footnote{\url{https://github.com/AccelerationConsortium/baybe-multi-task-bo}}\DIFadd{, through an interactive HuggingFace Space}\footnote{\url{https://huggingface.co/spaces/AccelerationConsortium/crabnet-hyperparameter}}\DIFadd{, and in an Acceleration Consortium Kaggle competition}\footnote{\url{https://www.kaggle.com/datasets/acceleration-consortium/crabnet-optimization-challenge-dataset}}\DIFadd{. In the optimizer tests of Section~\ref{sec:tech-validation}, the benchmark ranks single-objective optimizers as established benchmarks do, and none of the multi-fidelity methods we tested gained from its cheap runs, an open challenge that it poses for such methods. We see it as the first entry in an extensible family of benchmarks: the same pipeline can be applied to other model architectures and Matbench tasks.
+}\DIFaddend 
 
 \DIFdelbegin %DIFDELCMD < \begin{figure}[h]
 %DIFDELCMD < \centering
@@ -297,6 +302,34 @@ strategies in public benchmarking notebooks}\footnote{\url{https://github.com/Ac
 \DIFdelFL{Histogram of number of training runs vs. mean absolute error using CrabNet on the Matbench experimental band gap task.}}
 %DIFAUXCMD
 %DIFDELCMD < \label{fig:mae}
+%DIFDELCMD < \end{figure}
+%DIFDELCMD < %%%
+\DIFdelend \DIFaddbegin \section{\DIFadd{Methods}}\label{sec:methods}
+\DIFaddend 
+
+\DIFdelbegin %DIFDELCMD < \begin{figure}[h]
+%DIFDELCMD < \centering
+%DIFDELCMD < \includegraphics[width=0.5\linewidth]{crabnet_rmse_histogram.png}
+%DIFDELCMD < %%%
+%DIFDELCMD < \caption{%
+{%DIFAUXCMD
+\DIFdelFL{Histogram of number of training runs vs. root-mean-square-error using CrabNet on the Matbench experimental band gap task.}}
+%DIFAUXCMD
+%DIFDELCMD < \label{fig:rmse}
+%DIFDELCMD < \end{figure}
+%DIFDELCMD < %%%
+\DIFdelend \DIFaddbegin \subsection{\DIFadd{CrabNet, Matbench, and Ax}}\label{sec:methods-tools}
+\DIFaddend 
+
+\DIFdelbegin %DIFDELCMD < \begin{figure}[h]
+%DIFDELCMD < \centering
+%DIFDELCMD < \includegraphics[width=0.5\linewidth]{crabnet_gpu_runtime_histogram_submitted.png}
+%DIFDELCMD < %%%
+%DIFDELCMD < \caption{%
+{%DIFAUXCMD
+\DIFdelFL{Histogram of number of training runs vs. GPU runtime on an RTX 2080-Ti using CrabNet on the Matbench experimental band gap task. The y-axis is log-scaled.}}
+%DIFAUXCMD
+%DIFDELCMD < \label{fig:gpu}
 %DIFDELCMD < \end{figure}
 %DIFDELCMD < %%%
 \DIFdelend \DIFaddbegin \DIFadd{Predicting material properties is a difficult task, and elemental composition as a predictor of material properties while the specific structure of the material is unknown is a common problem~\mbox{%DIFAUXCMD
@@ -310,13 +343,13 @@ strategies in public benchmarking notebooks}\footnote{\url{https://github.com/Ac
 
 \DIFdelbegin %DIFDELCMD < \begin{figure}[h]
 %DIFDELCMD < \centering
-%DIFDELCMD < \includegraphics[width=0.5\linewidth]{crabnet_rmse_histogram.png}
+%DIFDELCMD < \includegraphics[width=0.5\linewidth]{crabnet_model_size_histogram.png}
 %DIFDELCMD < %%%
 %DIFDELCMD < \caption{%
 {%DIFAUXCMD
-\DIFdelFL{Histogram of number of training runs vs. root-mean-square-error using CrabNet on the Matbench experimental band gap task.}}
+\DIFdelFL{Histogram of number of training runs vs. model size using CrabNet on the Matbench experimental band gap task.}}
 %DIFAUXCMD
-%DIFDELCMD < \label{fig:rmse}
+%DIFDELCMD < \label{fig:size}
 %DIFDELCMD < \end{figure}
 %DIFDELCMD < %%%
 \DIFdelend \DIFaddbegin \DIFadd{The data to train the CrabNet models was gathered from Matbench. Matbench is a collection of 13 machine learning tasks with 10 associated datasets to be used as a benchmark for novel algorithms~\mbox{%DIFAUXCMD
@@ -326,38 +359,13 @@ strategies in public benchmarking notebooks}\footnote{\url{https://github.com/Ac
 ), which uses composition only as input and is evaluated with five-fold nested cross-validation. We chose it because composition-only inputs match CrabNet's design, the task is small enough to allow hundreds of thousands of training runs, and experimental targets make it a realistic materials task.
 }\DIFaddend 
 
-\DIFdelbegin %DIFDELCMD < \begin{figure}[h]
-%DIFDELCMD < \centering
-%DIFDELCMD < \includegraphics[width=0.5\linewidth]{crabnet_gpu_runtime_histogram_submitted.png}
-%DIFDELCMD < %%%
-%DIFDELCMD < \caption{%
-{%DIFAUXCMD
-\DIFdelFL{Histogram of number of training runs vs. GPU runtime on an RTX 2080-Ti using CrabNet on the Matbench experimental band gap task. The y-axis is log-scaled.}}
-%DIFAUXCMD
-%DIFDELCMD < \label{fig:gpu}
-%DIFDELCMD < \end{figure}
-%DIFDELCMD < 
-
-%DIFDELCMD < \begin{figure}[h]
-%DIFDELCMD < \centering
-%DIFDELCMD < \includegraphics[width=0.5\linewidth]{crabnet_model_size_histogram.png}
-%DIFDELCMD < %%%
-%DIFDELCMD < \caption{%
-{%DIFAUXCMD
-\DIFdelFL{Histogram of number of training runs vs. model size using CrabNet on the Matbench experimental band gap task.}}
-%DIFAUXCMD
-%DIFDELCMD < \label{fig:size}
-%DIFDELCMD < \end{figure}
-%DIFDELCMD < 
-
-%DIFDELCMD < %%%
-\section{\DIFdel{Experimental design, materials and methods}}
+\DIFdelbegin \section{\DIFdel{Experimental design, materials and methods}}
 %DIFAUXCMD
 \addtocounter{section}{-1}%DIFAUXCMD
 %DIFDELCMD < 
 
 %DIFDELCMD < %%%
-\DIFdel{A vast number of CrabNetmodels, totaling to 173219, were trained with }\DIFdelend \DIFaddbegin \DIFadd{To ensure uniqueness and a uniform distribution across the search space, }\DIFaddend different hyperparameter combinations \DIFaddbegin \DIFadd{were }\DIFaddend generated by Ax platform's quasi-random Sobol sampling function\DIFdelbegin \DIFdel{to ensure uniqueness and a uniform distribution across the search space. }\DIFdelend \DIFaddbegin \DIFadd{. Ax is a machine learning package for guided experimentation~\mbox{%DIFAUXCMD
+\DIFdel{A vast number of CrabNet models, totaling to 173219,were trained with }\DIFdelend \DIFaddbegin \DIFadd{To ensure uniqueness and a uniform distribution across the search space, }\DIFaddend different hyperparameter combinations \DIFaddbegin \DIFadd{were }\DIFaddend generated by Ax platform's quasi-random Sobol sampling function\DIFdelbegin \DIFdel{to ensure uniqueness and a uniform distribution across the search space. }\DIFdelend \DIFaddbegin \DIFadd{. Ax is a machine learning package for guided experimentation~\mbox{%DIFAUXCMD
 \cite{Olson2025_Ax}}\hskip0pt%DIFAUXCMD
 . It offers intuitive APIs for sampling parameter spaces and Bayesian optimization for experiment generation across high dimensional mixed datatype parameters, built on BoTorch~\mbox{%DIFAUXCMD
 \cite{Balandat2020_BoTorch}}\hskip0pt%DIFAUXCMD
@@ -426,12 +434,12 @@ shows how large this difference is. For compositions of at least three elements 
 \DIFdelend \DIFaddbegin \subsection{\DIFadd{Aggregation and percentile ranking}}\label{sec:methods-aggregation}
 \DIFaddend 
 
-\DIFdelbegin \DIFdel{SHAP analysis as shown in Figure~\ref{fig:shap} analyzes the difference between the true experimental output and }\DIFdelend \DIFaddbegin \DIFadd{To realistically capture noise in the benchmark dataset and avoid bias by assuming the noise distribution, simulations were repeated for each quasi-random parameter combination. The repeats were then ranked by the ``dense'' method with }\texttt{\DIFadd{pct=True}} \DIFadd{in }\texttt{\DIFadd{pandas.core.groupby.GroupBy.rank}}\DIFadd{, and the rank was added as a feature in the surrogate model for the nondeterministic outputs of MAE, RMSE, and runtime. In version 2, outputs are rounded to six decimals before ranking, and runtime is ranked only among the A100 runs of a set. Model size depends only on the architecture and does not vary between repeats. The rank is a nonparametric description of where a run falls among the repeats of its set; drawing a random rank at prediction time gives a noisy surrogate output. Section~\ref{sec:tech-validation} compares this treatment with Gaussian noise models.
+\DIFdelbegin \DIFdel{SHAP analysis as shown in Figure~6 analyzes the difference between the true experimental output and }\DIFdelend \DIFaddbegin \DIFadd{To realistically capture noise in the benchmark dataset and avoid bias by assuming the noise distribution, simulations were repeated for each quasi-random parameter combination. The repeats were then ranked by the ``dense'' method with }\texttt{\DIFadd{pct=True}} \DIFadd{in }\texttt{\DIFadd{pandas.core.groupby.GroupBy.rank}}\DIFadd{, and the rank was added as a feature in }\DIFaddend the \DIFdelbegin \DIFdel{expected outputof the model. It measures changes in the expected value given certain variables are fixed experimentally. Looking at the outputs of the model}\DIFdelend \DIFaddbegin \DIFadd{surrogate model for the nondeterministic outputs of MAE, RMSE, and runtime. In version 2, outputs are rounded to six decimals before ranking, and runtime is ranked only among the A100 runs of a set. Model size depends only on the architecture and does not vary between repeats. The rank is a nonparametric description of where a run falls among the repeats of its set; drawing a random rank at prediction time gives a noisy surrogate output. Section~\ref{sec:tech-validation} compares this treatment with Gaussian noise models.
 }
 
 \section{\DIFadd{Data Records}}\label{sec:data-records}
 
-\DIFadd{Version 2 of the dataset and the surrogates refit on it are deposited on Zenodo under a CC0 1.0 public domain dedication with the persistent identifier }\texttt{\DIFadd{\vtwodoi}}\footnote{\texttt{\DIFadd{https://doi.org/\vtwodoi}}}\DIFadd{. The concept identifier }\texttt{\DIFadd{10.5281/zenodo.7693715}} \DIFadd{resolves to }\DIFaddend the \DIFdelbegin \DIFdel{expected output of the model. It measures changes in the expected value given certain variables are fixed experimentally. Looking at the outputs of the model, }\DIFdelend \DIFaddbegin \DIFadd{latest version. Version 1 (}\texttt{\DIFadd{10.5281/zenodo.7694268}}\DIFadd{) is superseded: its }\DIFaddend MAE and RMSE \DIFdelbegin \DIFdel{are both model accuracy metrics and we see overlap of impactful hyperparameters between the two. The percentage of data used to train the model decreases predicted MAE and RMSE significantly as well as the emb\_scalar which served as elemental embeddings weights. For model size, the output is a deterministic output based on the }\DIFdelend \DIFaddbegin \DIFadd{values are too low because of the cross-validation error described in Section~\ref{sec:methods-execution}, and its surrogates were fit on those values. The deposition contains the files listed in Table~\ref{tab:records}. The primary data record is }\texttt{\DIFadd{crabnet\_hyperparameter\_v2.csv}}\DIFadd{, also provided in Parquet format; its columns are described in Table~\ref{tab:dictionary}. For comparison with earlier uses of the data, each run keeps its version 1 runtime (}\texttt{\DIFadd{v1\_runtime}}\DIFadd{) and its row in the version 1 table (}\texttt{\DIFadd{v1\_row}}\DIFadd{).
+\DIFadd{Version 2 of the dataset and the surrogates refit on it are deposited on Zenodo under a CC0 1.0 public domain dedication with the persistent identifier }\texttt{\DIFadd{\vtwodoi}}\footnote{\texttt{\DIFadd{https://doi.org/\vtwodoi}}}\DIFadd{. The concept identifier }\texttt{\DIFadd{10.5281/zenodo.7693715}} \DIFadd{resolves to the latest version. Version 1 (}\texttt{\DIFadd{10.5281/zenodo.7694268}}\DIFadd{) is superseded: its MAE and RMSE values are too low because of the cross-validation error described in Section~\ref{sec:methods-execution}, and its surrogates were fit on those values. The deposition contains the files listed in Table~\ref{tab:records}. The primary data record is }\texttt{\DIFadd{crabnet\_hyperparameter\_v2.csv}}\DIFadd{, also provided in Parquet format; its columns are described in Table~\ref{tab:dictionary}. For comparison with earlier uses of the data, each run keeps its version 1 runtime (}\texttt{\DIFadd{v1\_runtime}}\DIFadd{) and its row in the version 1 table (}\texttt{\DIFadd{v1\_row}}\DIFadd{).
 }
 
 \begin{table}[h]
@@ -440,70 +448,71 @@ shows how large this difference is. For compositions of at least three elements 
 \toprule
 \textbf{\DIFaddFL{File}} & \textbf{\DIFaddFL{Description}} \\
 \midrule
-\texttt{\DIFaddFL{crabnet\_hyperparameter\_v2.csv}} & \DIFaddFL{Primary data table: one row per CrabNet training run (173,203 rows, 62 columns; Table~\ref{tab:dictionary}). }\\
+\texttt{\DIFaddFL{crabnet\_hyperparameter\_v2.csv}} & \DIFaddFL{Primary data table: one row per CrabNet training run (173}\DIFaddendFL ,\DIFaddbeginFL \DIFaddFL{203 rows, 62 columns; Table~\ref{tab:dictionary}). }\\
 \texttt{\DIFaddFL{crabnet\_hyperparameter\_v2.parquet}} & \DIFaddFL{The same table in compressed Parquet format. }\\
 \texttt{\DIFaddFL{data\_dictionary.csv}} & \DIFaddFL{Type, range, units, and description of every column. }\\
-\texttt{\DIFaddFL{surrogate\_models.pkl}} & \DIFaddFL{Random forest surrogates (scikit-learn 1.4.1.post1), one per output (}\texttt{\DIFaddFL{mae}}\DIFaddFL{, }\texttt{\DIFaddFL{rmse}}\DIFaddFL{, }\texttt{\DIFaddFL{model\_size}}\DIFaddFL{, }\texttt{\DIFaddFL{runtime}}\DIFaddFL{), fit on all runs (runtime on the A100 runs); the same method as in version 1. }\\
+\texttt{\DIFaddFL{surrogate\_models.pkl}} & \DIFaddFL{Random forest surrogates (scikit-learn 1.4.1.post1, saved with }\texttt{\DIFaddFL{joblib}}\DIFaddFL{), one per output (}\texttt{\DIFaddFL{mae}}\DIFaddFL{, }\texttt{\DIFaddFL{rmse}}\DIFaddFL{, }\texttt{\DIFaddFL{model\_size}}\DIFaddFL{, }\texttt{\DIFaddFL{runtime}}\DIFaddFL{), fit on all runs (runtime on the A100 runs); the same method as in version 1. }\\
 \texttt{\DIFaddFL{surrogate\_models\_hgbr\_opt.pkl}} & \DIFaddFL{Tuned histogram gradient-boosting surrogates for the same four outputs. }\\
 \texttt{\DIFaddFL{surrogate\_heldout\_accuracy.csv}} & \DIFaddFL{Five-fold held-out accuracy of both surrogate types, next to the same models fit on the version 1 values. }\\
 \texttt{\DIFaddFL{README.md}} & \DIFaddFL{Description of the correction and instructions for loading the surrogates. }\\
+\texttt{\DIFaddFL{MD5SUMS}} & \DIFaddFL{MD5 checksums of the other seven files. }\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{table}[h]
 \caption{\DIFaddFL{Data dictionary for }\texttt{\DIFaddFL{crabnet\_hyperparameter\_v2.csv}}\DIFaddFL{. Integer hyperparameters are marked (int). Bounds are those of the Sobol design.}}\label{tab:dictionary}
-\footnotesize
+\scriptsize
 \begin{tabular}{@{}p{0.24\linewidth}p{0.22\linewidth}p{0.48\linewidth}@{}}
 \toprule
-\textbf{\DIFaddFL{Column}} & \textbf{\DIFaddFL{Type and range}} & \textbf{\DIFaddFL{Description}} \\
+\textbf{\DIFaddtabFL{Column}} & \textbf{\DIFaddtabFL{Type and range}} & \textbf{\DIFaddtabFL{Description}} \\
 \midrule
-\texttt{\DIFaddFL{run\_id}}\DIFaddFL{, }\texttt{\DIFaddFL{set\_id}} & \DIFaddFL{int, int }& \DIFaddFL{run identifier (0 to 173,202) and hyperparameter set identifier (41,543 sets; repeats of a set share it) }\\
-\texttt{\DIFaddFL{v1\_row}} & \DIFaddFL{int }& \DIFaddFL{row of the same run in the superseded version 1 table (}\texttt{\DIFaddFL{sobol\_regression.csv}}\DIFaddFL{) }\\
-\texttt{\DIFaddFL{sample\_seed}} & \DIFaddFL{int }& \DIFaddFL{seed of the random training subset drawn with }\texttt{\DIFaddFL{train\_frac}} \\
-\texttt{\DIFaddFL{N}} & \DIFaddFL{int, 1 to 10 }& \DIFaddendFL number of attention layers \DIFaddbeginFL \\
-\texttt{\DIFaddFL{d\_model}} & \DIFaddFL{int, 100 to 1024 }& \DIFaddFL{model (embedding) dimension }\\
-\texttt{\DIFaddFL{dim\_feedforward}} & \DIFaddFL{int, 1024 to 4096 }& \DIFaddFL{width of the feed-forward sublayers }\\
-\texttt{\DIFaddFL{heads}} & \DIFaddFL{int, 1 to 10 }& \DIFaddFL{number of attention heads }\\
-\texttt{\DIFaddFL{dropout}} & \DIFaddFL{float, 0 to 1 }& \DIFaddFL{dropout probability }\\
-\texttt{\DIFaddFL{emb\_scaler}}\DIFaddendFL , \DIFdelbeginFL \DIFdelFL{N, and }\DIFdelendFL \DIFaddbeginFL \texttt{\DIFaddFL{pos\_scaler}} & \DIFaddFL{float, 0 to 1 each, sum $\le 1$ }& \DIFaddFL{weights of the element embedding and of the fractional encoding (the log fractional encoding receives the remainder) }\\
-\texttt{\DIFaddFL{pe\_resolution}}\DIFaddFL{, }\texttt{\DIFaddFL{ple\_resolution}} & \DIFaddFL{int, 2500 to 10000 }& \DIFaddFL{resolution of the fractional and log fractional encodings }\\
-\texttt{\DIFaddFL{fudge}} & \DIFaddFL{float, 0 to 0.1 }& \DIFaddFL{random perturbation of element fractions during training }\\
-\texttt{\DIFaddFL{out\_hidden4}} & \DIFaddFL{int, 32 to 512 }& \DIFaddFL{width of the last hidden layer of the output network }\\
-\texttt{\DIFaddFL{bias}} & \DIFaddFL{boolean }& \DIFaddFL{CrabNet }\texttt{\DIFaddFL{bias}} \DIFaddFL{flag }\\
-\texttt{\DIFaddFL{epochs\_step}} & \DIFaddFL{int, 5 to 20 }& \DIFaddFL{training epochs divided by four }\\
-\texttt{\DIFaddFL{batch\_size}} & \DIFaddFL{int, 32 to 256 }& \DIFaddFL{batch size }\\
-\texttt{\DIFaddFL{lr}} & \DIFaddFL{float, $10^{-4}$ to $6\times10^{-3}$ }& \DIFaddFL{learning rate }\\
-\texttt{\DIFaddFL{weight\_decay}} & \DIFaddFL{float, 0 to 1 }& \DIFaddFL{weight decay }\\
-\texttt{\DIFaddFL{eps}} & \DIFaddFL{float, $10^{-7}$ to $10^{-4}$ }& \DIFaddFL{optimizer epsilon }\\
-\texttt{\DIFaddFL{betas1}}\DIFaddFL{, }\texttt{\DIFaddFL{betas2}} & \DIFaddFL{float, 0.5 to 0.9999, }\texttt{\DIFaddFL{betas1}} \DIFaddFL{$\le$ }\texttt{\DIFaddFL{betas2}} & \DIFaddFL{optimizer beta coefficients }\\
-\texttt{\DIFaddFL{alpha}}\DIFaddFL{, }\texttt{\DIFaddFL{k}} & \DIFaddFL{float 0 to 1, int 2 to 10 }& \DIFaddFL{Lookahead optimizer step size and synchronization period }\\
-\texttt{\DIFaddFL{criterion}} & \DIFaddFL{RobustL1, RobustL2 }& \DIFaddFL{loss function }\\
-\texttt{\DIFaddFL{elem\_prop}} & \DIFaddFL{mat2vec, magpie, onehot }& \DIFaddFL{element featurization }\\
-\texttt{\DIFaddFL{train\_frac}} & \DIFaddFL{float, 0.01 to 1 }& \DIFaddFL{fraction of each training split used (fidelity parameter) }\\
-\texttt{\DIFaddFL{mae}}\DIFaddFL{, }\texttt{\DIFaddFL{rmse}} & \DIFaddFL{float (eV) }& \DIFaddFL{test MAE and RMSE averaged over the five Matbench folds, with a new network for each fold }\\
-\texttt{\DIFaddFL{runtime}} & \DIFaddFL{float (s) }& \DIFaddFL{wall-clock time of the run (all five folds) on the GPU in }\texttt{\DIFaddFL{gpu}} \\
-\texttt{\DIFaddFL{model\_size}} & \DIFaddFL{int }& \DIFaddFL{number of trainable parameters }\\
-\texttt{\DIFaddFL{gpu}} & \DIFaddFL{string }& \DIFaddFL{GPU model (NVIDIA A100-SXM4-80GB for all but 34 runs) }\\
-\texttt{\DIFaddFL{mae\_rank}}\DIFaddFL{, }\texttt{\DIFaddFL{rmse\_rank}}\DIFaddFL{, }\texttt{\DIFaddFL{runtime\_rank}} & \DIFaddFL{float, 0 to 1 }& \DIFaddFL{dense percentile rank of the output within the repeats of the same hyperparameter set (runtime: A100 runs only, empty for the other 34 runs) }\\
-\texttt{\DIFaddFL{v1\_runtime}} & \DIFaddFL{float (s) }& \DIFaddFL{wall-clock time of the same run in version 1, on one RTX 2080 Ti }\\
-\texttt{\DIFaddFL{fold0\_mae}} \DIFaddFL{to }\texttt{\DIFaddFL{fold4\_runtime}} & \DIFaddFL{float }& \DIFaddFL{for each fold $k$ = 0 to 4: test MAE (eV), RMSE (eV), mean absolute percentage error (fraction, Matbench definition), and maximum absolute error (eV), and the time to build, train, and score the fold's network (s) }\\
+\texttt{\DIFaddtabFL{run\_id}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{set\_id}} & \DIFaddtabFL{int, int }& \DIFaddtabFL{run identifier (0 to 173,202) and hyperparameter set identifier (41,543 sets; repeats of a set share it) }\\
+\texttt{\DIFaddtabFL{v1\_row}} & \DIFaddtabFL{int }& \DIFaddtabFL{row of the same run in the superseded version 1 table (}\texttt{\DIFaddtabFL{sobol\_regression.csv}}\DIFaddtabFL{) }\\
+\texttt{\DIFaddtabFL{sample\_seed}} & \DIFaddtabFL{int }& \DIFaddtabFL{seed of the random training subset drawn with }\texttt{\DIFaddtabFL{train\_frac}} \\
+\texttt{\DIFaddtabFL{N}} & \DIFaddtabFL{int, 1 to 10 }& \DIFaddtabFL{number of attention layers }\\
+\texttt{\DIFaddtabFL{d\_model}} & \DIFaddtabFL{int, 100 to 1024 }& \DIFaddtabFL{model (embedding) dimension }\\
+\texttt{\DIFaddtabFL{dim\_feedforward}} & \DIFaddtabFL{int, 1024 to 4096 }& \DIFaddtabFL{width of the feed-forward sublayers }\\
+\texttt{\DIFaddtabFL{heads}} & \DIFaddtabFL{int, 1 to 10 }& \DIFaddtabFL{number of attention heads }\\
+\texttt{\DIFaddtabFL{dropout}} & \DIFaddtabFL{float, 0 to 1 }& \DIFaddtabFL{dropout probability }\\
+\texttt{\DIFaddtabFL{emb\_scaler}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{pos\_scaler}} & \DIFaddtabFL{float, 0 to 1 each, sum $\le 1$ }& \DIFaddtabFL{weights of the element embedding and of the fractional encoding (the log fractional encoding receives the remainder) }\\
+\texttt{\DIFaddtabFL{pe\_resolution}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{ple\_resolution}} & \DIFaddtabFL{int, 2500 to 10000 }& \DIFaddtabFL{resolution of the fractional and log fractional encodings }\\
+\texttt{\DIFaddtabFL{fudge}} & \DIFaddtabFL{float, 0 to 0.1 }& \DIFaddtabFL{random perturbation of element fractions during training }\\
+\texttt{\DIFaddtabFL{out\_hidden4}} & \DIFaddtabFL{int, 32 to 512 }& \DIFaddtabFL{width of the last hidden layer of the output network }\\
+\texttt{\DIFaddtabFL{bias}} & \DIFaddtabFL{boolean }& \DIFaddtabFL{CrabNet }\texttt{\DIFaddtabFL{bias}} \DIFaddtabFL{flag }\\
+\texttt{\DIFaddtabFL{epochs\_step}} & \DIFaddtabFL{int, 5 to 20 }& \DIFaddtabFL{training epochs divided by four }\\
+\texttt{\DIFaddtabFL{batch\_size}} & \DIFaddtabFL{int, 32 to 256 }& \DIFaddtabFL{batch size }\\
+\texttt{\DIFaddtabFL{lr}} & \DIFaddtabFL{float, $10^{-4}$ to $6\times10^{-3}$ }& \DIFaddtabFL{learning rate }\\
+\texttt{\DIFaddtabFL{weight\_decay}} & \DIFaddtabFL{float, 0 to 1 }& \DIFaddtabFL{weight decay }\\
+\texttt{\DIFaddtabFL{eps}} & \DIFaddtabFL{float, $10^{-7}$ to $10^{-4}$ }& \DIFaddtabFL{optimizer epsilon }\\
+\texttt{\DIFaddtabFL{betas1}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{betas2}} & \DIFaddtabFL{float, 0.5 to 0.9999, }\texttt{\DIFaddtabFL{betas1}} \DIFaddtabFL{$\le$ }\texttt{\DIFaddtabFL{betas2}} & \DIFaddtabFL{optimizer beta coefficients }\\
+\texttt{\DIFaddtabFL{alpha}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{k}} & \DIFaddtabFL{float 0 to 1, int 2 to 10 }& \DIFaddtabFL{Lookahead optimizer step size and synchronization period }\\
+\texttt{\DIFaddtabFL{criterion}} & \DIFaddtabFL{RobustL1, RobustL2 }& \DIFaddtabFL{loss function }\\
+\texttt{\DIFaddtabFL{elem\_prop}} & \DIFaddtabFL{mat2vec, magpie, onehot }& \DIFaddtabFL{element featurization }\\
+\texttt{\DIFaddtabFL{train\_frac}} & \DIFaddtabFL{float, 0.01 to 1 }& \DIFaddtabFL{fraction of each training split used (fidelity parameter) }\\
+\texttt{\DIFaddtabFL{mae}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{rmse}} & \DIFaddtabFL{float (eV) }& \DIFaddtabFL{test }\DIFaddendFL MAE and RMSE \DIFdelbeginFL \DIFdelFL{are both model accuracy metrics and we see overlap of impactful hyperparameters between the two. The percentage of data used to train the model decreases predicted MAE and RMSE significantly as well as the emb\_scalar which served as elemental embeddings weights. For model size,the output is a deterministic output based on the number of attention layers, N, }\DIFdelendFL \DIFaddbeginFL \DIFaddtabFL{averaged over the five Matbench folds, with a new network for each fold }\\
+\texttt{\DIFaddtabFL{runtime}} & \DIFaddtabFL{float (s) }& \DIFaddtabFL{wall-clock time of the run (all five folds) on the GPU in }\texttt{\DIFaddtabFL{gpu}} \\
+\texttt{\DIFaddtabFL{model\_size}} & \DIFaddtabFL{int }& \DIFaddtabFL{number of trainable parameters }\\
+\texttt{\DIFaddtabFL{gpu}} & \DIFaddtabFL{string }& \DIFaddtabFL{GPU model (NVIDIA A100-SXM4-80GB for all but 34 runs) }\\
+\texttt{\DIFaddtabFL{mae\_rank}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{rmse\_rank}}\DIFaddtabFL{, }\texttt{\DIFaddtabFL{runtime\_rank}} & \DIFaddtabFL{float, 0 to 1 }& \DIFaddtabFL{dense percentile rank of the output within the repeats of the same hyperparameter set (runtime: A100 runs only, empty for the other 34 runs) }\\
+\texttt{\DIFaddtabFL{v1\_runtime}} & \DIFaddtabFL{float (s) }& \DIFaddtabFL{wall-clock time of the same run in version 1, on one RTX 2080 Ti }\\
+\texttt{\DIFaddtabFL{fold0\_mae}} \DIFaddtabFL{to }\texttt{\DIFaddtabFL{fold4\_runtime}} & \DIFaddtabFL{float }& \DIFaddtabFL{for each fold $k$ = 0 to 4: test MAE (eV), RMSE (eV), mean absolute percentage error (fraction, Matbench definition), and maximum absolute error (eV), and the time to build, train, and score the fold's network (s) }\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \DIFadd{The record is designed to support the FAIR principles~\mbox{%DIFAUXCMD
 \cite{Wilkinson2016_FAIR}}\hskip0pt%DIFAUXCMD
-. It is findable through a persistent DOI with descriptive metadata, accessible through open download without authentication, interoperable through plain CSV and Parquet files with the schema in Table~\ref{tab:dictionary}, and reusable through an open license, the provenance described in Section~\ref{sec:methods}, and the versioned code in Section~\ref{sec:code}. The pickled surrogates require the scikit-learn version stated above.
+. It is findable through a persistent DOI with descriptive metadata, accessible through open download without authentication, interoperable through plain CSV and Parquet files with the schema in Table~\ref{tab:dictionary}, and reusable through an open license, the provenance described in Section~\ref{sec:methods}, and the versioned code in Section~\ref{sec:code}. The surrogates load with }\texttt{\DIFadd{joblib.load}} \DIFadd{and the scikit-learn version stated above (plain }\texttt{\DIFadd{pickle.load}} \DIFadd{cannot read them).
 }
 
 \section{\DIFadd{Technical Validation}}\label{sec:tech-validation}
 
-\DIFadd{Figure~\ref{fig:histograms} summarizes the deposited table. Among the 41,543 unique hyperparameter sets, the number of completed repeats ranges from 1 to 5 with a mean of 4.17 (Figure~\ref{fig:histograms}a). The value of approximately 2.6 given in the submitted version was the number of completed runs per scheduled Sobol point (173,219 / 65,536), which includes the 36.6\% of points with no completed run. MAE ranges from 0.336 to 1.186~eV and RMSE from 0.796 to 1.734~eV, both less than one order of magnitude. Runtime on }\DIFaddend the \DIFdelbegin \DIFdel{FC output dimension, d\_model }\DIFdelend \DIFaddbegin \DIFadd{A100 GPUs spans about three orders of magnitude (2.2~s to 1,872~s), and model size spans about two (from $2.0\times10^{6}$ to $1.2\times10^{8}$ trainable parameters). All runtime results in this article use the 173,169 A100 runs.
+\DIFadd{Figure~\ref{fig:histograms} summarizes the deposited table. Among the 41,543 unique hyperparameter sets, the number of completed repeats ranges from 1 to 5 with a mean of 4.17 (Figure~\ref{fig:histograms}a). The value of approximately 2.6 given in the submitted version was the number of completed runs per scheduled Sobol point (173,219 / 65,536), which includes the 36.6\% of points with no completed run. MAE ranges from 0.336 to 1.186~eV and RMSE from 0.796 to 1.734~eV, both less than one order of magnitude. Runtime on the A100 GPUs spans about three orders of magnitude (2.2~s to 1,872~s), and model size spans about two (from $2.0\times10^{6}$ to $1.2\times10^{8}$ trainable parameters). All runtime results in this article use the 173,169 A100 runs.
 }
 
-\DIFadd{Figure~\ref{fig:histograms}f compares each run with its version 1 value. The corrected MAE is higher for 98.2\% of runs, and the median ratio of version 2 to version 1 per hyperparameter set is 1.235 for MAE and 1.139 for RMSE. The ratio grows with the training-set fraction (median 1.11 for }\texttt{\DIFadd{train\_frac}} \DIFadd{below 0.1 and 1.30 above 0.7), as expected, since a larger training subset contains more of the compositions that the later folds test on. The order of the hyperparameter sets changed less than their values: the Spearman correlation between the version 1 and version 2 set means is 0.97 for MAE and 0.96 for RMSE, and 1,627 of the 2,077 best sets (5\%) by version 1 MAE remain among the 2,077 best in version 2. The best set of version 1 (MAE 0.175~eV in version 1) has an MAE of 0.362~eV in version 2 and ranks 140th, and the lowest set-mean MAE in version 2 is 0.342~eV}\DIFaddend .
-\DIFaddbegin 
+\DIFadd{Figure~\ref{fig:histograms}f compares each run with its version 1 value. The corrected MAE is higher for 98.2\% of runs, and the median ratio of version 2 to version 1 per hyperparameter set is 1.235 for MAE and 1.139 for RMSE. The ratio grows with the training-set fraction (median 1.11 for }\texttt{\DIFadd{train\_frac}} \DIFadd{below 0.1 }\DIFaddend and \DIFaddbegin \DIFadd{1.30 above 0.7), as expected, since a larger training subset contains more of the compositions that the later folds test on. The order of the hyperparameter sets changed less than their values: the Spearman correlation between the version 1 and version 2 set means is 0.97 for MAE and 0.96 for RMSE, and 1,627 of the 2,077 best sets (5\%) by version 1 MAE remain among the 2,077 best in version 2. The best set of version 1 (MAE 0.175~eV in version 1) has an MAE of 0.362~eV in version 2 and ranks 140th, and the lowest set-mean MAE in version 2 is 0.342~eV.
+}
 
 \begin{figure}[h]
 \centering
@@ -512,30 +521,18 @@ shows how large this difference is. For compositions of at least three elements 
 \label{fig:histograms}
 \end{figure}
 
-\DIFaddend The \DIFdelbegin \DIFdel{model captures this behavior.
-Considering the runtime output,a larger portion of the data to train on in larger batches,with more parameters to train on over more epochs accounts for most of the difference in overall training runtime.
-}\DIFdelend \DIFaddbegin \DIFadd{four outputs show genuine trade-offs (Figure~\ref{fig:pareto}). MAE and RMSE are strongly correlated (Spearman $\rho = 0.94$ on repeat-averaged data), so they act largely as one accuracy objective; in the low-error corner, their Pareto front has two sets (MAE 0.342 and 0.345~eV, RMSE 0.831 and 0.821~eV). Accuracy trades off against cost: MAE and RMSE are negatively correlated with runtime ($\rho = -0.55$ and $-0.59$), giving Pareto fronts with 61 and 56 non-dominated sets. Model size is nearly independent of accuracy ($|\rho| \le 0.04$) and weakly correlated with runtime ($\rho = 0.35$). The random forest surrogate refit on version 2, evaluated at the median noise rank, reproduces every pairwise correlation to within 0.01, which supports its use in place of the raw data. In five-fold cross-validation grouped by hyperparameter set, its held-out error is 0.020~eV for MAE, 0.021~eV for RMSE, and 8.7~s for runtime ($R^2$ = 0.97, 0.96, and 0.99).
-}\DIFaddend 
+\DIFadd{The four outputs show genuine trade-offs (Figure~\ref{fig:pareto}). MAE and RMSE are strongly correlated (Spearman $\rho = 0.94$ on repeat-averaged data), so they act largely as one accuracy objective; in the low-error corner, their Pareto front has two sets (MAE 0.342 and 0.345~eV, RMSE 0.831 and 0.821~eV). Accuracy trades off against cost: MAE and RMSE are negatively correlated with runtime ($\rho = -0.55$ and $-0.59$), giving Pareto fronts with 61 and 56 non-dominated sets. Model size is nearly independent of accuracy ($|\rho| \le 0.04$) and weakly correlated with runtime ($\rho = 0.35$). The random forest surrogate refit on version 2, evaluated at the median noise rank, reproduces every pairwise correlation to within 0.01, which supports its use in place of the raw data. In five-fold cross-validation grouped by hyperparameter set, its held-out error is 0.020~eV for MAE, 0.021~eV for RMSE, and 8.7~s for runtime ($R^2$ = 0.97, 0.96, and 0.99).
+}
 
-\DIFdelbegin \section{\DIFdel{Value of the data}}
-%DIFAUXCMD
-\addtocounter{section}{-1}%DIFAUXCMD
-\DIFdelend \DIFaddbegin \begin{figure}[h]
+\begin{figure}[h]
 \centering
 \includegraphics[width=\linewidth]{pareto_rawdata.pdf}\\[2pt]
 \includegraphics[width=\linewidth]{pareto_surrogate.pdf}
 \caption{\DIFaddFL{Pairwise Pareto fronts (red) of the four minimized outputs. Top six panels: raw data, averaged over the repeats of each of the 41,543 hyperparameter sets (runtime: mean of the A100 runs). Bottom six panels: the random forest surrogate refit on version 2, evaluated at the same hyperparameter sets with the noise rank fixed at the median (0.5). Panel titles give the Spearman rank correlation.}}
 \label{fig:pareto}
 \end{figure}
-\DIFaddend 
 
-\DIFdelbegin %DIFDELCMD < \begin{itemize}
-%DIFDELCMD < \item %%%
-\DIFdel{The dataset is valuable for benchmarking adaptive design methods applied to high-dimensional, constrained, }\DIFdelend \DIFaddbegin \DIFadd{The fidelity parameter behaves as intended (Figure~\ref{fig:fidelity}). For 5,000 deposited hyperparameter sets, we used the surrogate to predict MAE and runtime at several values of }\texttt{\DIFadd{train\_frac}}\DIFadd{. Rankings of the sets at reduced fidelity agree with those at full fidelity (Spearman $\rho = 0.79$ at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 0.1, 0.88 at 0.3, and 0.93 at 0.5), while the median A100 runtime falls to 14\%, 33\%, and 56\% of the full-fidelity value. Of the best 10\% of sets at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 0.3, 45\% are also in the best 10\% at full fidelity. Low-fidelity evaluations are therefore informative but imperfect, which is the setting }\DIFaddend multi-fidelity \DIFdelbegin \DIFdel{optimization tasks.
-Sobol sampling uniformly explores the search space, providing more accurate knowledge of the surface and associated noise through repeats.
-}%DIFDELCMD < \item %%%
-\DIFdel{Practitioners of optimization in the physical sciences can leverage this dataset to simulate real-world materials optimization tasks, such as alloy discovery, and achieve improved performance. This dataset's more real-world characteristics offer better approximations than the commonly used low-dimensional, single objective problems currently used in practice. }%DIFDELCMD < \item %%%
-\DIFdel{The dataset is useful in gaining insights into the hyperparameter optimization strategies used for developing compositionally restricted material property prediction models. The normalized and constrained nature of this dataset make it }\DIFdelend \DIFaddbegin \DIFadd{optimizers are designed for.
+\DIFadd{The fidelity parameter behaves as intended (Figure~\ref{fig:fidelity}). For 5,000 deposited hyperparameter sets, we used the surrogate to predict MAE and runtime at several values of }\texttt{\DIFadd{train\_frac}}\DIFadd{. Rankings of the sets at reduced fidelity agree with those at full fidelity (Spearman $\rho = 0.79$ at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 0.1, 0.88 at 0.3, and 0.93 at 0.5), while the median A100 runtime falls to 14\%, 33\%, and 56\% of the full-fidelity value. Of the best 10\% of sets at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 0.3, 45\% are also in the best 10\% at full fidelity. Low-fidelity evaluations are therefore informative but imperfect, which is }\DIFaddend the \DIFdelbegin \DIFdel{FC output dimension, d\_model }\DIFdelend \DIFaddbegin \DIFadd{setting multi-fidelity optimizers are designed for, although the agreement is much weaker among the best sets, as the multi-fidelity test below shows.
 }
 
 \begin{figure}[h]
@@ -545,58 +542,143 @@ Sobol sampling uniformly explores the search space, providing more accurate know
 \label{fig:fidelity}
 \end{figure}
 
-\DIFadd{Repeated runs show that the noise is heteroskedastic, much more so for runtime than for MAE. Over the sets with at least three A100 runs, the within-set standard deviation of MAE varies 14-fold between the 5th and 95th percentiles of sets (0.0025 to 0.034~eV) and that of runtime 39-fold (0.6 to 23~s). The standard deviation increases only weakly with the set mean for MAE (Spearman $\rho = 0.29$) but strongly for runtime ($\rho = 0.88$), and the standardized residuals are nearly symmetric for both (skewness 0.03 and 0.14). To test the percentile-rank treatment, we split these sets into 80\% training and 20\% held-out sets (8,024 held-out sets, 34,131 runs) and fit the same gradient-boosting learner to three noise models: a rank-conditioned model (the approach used for the released surrogate), }\DIFaddend a \DIFdelbegin \DIFdel{better approximation for the material science problems which frequently have summation constraints}\DIFdelend \DIFaddbegin \DIFadd{constant-variance Gaussian, and a Gaussian whose standard deviation is predicted from the hyperparameters (Figure~\ref{fig:noise}). By the continuous ranked probability score (CRPS)~\mbox{%DIFAUXCMD
+\DIFadd{Repeated runs show that the noise is heteroskedastic, much more so for runtime than for MAE. Over the sets with at least three A100 runs, the within-set standard deviation of MAE varies 14-fold between the 5th and 95th percentiles of sets (0.0025 to 0.034~eV) and that of runtime 39-fold (0.6 to 23~s). The standard deviation increases only weakly with the set mean for MAE (Spearman $\rho = 0.29$) but strongly for runtime ($\rho = 0.88$), and the standardized residuals are nearly symmetric for both (skewness 0.03 and 0.14). To test the percentile-rank treatment, we split these sets into 80\% training and 20\% held-out sets (8,024 held-out sets, 34,131 runs) and fit the same gradient-boosting learner to three noise models: a rank-conditioned model (the approach used for the released surrogate), a constant-variance Gaussian, and a Gaussian whose standard deviation is predicted from the hyperparameters (Figure~\ref{fig:noise}). By the continuous ranked probability score (CRPS)~\mbox{%DIFAUXCMD
 \cite{Gneiting2007_ScoringRules}}\hskip0pt%DIFAUXCMD
-, a Gaussian model was best for both outputs. For runtime, the heteroskedastic Gaussian scored 6.07~s, against 6.57~s for the rank-conditioned model and 6.75~s for the constant-variance Gaussian. For MAE, the constant-variance and heteroskedastic Gaussians scored 0.0158 }\DIFaddend and \DIFdelbegin \DIFdel{percentage-based parameters. }%DIFDELCMD < \end{itemize}
-%DIFDELCMD < %%%
-\DIFdelend \DIFaddbegin \DIFadd{0.0159~eV, against 0.0172~eV for the rank-conditioned model. The rank-conditioned intervals were too narrow for both outputs (their central 80\% interval contained 33\% of held-out MAE values and 38\% of runtimes), because the ranks describe run-to-run spread but not the surrogate's own error at unseen hyperparameters. The percentile ranks are therefore a nonparametric description of the measured repeats rather than a validated noise model. They capture the dependence of runtime noise on the hyperparameters better than a constant variance does, but with nearly symmetric noise, a Gaussian whose standard deviation depends on the hyperparameters is the better choice for runtime, and a constant variance is sufficient for MAE. Users who need calibrated intervals should add an estimate of surrogate error.
-}\DIFaddend 
+, a Gaussian model was best for both outputs. For runtime, the heteroskedastic Gaussian scored 6.07~s, against 6.57~s for the rank-conditioned model and 6.75~s for the constant-variance Gaussian. For MAE, the constant-variance and heteroskedastic Gaussians scored 0.0158 and 0.0159~eV, against 0.0172~eV for the rank-conditioned model. The rank-conditioned intervals were too narrow for both outputs (their central 80\% interval contained 33\% of held-out MAE values and 38\% of runtimes), because the ranks describe run-to-run spread but not the surrogate's own error at unseen hyperparameters. The percentile ranks are therefore a nonparametric description of the measured repeats rather than a validated noise model}\DIFaddend . \DIFdelbegin \DIFdel{The model captures this behavior. Considering the }\DIFdelend \DIFaddbegin \DIFadd{They capture the dependence of runtime noise on the hyperparameters better than a constant variance does, but with nearly symmetric noise, a Gaussian whose standard deviation depends on the hyperparameters is the better choice for runtime, and a constant variance is sufficient for MAE. Users who need calibrated intervals should add an estimate of surrogate error.
+}
 
-\DIFdelbegin \section*{\DIFdel{Ethics statements}}
-%DIFAUXCMD
-\DIFdelend \DIFaddbegin \begin{figure}[h]
+\begin{figure}[h]
 \centering
 \includegraphics[width=\linewidth]{noise_ablation.pdf}
 \caption{\DIFaddFL{Noise models compared on held-out hyperparameter sets (A100 runs of the sets with at least three of them; 80/20 split by unique set; gradient-boosted tree models). M1: rank-conditioned model as in the released surrogate, with a predictive ensemble from 21 evenly spaced ranks. M2: Gaussian with a constant standard deviation equal to the pooled within-set value. M3: Gaussian with a per-set standard deviation predicted from the hyperparameters. (a) Mean CRPS relative to M2 (lower is better). (b) Observed coverage of central 80\% and 90\% intervals against nominal coverage. (c) Per-set standard deviation of MAE across repeats; the dashed line is the pooled value used by M2. (d) Per-set standard deviation of MAE against per-set mean MAE.}}
 \label{fig:noise}
 \end{figure}
-\DIFaddend 
 
-\DIFdelbegin \DIFdel{There are no statements to declare. }\DIFdelend %DIF > % WAITING FOR #73: this paragraph and Figure 5 still show the optimizer campaigns on the
-%DIF > % version 1 surrogate. They are left unchanged until the campaigns on the version 2 surrogate
-%DIF > % (issue/PR #73) finish. Values to replace then: the campaign results (0.236 to 0.252, 0.282,
-%DIF > % 0.240 to 0.250, 0.260 to 0.300 eV; 22 to 38 evaluations), the best deposited set
-%DIF > % (0.174 eV becomes 0.342 eV), and 41,550 sets (becomes 41,543) in the Figure 5 caption.
-\DIFaddbegin \DIFadd{To show how the benchmark separates optimization strategies, we ran repeated single-objective campaigns on the released surrogate (minimize MAE at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1, both native constraints enforced, each observation drawn with a random noise rank, scored by the noise-free value at the median rank) with random search, grid search, Sobol and Latin hypercube~\mbox{%DIFAUXCMD
+\DIFadd{Table~\ref{tab:benchmarks} sets the benchmark beside eight established ones: the hard-sphere particle-packing benchmark~\mbox{%DIFAUXCMD
+\cite{Existing08_Baird2023_HardSphere}}\hskip0pt%DIFAUXCMD
+, four Olympus emulators of experimental datasets, and three Olympus analytic test functions~\mbox{%DIFAUXCMD
+\cite{Existing15_Hase2021_Olympus}}\hskip0pt%DIFAUXCMD
+, chosen to cover 2 to 23 inputs, mixed variables and a sum-to-one constraint. CrabNet is the only one of the nine that is high-dimensional and built from real or simulated data: the Styblinski-Tang function also has 23 inputs but is analytic, and the benchmarks built from experiments or simulations have 3 to 8. It is also the only one with a fidelity parameter whose cost was measured (}\texttt{\DIFadd{train\_frac}}\DIFadd{, with the A100 runtime of every run), and it adds mixed variables, linear constraints, noise measured from repeated runs, and a trade-off between accuracy and cost. Because MAE and RMSE act as one accuracy objective (Figure~\ref{fig:pareto}), that trade-off is between accuracy and runtime. Of the other benchmarks, }\texttt{\DIFadd{suzuki\_i}} \DIFadd{(4 inputs) has two objectives and a categorical variable, and the particle-packing benchmark (8 inputs) has several outputs and settings that could serve as fidelities.
+}
+
+\begin{table}[h]
+\caption{\DIFaddFL{The nine benchmarks of the optimizer comparison (Figures~\ref{fig:optimizers} and~\ref{fig:comparison}). Dim.: inputs searched by the optimizer. Objectives: outputs that can serve as objectives; the comparison used one per benchmark, the first listed (for CrabNet, MAE) at full fidelity. Noise: the benchmark's own noise, with the noise ratio in parentheses (root-mean-square noise divided by the standard deviation of the noise-free value over the feasible space). Data: where the values come from, with the number of measurements behind each Olympus emulator.}}\label{tab:benchmarks}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.12\linewidth}>{\raggedright\arraybackslash}p{0.045\linewidth}>{\raggedright\arraybackslash}p{0.125\linewidth}>{\raggedright\arraybackslash}p{0.12\linewidth}>{\raggedright\arraybackslash}p{0.135\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}p{0.115\linewidth}>{\raggedright\arraybackslash}p{0.095\linewidth}@{}}
+\toprule
+\textbf{\DIFaddFL{Benchmark}} & \textbf{\DIFaddFL{Dim.}} & \textbf{\DIFaddFL{Variables}} & \textbf{\DIFaddFL{Constraints}} & \textbf{\DIFaddFL{Objectives}} & \textbf{\DIFaddFL{Fidelity and cost}} & \textbf{\DIFaddFL{Noise}} & \textbf{\DIFaddFL{Data}} \\
+\midrule
+\DIFaddFL{CrabNet v2 (this work) }& \DIFaddFL{23 }& \DIFaddFL{20 numeric (10 integer), 3 categorical }& \DIFaddFL{$\beta_1 \le \beta_2$; emb.\ + pos.\ scaler $\le 1$ }& \DIFaddFL{accuracy (MAE or RMSE) against runtime; model size }& \texttt{\DIFaddFL{train\_frac}}\DIFaddFL{; measured A100 }\DIFaddendFL runtime \DIFdelbeginFL \DIFdelFL{output, a larger portion of the data }\DIFdelendFL \DIFaddbeginFL & \DIFaddFL{measured repeats, uneven (0.067) }& \DIFaddFL{real training runs (173,203) }\\
+\DIFaddFL{Particle packing~\mbox{%DIFAUXCMD
+\cite{Existing08_Baird2023_HardSphere} }\hskip0pt%DIFAUXCMD
+}& \DIFaddFL{8 }& \DIFaddFL{8 continuous }& \DIFaddFL{$\sigma_1 \le \sigma_2 \le \sigma_3$; $c_1 + c_2 \le 1$ }& \DIFaddFL{two packing fractions, run times }& \DIFaddFL{possible (particle count, box size); run times }& \DIFaddFL{simulated repeats, uneven (6.0) }& \DIFaddFL{simulations }\\
+\DIFaddFL{Olympus~\mbox{%DIFAUXCMD
+\cite{Existing15_Hase2021_Olympus} }\hskip0pt%DIFAUXCMD
+}\texttt{\DIFaddFL{fullerenes}} & \DIFaddFL{3 }& \DIFaddFL{3 continuous }& \DIFaddFL{none }& \DIFaddFL{product fraction }& \DIFaddFL{none }& \DIFaddFL{emulator (0.084) }& \DIFaddFL{experiments (246) }\\
+\DIFaddFL{Olympus }\texttt{\DIFaddFL{suzuki\_i}} & \DIFaddFL{4 }& \DIFaddFL{3 continuous, 1 categorical (8 ligands) }& \DIFaddFL{none }& \DIFaddFL{yield, turnover }& \DIFaddFL{none }& \DIFaddFL{emulator (0.29) }& \DIFaddFL{experiments (89) }\\
+\DIFaddFL{Olympus }\texttt{\DIFaddFL{hplc}} & \DIFaddFL{6 }& \DIFaddFL{6 continuous }& \DIFaddFL{none }& \DIFaddFL{peak area }& \DIFaddFL{none }& \DIFaddFL{emulator (0.074) }& \DIFaddFL{experiments (1,386) }\\
+\DIFaddFL{Olympus }\texttt{\DIFaddFL{oer\_plate\_3496}} & \DIFaddFL{5 }& \DIFaddFL{5 continuous (6 loadings) }& \DIFaddFL{loadings sum to 1 }& \DIFaddFL{overpotential }& \DIFaddFL{none }& \DIFaddFL{emulator (0.097) }& \DIFaddFL{experiments (2,121) }\\
+\DIFaddFL{Branin }& \DIFaddFL{2 }& \DIFaddFL{2 continuous }& \DIFaddFL{none }& \DIFaddFL{one value }& \DIFaddFL{none }& \DIFaddFL{added Gaussian (0.10) }& \DIFaddFL{analytic }\\
+\DIFaddFL{Levy }& \DIFaddFL{6 }& \DIFaddFL{6 continuous }& \DIFaddFL{none }& \DIFaddFL{one value }& \DIFaddFL{none }& \DIFaddFL{added Gaussian (0.10) }& \DIFaddFL{analytic }\\
+\DIFaddFL{Styblinski-Tang }& \DIFaddFL{23 }& \DIFaddFL{23 continuous }& \DIFaddFL{none }& \DIFaddFL{one value }& \DIFaddFL{none }& \DIFaddFL{added Gaussian (0.10) }& \DIFaddFL{analytic }\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\DIFadd{To see whether optimization algorithms behave differently on CrabNet than on these benchmarks, we ran eight strategies on all nine: random search, grid search, Sobol and Latin hypercube~\mbox{%DIFAUXCMD
 \cite{McKay1979_LHS} }\hskip0pt%DIFAUXCMD
 designs, a genetic algorithm~\mbox{%DIFAUXCMD
 \cite{Blank2020_Pymoo}}\hskip0pt%DIFAUXCMD
-, Ax with its default Bayesian optimization strategy, Ax with SAASBO~\mbox{%DIFAUXCMD
+, Ax~\mbox{%DIFAUXCMD
+\cite{Olson2025_Ax} }\hskip0pt%DIFAUXCMD
+with its default Bayesian optimization, Ax with SAASBO~\mbox{%DIFAUXCMD
 \cite{Existing06_Eriksson2021_SAASBO}}\hskip0pt%DIFAUXCMD
 , and BoFire~\mbox{%DIFAUXCMD
-\cite{Durholt2024_BoFire} }\hskip0pt%DIFAUXCMD
-(Figure~\ref{fig:optimizers}). The space-filling designs and the genetic algorithm ran five campaigns of 50 evaluations each; the Bayesian optimization campaigns are computationally heavier and were run for 22 to 38 evaluations with two or three campaigns each, so all strategies are also compared after 22 evaluations. After 50 evaluations, random search, Sobol, Latin hypercube, and the genetic algorithm reached a mean best MAE of 0.236 to 0.252~eV, grid search reached only 0.282~eV, and all remained well above the best deposited set (0.174~eV), so the problem is not solved within a typical experimental budget. After 22 evaluations, the Bayesian optimization strategies reached 0.240 to 0.250~eV, against 0.260 to 0.300~eV for the non-adaptive designs, although the spread between campaigns overlaps. These results show that the benchmark produces distinguishable optimizer trajectories; with few campaigns, a single objective, and a single fidelity, they do not rank the methods.
-}\DIFaddend 
+\cite{Durholt2024_BoFire}}\hskip0pt%DIFAUXCMD
+, each with its library's default settings. These campaigns use each benchmark in its simplest form, one objective at full fidelity. On every benchmark each strategy ran 20 campaigns of 50 evaluations with matched seeds (10 initial points for the model-based strategies), once with the benchmark's own noise and once without; on CrabNet we minimized MAE at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1 with both native constraints and drew the noise rank of every observation at random. Campaigns were scored by the best noise-free value they found. Because the benchmarks have different units, we report the gain over random search, $g = (R - y)/(R - y^{*})$, where $y$ is the best value of a campaign, $R$ the median of the random-search campaigns on the same benchmark, and $y^{*}$ the best value known for the benchmark (for CrabNet, the surrogate at the best deposited hyperparameter set, 0.342~eV), so that $g = 0$ matches a typical random campaign and $g = 1$ reaches the best known value.
+}
 
-%DIF > % WAITING FOR #73: Figure 5 (optimizer_benchmark.pdf) and its caption are from the version 1 surrogate.
-\DIFaddbegin \begin{figure}[h]
+\DIFadd{In these campaigns, CrabNet ranked the strategies much as the other benchmarks did. On CrabNet, after 50 evaluations Ax with SAASBO reached a mean best MAE of 0.365~eV ($g = 0.38$), Ax 0.366~eV ($g = 0.34$) and BoFire 0.373~eV ($g = 0.16$), against 0.382~eV for random search, 0.378 }\DIFaddend to \DIFdelbegin \DIFdel{train on in larger batches, with more parameters to train on over more epochs accounts for most of }\DIFdelend \DIFaddbegin \DIFadd{0.382~eV for the Sobol and Latin hypercube designs and the genetic algorithm, and 0.413~eV for grid search (Figure~\ref{fig:optimizers}). The ranking agreed with the consensus of the other eight benchmarks (Spearman $\rho = 0.86$; Kendall's $W = 0.65$ over the nine benchmarks and $0.63$ without CrabNet; Figure~\ref{fig:comparison}b): on nearly every benchmark the model-based strategies led, the space-filling designs and the genetic algorithm stayed close to random search, and grid search was erratic, good only where optima lie on grid points. CrabNet did not separate the strategies more sharply than the other benchmarks: the strategy explained a share of 0.50 of the rank variance of the gain on CrabNet ($\varepsilon^2$), against 0.56 to 0.71 on the Olympus emulators and test functions. It is one of the harder problems for }\DIFaddend the \DIFdelbegin \DIFdel{difference in overall training runtime}\DIFdelend \DIFaddbegin \DIFadd{model-based strategies (mean gain 0.30), with HPLC (0.36) and the 23-dimensional Styblinski-Tang function (0.23), whereas on the 2- to 5-dimensional emulators and test functions they reached 0.67 to 0.88}\DIFaddend .
+
+\DIFdelbegin \section{\DIFdel{Value of the data}}
+%DIFAUXCMD
+\addtocounter{section}{-1}%DIFAUXCMD
+%DIFDELCMD < 
+
+%DIFDELCMD < \begin{itemize}
+%DIFDELCMD < \item %%%
+\DIFdel{The dataset is valuable for benchmarking adaptive design methods applied to }\DIFdelend \DIFaddbegin \DIFadd{The comparison with the 23-dimensional analytic function shows one way in which CrabNet's search space differs from a generic }\DIFaddend high-dimensional \DIFaddbegin \DIFadd{one. SAASBO assumes that only a few inputs matter. On CrabNet it did as well as default Ax (difference in gain paired by seed 0.04, 95\% interval $-$0.06 to 0.14) and better than BoFire (0.22, 95\% interval 0.05 to 0.40) and random search (0.46}\DIFaddend , \DIFdelbegin \DIFdel{constrained, }\DIFdelend \DIFaddbegin \DIFadd{95\% interval 0.29 to 0.63). On Styblinski-Tang, where all 23 inputs matter equally, it did worse than default Ax ($-$0.17, 95\% interval $-$0.22 to $-$0.12) and BoFire ($-$0.13, 95\% interval $-$0.19 to $-$0.06), though still better than random search (0.11, 95\% interval 0.04 to 0.18). The surrogate's MAE does depend mostly on a few inputs. Over 200,000 feasible random hyperparameter sets at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1, the Lookahead step size }\texttt{\DIFadd{alpha}} \DIFadd{and the loss function (}\texttt{\DIFadd{criterion}}\DIFadd{) alone explain 57\% of its variance, and with }\texttt{\DIFadd{emb\_scaler}} \DIFadd{and }\texttt{\DIFadd{epochs\_step}} \DIFadd{80\% (first-order shares), while 16 of the 23 inputs each have a total effect below 0.5\%. For MAE, the 23 dimensions therefore behave like a problem with a few important inputs, which SAASBO is designed for.
+}
+
+\DIFadd{CrabNet's measured noise is small compared with the spread of MAE over the search space (root-mean-square 0.009~eV against a standard deviation of 0.134~eV), and adding it did not significantly change the best point found by any strategy at this budget (Figure~\ref{fig:comparison}c). The noise is uneven and smallest where the MAE is lowest (root-mean-square 0.005~eV among the best tenth of the points evaluated by random search and the space-filling designs, against 0.008~eV overall). Constant Gaussian noise of the same average size gave the same ranking (Spearman $\rho = 0.95$ between the two rankings) but cost more: the best point found by the model-based strategies lost 0.05 of gain on average with constant noise and none with the measured noise, and for the non-adaptive designs, whose evaluated points do not depend on the noise, the best observation, which is the point a user would pick, lost 0.11 against 0.03. A constant-noise stand-in would overstate the effect of noise on this problem. The particle-packing benchmark is the opposite case: its noise is six times the spread of its noise-free values and removed the advantage of the model-based strategies (mean gain 0.82 without noise and 0.03 with it).
+}
+
+\DIFadd{The single-objective campaigns leave out the fidelity parameter and the trade-off, so we ran two further tests on the surrogates (Figure~\ref{fig:mfmo}), each with 20 campaigns per strategy and matched seeds, the measured noise on both MAE and runtime, and noise-free scoring. In the }\DIFaddend multi-fidelity \DIFdelbegin \DIFdel{optimization tasks. Sobol sampling uniformly explores the search space}\DIFdelend \DIFaddbegin \DIFadd{test, every evaluation was charged the A100 runtime the surrogate predicts for it, and each campaign could spend 2.3 GPU hours, the cost of 50 full-fidelity runs of median runtime (169~s for random hyperparameter sets). Random search and BoFire ran at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1. Hyperband~\mbox{%DIFAUXCMD
+\cite{Li2018_Hyperband} }\hskip0pt%DIFAUXCMD
+and TPE~\mbox{%DIFAUXCMD
+\cite{Bergstra2011_TPE} }\hskip0pt%DIFAUXCMD
+with Hyperband, a Bayesian method in the style of BOHB~\mbox{%DIFAUXCMD
+\cite{Falkner2018_BOHB}}\hskip0pt%DIFAUXCMD
+, both from Optuna~\mbox{%DIFAUXCMD
+\cite{Akiba2019_Optuna}}\hskip0pt%DIFAUXCMD
+, also ran at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1/9 and 1/3, where a run cost a median 15\% and 40\% of the same set at full fidelity; BoFire's multi-fidelity strategy~\mbox{%DIFAUXCMD
+\cite{Kandasamy2016_MFGPUCB,Folch2023_MFBO} }\hskip0pt%DIFAUXCMD
+chose among all three fidelities. Each campaign was scored by the noise-free MAE at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1 of the set it would recommend, its best observation at the highest fidelity it had run. The cheap runs did not pay off at this budget (Figure~\ref{fig:mfmo}a). Hyperband (0.382~eV) and TPE with Hyperband (0.385~eV) did no better than random search at full fidelity (0.385~eV; differences paired by seed $-$0.003~eV, 95\% interval $-$0.010 to 0.006, and 0.000~eV, 95\% interval $-$0.008 to 0.008). Scoring instead the best set each campaign ran at any fidelity, which an optimizer could identify only by running it at full fidelity, gave the same result ($-$0.005~eV, 95\% interval $-$0.011 to 0.001, and $-$0.002~eV, 95\% interval $-$0.010 to 0.005). No strategy clearly beat random search: BoFire at full fidelity came closest (0.379~eV; $-$0.007~eV, 95\% interval $-$0.013 to 0.001).
+}
+
+\DIFadd{BoFire's multi-fidelity strategy proposes a set by optimizing its acquisition function at full fidelity and runs it at the lowest fidelity at which its model's predicted standard deviation exceeds a fixed threshold. It ran 89\% of its proposals at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1/9, so its recommendation rested on about 8 full-fidelity runs per campaign, and it did worse than random search (0.408~eV; 0.023~eV, 95\% interval 0.011 to 0.034). In 6 of its 20 campaigns, its Gaussian process model could not be fit (BoTorch's }\texttt{\DIFadd{ModelFittingError}}\DIFadd{) after 37\% to 98\% of the budget had been spent; we scored these campaigns by the set they recommended when they stopped. The 14 campaigns that spent the whole budget also did worse than random search on the same seeds (0.397 against 0.381~eV; difference 0.015~eV, 95\% interval 0.003 to 0.027). The data suggest two reasons. First, the cheap runs separate good hyperparameter sets from poor ones but rank the good ones poorly: over 20}\DIFaddend ,\DIFdelbegin \DIFdel{providing moreaccurate knowledge of the surface and associated noisethrough repeats. }%DIFDELCMD < \item %%%
+\DIFdel{Practitioners of optimization in the physical sciences can leverage this dataset to simulate real-world materials optimization tasks, such as alloy discovery, }\DIFdelend \DIFaddbegin \DIFadd{000 random feasible sets, the MAE observed in one run at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1/9 }\DIFaddend and \DIFdelbegin \DIFdel{achieve improved performance. This dataset's more real-world characteristics offer better approximations than the commonly used low-dimensional, single objective problems currently used in practice. }%DIFDELCMD < \item %%%
+\DIFdel{The dataset is useful in gaining insights into the hyperparameter optimization strategies used for developing compositionally restricted material property prediction models. The normalized and constrained nature of this dataset make it }\DIFdelend \DIFaddbegin \DIFadd{1/3 ranks the sets by their noise-free MAE at full fidelity with Spearman $\rho = 0.81$ and $0.90$, but among the best tenth of the sets only with $\rho = 0.31$ and $0.25$, against $0.93$ for one noisy run at full fidelity. Second, screening at low fidelity leaves few full-fidelity runs to compare the good sets: about 17 per campaign for the Hyperband methods and 8 for BoFire's multi-fidelity strategy, against 40 for random search. Profiting from the cheap runs at this budget is therefore an open challenge that the benchmark poses for multi-fidelity methods.
+}
+
+\DIFadd{In the multi-objective test, the strategies minimized MAE and runtime at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1 for 50 evaluations. We scored the hypervolume of the noise-free points each campaign found, in MAE and $\log_{10}$ runtime, as a share of that of the best front known (from the surrogate at the 41,543 feasible deposited sets and every point evaluated in the test), with the reference point fixed at 0.75~eV and 253~s, the worst values of the deposited sets' front plus 10\% of its range. BoFire's multi-objective strategy, with its default qLogNEHVI acquisition~\mbox{%DIFAUXCMD
+\cite{Daulton2021_NEHVI,Ament2023_LogEI}}\hskip0pt%DIFAUXCMD
+, reached 0.80 of the best known hypervolume (95\% interval 0.74 to 0.84), against 0.61 for random search, 0.61 for Sobol and 0.57 for NSGA-II~\mbox{%DIFAUXCMD
+\cite{Deb2002_NSGA2} }\hskip0pt%DIFAUXCMD
+with a population of 10, five generations in 50 evaluations (BoFire minus random search, paired by seed: 0.19, 95\% interval 0.12 to 0.24; Figure~\ref{fig:mfmo}b).
+}
+
+\DIFadd{For single-objective optimization at full fidelity, CrabNet therefore ranks optimizers as the established benchmarks do and is not more informative for ranking them. What it adds is the combination in Table~\ref{tab:benchmarks}: a hard, high-dimensional problem from a real training process, with mixed variables, constraints, measured noise, a fidelity parameter with a measured cost, and }\DIFaddend a \DIFdelbegin \DIFdel{better approximation for }\DIFdelend \DIFaddbegin \DIFadd{trade-off between accuracy and runtime. The two further tests use the last two features. In them, none of }\DIFaddend the \DIFdelbegin \DIFdel{material science problems which frequently have summation constraints}\DIFdelend \DIFaddbegin \DIFadd{multi-fidelity methods we tested gained from the cheap runs at this budget, which leaves the fidelity parameter as an open challenge, and Bayesian optimization mapped the trade-off between accuracy and runtime better than the evolutionary and space-filling strategies.
+}
+
+\begin{figure}[h]
 \centering
-\includegraphics[width=\linewidth]{optimizer_benchmark.pdf}
-\caption{\DIFaddFL{Optimization strategies on the released surrogate (minimize MAE, }\texttt{\DIFaddFL{train\_frac}} \DIFaddFL{= 1, noisy observations). (a) Best noise-free MAE found so far (surrogate at median noise rank) against the number of evaluations, averaged over repeated campaigns ($n$ in the legend; shaded band: standard error). Dashed lines are non-adaptive designs and solid lines adaptive methods; Ax, Ax with SAASBO, and BoFire curves end at the last evaluation reached by all of their campaigns (24, 22, and 38). (b) Best noise-free MAE after 22 evaluations, the largest budget reached by every method; dots are individual campaigns and bars show the mean and standard error. The dotted line marks the best of the 41,550 deposited hyperparameter sets.}}
+\includegraphics[width=\linewidth]{optimizer_crabnet_convergence.pdf}
+\caption{\DIFaddFL{Optimization strategies on the CrabNet surrogate (minimize MAE, }\texttt{\DIFaddFL{train\_frac}} \DIFaddFL{= 1, noisy observations; 20 campaigns of 50 evaluations per strategy). (a) Best noise-free MAE found so far (surrogate at median noise rank) against the number of evaluations, mean over campaigns (band: standard error). Dashed lines are non-adaptive designs and solid lines adaptive methods. (b) Best noise-free MAE after 50 evaluations; dots are campaigns and bars the mean and standard error. The dotted line marks the surrogate at the best deposited hyperparameter set (0.342~eV).}}
 \label{fig:optimizers}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{optimizer_comparison.pdf}
+\caption{\DIFaddFL{The eight strategies on the nine benchmarks of Table~\ref{tab:benchmarks}, with each benchmark's own noise (20 campaigns of 50 evaluations per strategy and benchmark). (a) Gain over random search after 50 evaluations, $g = (R - y)/(R - y^{*})$, mean and 95\% bootstrap interval over campaigns; points below $-2$ are drawn at $-2$ with their value. (b) Spearman correlation between benchmarks of the strategies' mean gains. (c) Change in the gain of the genetic algorithm and the model-based strategies when the benchmark's noise is added, paired by seed, with 95\% bootstrap intervals; the non-adaptive designs evaluate the same points with and without noise. The second column compares CrabNet's rank-conditioned noise with constant Gaussian noise of the same root-mean-square size.}}
+\label{fig:comparison}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{optimizer_crabnet_mf_mo.pdf}
+\caption{\DIFaddFL{Multi-fidelity and multi-objective tests on the CrabNet surrogates (20 campaigns per strategy, measured noise on MAE and runtime, noise-free scoring). (a) Noise-free MAE at }\texttt{\DIFaddFL{train\_frac}} \DIFaddFL{= 1 of the set each campaign would recommend, against the A100 time it has spent, up to a budget of 2.3 GPU hours (50 full-fidelity runs of median runtime); mean over campaigns, band: standard error. Random search and BoFire at full fidelity run at }\texttt{\DIFaddFL{train\_frac}} \DIFaddFL{= 1; Hyperband, TPE with Hyperband and BoFire's multi-fidelity strategy also run at 1/9 and 1/3; the 6 campaigns of BoFire's multi-fidelity strategy whose model could not be fit keep their last recommendation up to the budget. The dotted line marks the surrogate at the best deposited hyperparameter set (0.342~eV). (b) Noise-free MAE against runtime at }\texttt{\DIFaddFL{train\_frac}} \DIFaddFL{= 1 after 50 evaluations: the evaluated points (dots) and front (line) of the campaign with the median hypervolume for each strategy, and the best front known from the surrogate at the deposited sets and all evaluated points (grey). The legend gives the mean hypervolume as a share of the best front's.}}
+\label{fig:mfmo}
 \end{figure}
 
 \section{\DIFadd{Usage Notes}}\label{sec:usage}
 
-\DIFadd{The primary table can be loaded directly with }\texttt{\DIFadd{pandas.read\_csv}} \DIFadd{(}\texttt{\DIFadd{crabnet\_hyperparameter\_v2.csv}}\DIFadd{) or }\texttt{\DIFadd{pandas.read\_parquet}} \DIFadd{(}\texttt{\DIFadd{crabnet\_hyperparameter\_v2.parquet}}\DIFadd{). For runtime analyses, use the rows whose }\texttt{\DIFadd{gpu}} \DIFadd{is the A100, as we do here; the 34 runs on other GPUs are kept for completeness. The columns }\texttt{\DIFadd{v1\_runtime}} \DIFadd{and }\texttt{\DIFadd{v1\_row}} \DIFadd{link each run to version 1, but the version 1 MAE and RMSE should not be used. To use the dataset as a benchmark, we recommend the trained surrogate (}\texttt{\DIFadd{surrogate\_models.pkl}}\DIFadd{), which maps any in-bounds hyperparameter vector and a noise rank to predicted MAE, RMSE, A100 runtime, and model size. Drawing the rank uniformly at random gives noisy evaluations; fixing it at 0.5 gives a noise-free reference value for scoring. Queries should respect the two native constraints, and }\texttt{\DIFadd{train\_frac}} \DIFadd{should be treated as the fidelity parameter, with runtime as its cost. The optional sum constraint is available through the }\texttt{\DIFadd{PseudoCrab}} \DIFadd{classes of the }\texttt{\DIFadd{matsci-opt-benchmarks}} \DIFadd{package. The HuggingFace Space and the BayBE and Ax notebooks listed in Section~\ref{sec:background} are working templates for new benchmarking studies; they are not part of the formal data record.
-}
+\DIFadd{The primary table can be loaded directly with }\texttt{\DIFadd{pandas.read\_csv}} \DIFadd{(}\texttt{\DIFadd{crabnet\_hyperparameter\_v2.csv}}\DIFadd{) or }\texttt{\DIFadd{pandas.read\_parquet}} \DIFadd{(}\texttt{\DIFadd{crabnet\_hyperparameter\_v2.parquet}}\DIFadd{). For runtime analyses, use the rows whose }\texttt{\DIFadd{gpu}} \DIFadd{is the A100, as we do here; the 34 runs on other GPUs are kept for completeness. The columns }\texttt{\DIFadd{v1\_runtime}} \DIFaddend and \DIFdelbegin \DIFdel{percentage-based parameters. }%DIFDELCMD < \end{itemize}
+%DIFDELCMD < %%%
+\DIFdelend \DIFaddbegin \texttt{\DIFadd{v1\_row}} \DIFadd{link each run to version 1, but the version 1 MAE and RMSE should not be used. To use the dataset as a benchmark, we recommend the trained surrogate (}\texttt{\DIFadd{surrogate\_models.pkl}}\DIFadd{, loaded with }\texttt{\DIFadd{joblib.load}}\DIFadd{), which maps any in-bounds hyperparameter vector and a noise rank to predicted MAE, RMSE, A100 runtime, and model size. Drawing the rank uniformly at random gives noisy evaluations; fixing it at 0.5 gives a noise-free reference value for scoring. Queries should respect the two native constraints, and }\texttt{\DIFadd{train\_frac}} \DIFadd{should be treated as the fidelity parameter, with runtime as its cost. In the multi-fidelity test of Section~\ref{sec:tech-validation}, at a budget of 2.3 A100 GPU hours, none of the multi-fidelity methods we tested beat random search at full fidelity, which is therefore the baseline to report. The optional sum constraint is available through the }\texttt{\DIFadd{PseudoCrab}} \DIFadd{classes of the }\texttt{\DIFadd{matsci-opt-benchmarks}} \DIFadd{package. The HuggingFace Space and the BayBE and Ax notebooks listed in Section~\ref{sec:background} are working templates for new benchmarking studies; they are not part of the formal data record.
+}\DIFaddend 
 
-\section{\DIFadd{Code availability}}\label{sec:code}
+\DIFdelbegin \section*{\DIFdel{Ethics statements}}
+%DIFAUXCMD
+\DIFdelend \DIFaddbegin \section{\DIFadd{Code availability}}\label{sec:code}
+\DIFaddend 
 
-\DIFadd{All code used to generate, aggregate, and analyze the dataset is openly available in the }\texttt{\DIFadd{matsci-opt-benchmarks}} \DIFadd{repository (}\url{https://github.com/sparks-baird/matsci-opt-benchmarks}\DIFadd{), including the orchestration script }\texttt{\DIFadd{scripts/crabnet\_hyperparameter/crabnet\_hyperparameter\_submitit.py}}\DIFadd{, the data preparation and surrogate fitting notebooks in }\texttt{\DIFadd{notebooks/crabnet\_hyperparameter}}\DIFadd{, and the scripts that produce the figures in this article. The source state used to generate version 1 is archived on Zenodo as release v0.2.1 (}\url{https://doi.org/10.5281/zenodo.7694289}\DIFadd{). Version 2 was produced with the scripts in }\texttt{\DIFadd{scripts/crabnet\_hyperparameter/byu\_rc}} \DIFadd{and the corrected fold loop in }\texttt{\DIFadd{src/matsci\_opt\_benchmarks/crabnet\_hyperparameter/utils/parameters.py}}\DIFadd{, which trains a new network for each fold, assembled with }\texttt{\DIFadd{scripts/crabnet\_hyperparameter/prepare\_v2\_table.py}}\DIFadd{, and its surrogates were fit with }\texttt{\DIFadd{scripts/crabnet\_hyperparameter/fit\_surrogates\_v2.py}}\DIFadd{. The CrabNet implementation used for training is at }\url{https://github.com/sparks-baird/CrabNet} \DIFadd{(version 2.0.8).
-}
+\DIFdelbegin \DIFdel{There are no statements to declare. }\DIFdelend \DIFaddbegin \DIFadd{All code used to generate, aggregate, and analyze the dataset is openly available in the }\texttt{\DIFadd{matsci-opt-benchmarks}} \DIFadd{repository (}\url{https://github.com/sparks-baird/matsci-opt-benchmarks}\DIFadd{), including the orchestration script }\texttt{\DIFadd{scripts/crabnet\_hyperparameter/crabnet\_hyperparameter\_submitit.py}}\DIFadd{, the data preparation and surrogate fitting notebooks in }\texttt{\DIFadd{notebooks/crabnet\_hyperparameter}}\DIFadd{, and the scripts that produce the figures in this article. The source state used to generate version 1 is archived on Zenodo as release v0.2.1 (}\url{https://doi.org/10.5281/zenodo.7694289}\DIFadd{). Version 2 was produced with the scripts in }\texttt{\DIFadd{scripts/crabnet\_hyperparameter/byu\_rc}} \DIFadd{and the corrected fold loop in }\texttt{\DIFadd{src/matsci\_opt\_benchmarks/crabnet\_hyperparameter/utils/parameters.py}}\DIFadd{, which trains a new network for each fold, assembled with }\texttt{\DIFadd{scripts/crabnet\_hyperparameter/prepare\_v2\_table.py}}\DIFadd{, and its surrogates were fit with }\texttt{\DIFadd{scripts/crabnet\_hyperparameter/fit\_surrogates\_v2.py}}\DIFadd{. The CrabNet implementation used for training is at }\url{https://github.com/sparks-baird/CrabNet} \DIFadd{(version 2.0.8).
+}\DIFaddend 
 
-\DIFaddend \section*{CRediT author statement}
+\section*{CRediT author statement}
 
 \textbf{Sterling G.~Baird}: Project administration, Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data Curation, Writing - Original Draft, Writing - Review \& Editing, Visualization. \DIFaddbegin \textbf{\DIFadd{Xavier Zaitzeff}}\DIFadd{: Writing - Original Draft, Writing - Review \& Editing. }\DIFaddend \textbf{Jeet N.~Parikh}: Methodology, Software, Formal Analysis, Data Curation, Writing - Original Draft, Writing - Review \& Editing\DIFdelbegin \DIFdel{, }\DIFdelend \DIFaddbegin \DIFadd{. }\DIFaddend \textbf{Taylor D.~Sparks}: Supervision, Funding acquisition\DIFaddbegin \DIFadd{.
 }\DIFaddend 
