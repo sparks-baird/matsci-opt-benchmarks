@@ -1,6 +1,6 @@
 %% BioMed_Central_Bib_Style_v1.01
 
-\begin{thebibliography}{49}
+\begin{thebibliography}{51}
 % BibTex style file: bmc-mathphys.bst (version 2.1), 2014-07-24
 \ifx \bisbn   \undefined \def \bisbn  #1{ISBN #1}\fi
 \ifx \binits  \undefined \def \binits#1{#1}\fi
@@ -1016,6 +1016,41 @@ pp. \bfpage{2623}--\blpage{2631}
 \endbibitem
 
 %%% 48
+\bibitem[\protect\citeauthoryear{Kandasamy
+  et~al.}{2016}]{Kandasamy2016_MFGPUCB}
+\begin{bchapter}
+\bauthor{\bsnm{Kandasamy}, \binits{K.}},
+\bauthor{\bsnm{Dasarathy}, \binits{G.}},
+\bauthor{\bsnm{Oliva}, \binits{J.B.}},
+\bauthor{\bsnm{Schneider}, \binits{J.}},
+\bauthor{\bsnm{P{\'o}czos}, \binits{B.}}:
+\bctitle{Gaussian process bandit optimisation with multi-fidelity evaluations}.
+In: \bbtitle{Advances in Neural Information Processing Systems 29 (NeurIPS)}
+(\byear{2016})
+\end{bchapter}
+\endbibitem
+
+%%% 49
+\bibitem[\protect\citeauthoryear{Folch et~al.}{2023}]{Folch2023_MFBO}
+\begin{barticle}
+\bauthor{\bsnm{Folch}, \binits{J.P.}},
+\bauthor{\bsnm{Lee}, \binits{R.M.}},
+\bauthor{\bsnm{Shafei}, \binits{B.}},
+\bauthor{\bsnm{Walz}, \binits{D.}},
+\bauthor{\bsnm{Tsay}, \binits{C.}},
+\bauthor{\bsnm{Wilk}, \binits{M.}},
+\bauthor{\bsnm{Misener}, \binits{R.}}:
+\batitle{Combining multi-fidelity modelling and asynchronous batch {B}ayesian
+  optimization}.
+\bjtitle{Computers \& Chemical Engineering}
+\bvolume{172},
+\bfpage{108194}
+(\byear{2023})
+\doiurl{10.1016/j.compchemeng.2023.108194}
+\end{barticle}
+\endbibitem
+
+%%% 50
 \bibitem[\protect\citeauthoryear{Daulton et~al.}{2021}]{Daulton2021_NEHVI}
 \begin{bchapter}
 \bauthor{\bsnm{Daulton}, \binits{S.}},
@@ -1028,7 +1063,7 @@ In: \bbtitle{Advances in Neural Information Processing Systems 34 (NeurIPS)}
 \end{bchapter}
 \endbibitem
 
-%%% 49
+%%% 51
 \bibitem[\protect\citeauthoryear{Deb et~al.}{2002}]{Deb2002_NSGA2}
 \begin{barticle}
 \bauthor{\bsnm{Deb}, \binits{K.}},
