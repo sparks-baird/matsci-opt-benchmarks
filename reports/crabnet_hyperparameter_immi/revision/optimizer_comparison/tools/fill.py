@@ -270,12 +270,19 @@ if complete:
                  f"BoFire at full fidelity did {vs(smf, 'bofire')} random search ({mae(smf, 'bofire')}~eV; {dif(smf, 'bofire')}).")
     # the same test at three times the budget (results/crabnet_mf3x_summary.csv; every
     # strategy but BoFire's multi-fidelity one, which would not finish in time)
+    mf3x_response = ""
     if (d / "crabnet_mf3x_summary.csv").exists():
         s3 = pd.read_csv(d / "crabnet_mf3x_summary.csv")
         s3 = s3[s3.score == "recommended_mae"].set_index("method")
         if all(m in s3.index and s3.loc[m, "n_campaigns"] == 20 for m in ["random", "bofire"] + mf3):
+            name3 = {**name, "bofire": "BoFire at full fidelity"}
+            b3 = [m for m in ["bofire"] + mf3 if vs(s3, m) == "better than"]
+            best3 = s3.loc[["bofire"] + mf3, "mean"].idxmin()
+            at3 = (f"{join([name3[m] for m in b3])} beat random search" if b3 else "none of them beat random search") + f", and {name3[best3]} reached the lowest MAE"
             mf_result += (f" At three times the budget ({3 * mi['budget_B_gpu_hours']:.1f} GPU hours), random search reached {mae(s3, 'random')}~eV, two-stage screening {mae(s3, 'screen')}~eV ({dif(s3, 'screen')}), "
-                          f"Hyperband {mae(s3, 'hyperband')}~eV ({dif(s3, 'hyperband')}), TPE with Hyperband {mae(s3, 'tpe_hyperband')}~eV ({dif(s3, 'tpe_hyperband')}), and BoFire at full fidelity {mae(s3, 'bofire')}~eV ({dif(s3, 'bofire')}).")
+                          f"Hyperband {mae(s3, 'hyperband')}~eV ({dif(s3, 'hyperband')}), TPE with Hyperband {mae(s3, 'tpe_hyperband')}~eV ({dif(s3, 'tpe_hyperband')}), and BoFire at full fidelity {mae(s3, 'bofire')}~eV ({dif(s3, 'bofire')}); "
+                          f"at that budget, {at3}.")
+            mf3x_response = f" At three times the budget, {at3} ({mae(s3, best3)} against {mae(s3, 'random')}~eV for random search)."
     mo_best = bool(smo.loc["bofire_mobo", "ci_lo"] > smo.drop("bofire_mobo")["mean"].max())
     closing_mo = ("Bayesian optimization mapped the trade-off between accuracy and runtime better than the evolutionary and space-filling strategies" if mo_best else
                   f"BoFire's multi-objective strategy reached {hv('bofire_mobo')} of the best known hypervolume, against {hv('random')} for random search")
@@ -322,7 +329,7 @@ if complete:
         f"Hyperband and TPE with Hyperband (Optuna), which also run at 1/9 and 1/3, reached {mae(smf, 'hyperband')} and {mae(smf, 'tpe_hyperband')}~eV, and Bayesian optimization at full fidelity {mae(smf, 'bofire')}~eV. {gain}"
         + (f" BoFire's multi-fidelity strategy ran {100 * share9:.0f}\\% of its proposals at \\texttt{{train\\_frac}} = 1/9, so its recommendation rested on about {n_full('bofire_mf')} full-fidelity runs per campaign, "
            f"and it did {vs(smf, 'bofire_mf')} random search ({mae(smf, 'bofire_mf')}~eV)." + mfbo_fail_response if with_mfbo else "")
-        + " The fidelity parameter is therefore defined, measured with paired runs (Figure 3), and tested with multi-fidelity optimizers (Figure 7a)."
+        + mf3x_response + " The fidelity parameter is therefore defined, measured with paired runs (Figure 3), and tested with multi-fidelity optimizers (Figure 7a)."
     )
     v["NEW_TESTS_MD"] = (
         "\n\n**Multi-fidelity and multi-objective tests (20 campaigns per strategy).** "
@@ -335,6 +342,12 @@ if complete:
         f"(reference point {ref['mae_eV']:.3f} eV and {10 ** ref['log10_runtime_s']:.0f} s). Tables: `results/crabnet_mf_summary.csv`, `results/crabnet_mo_summary.csv`."
     )
     checks["BoFire MOBO has the highest mean hypervolume, its interval above the others' means"] = mo_best
+    # the introduction and the Usage Notes state these two
+    checks["screening beat random search at both budgets (introduction, Usage Notes)"] = bool(mf3x_response) and vs(smf, "screen") == "better than" and vs(s3, "screen") == "better than"
+    checks["BoFire at full fidelity has the lowest MAE at three times the budget (introduction, Usage Notes)"] = bool(mf3x_response) and best3 == "bofire"
+    for k in list(checks)[-2:]:
+        if not checks[k]:
+            print("WARNING, claim no longer holds, rewrite the text:", k, file=sys.stderr)
 
 # text that later analyses add (multi-fidelity and multi-objective tests)
 here = Path(__file__).resolve().parent.parent
