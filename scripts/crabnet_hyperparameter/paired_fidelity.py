@@ -60,6 +60,7 @@ parser.add_argument("paths", nargs="+", type=Path)
 parser.add_argument("--hours", type=float, default=0.75)
 parser.add_argument("--seed", type=int, default=2026)
 parser.add_argument("--boot", type=int, default=2000)
+parser.add_argument("--chosen", help="figure: the surrogate the rule picked (default: surrogate_comparison.json)")
 args = parser.parse_args()
 
 FIDELITIES = [1 / 9, 1 / 3, 1.0]
@@ -465,7 +466,7 @@ if args.mode == "figure":
     out_dir, stem = args.paths
     m = json.loads((out_dir / "measured.json").read_text())
     curves = pd.read_csv(out_dir / "surrogate_curves.csv")
-    chosen = json.loads((out_dir / "surrogate_comparison.json").read_text())["chosen"]
+    chosen = args.chosen or json.loads((out_dir / "surrogate_comparison.json").read_text())["chosen"]
     other = "rf" if chosen != "rf" else "hgbr"
     t = pd.read_csv(out_dir / "set_means.csv").dropna(subset=["mae_1/9", "mae_1/3", "mae_1"])
     t["g"] = np.where(t["group"] == "random", "random", "good")
