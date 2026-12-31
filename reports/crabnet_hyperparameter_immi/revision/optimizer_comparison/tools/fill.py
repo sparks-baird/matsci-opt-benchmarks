@@ -265,6 +265,14 @@ if complete:
                  f"Random search ran {n_full('random')} sets at full fidelity per campaign; screening ran about {n9('screen')} sets at 1/9 and the best {n_full('screen')} of them at full fidelity, and the Hyperband methods ran about {n_full('hyperband')} and {n_full('tpe_hyperband')} sets at full fidelity. "
                  f"Scoring instead the best set each campaign ran at any fidelity, which an optimizer could identify only by running it at full fidelity, gave differences from random search of {dif(sfd, 'hyperband')} for Hyperband and {dif(sfd, 'tpe_hyperband')} for TPE with Hyperband. "
                  f"BoFire at full fidelity did {vs(smf, 'bofire')} random search ({mae(smf, 'bofire')}~eV; {dif(smf, 'bofire')}).")
+    # the same test at three times the budget (results/crabnet_mf3x_summary.csv; every
+    # strategy but BoFire's multi-fidelity one, which would not finish in time)
+    if (d / "crabnet_mf3x_summary.csv").exists():
+        s3 = pd.read_csv(d / "crabnet_mf3x_summary.csv")
+        s3 = s3[s3.score == "recommended_mae"].set_index("method")
+        if all(m in s3.index and s3.loc[m, "n_campaigns"] == 20 for m in ["random", "bofire"] + mf3):
+            mf_result += (f" At three times the budget ({3 * mi['budget_B_gpu_hours']:.1f} GPU hours), random search reached {mae(s3, 'random')}~eV, two-stage screening {mae(s3, 'screen')}~eV ({dif(s3, 'screen')}), "
+                          f"Hyperband {mae(s3, 'hyperband')}~eV ({dif(s3, 'hyperband')}), TPE with Hyperband {mae(s3, 'tpe_hyperband')}~eV ({dif(s3, 'tpe_hyperband')}), and BoFire at full fidelity {mae(s3, 'bofire')}~eV ({dif(s3, 'bofire')}).")
     mo_best = bool(smo.loc["bofire_mobo", "ci_lo"] > smo.drop("bofire_mobo")["mean"].max())
     closing_mo = ("Bayesian optimization mapped the trade-off between accuracy and runtime better than the evolutionary and space-filling strategies" if mo_best else
                   f"BoFire's multi-objective strategy reached {hv('bofire_mobo')} of the best known hypervolume, against {hv('random')} for random search")
