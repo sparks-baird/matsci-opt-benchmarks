@@ -41,6 +41,7 @@ new CrabNet network for each Matbench fold). The optimizer comparison of Section
 | `edison/` | Edison query for the small-proxy to full-scale tuning reference (muP; FABOLAS). |
 | `new_refs_staging.bib` | Verified BibTeX entries merged into `../references.bib`. |
 | `analysis/` | JSON/CSV numbers behind the figures (data checks, Pareto fronts, fidelity, noise ablation, marginals, surrogate held-out accuracy, optimizer comparison). |
+| `paired_fidelity/` | Paired runs at `train_frac` = 1/9, 1/3 and 1: the surrogate selection rule (`selection_rule.md`, written before the analysis) and its result (`selection_result.json`), the measured correlations, noise ceilings and cost ratios (`measured.json`, `set_means.csv`), every result (`paired_runs_all.csv.gz`), and the comparison of the candidate surrogates with the runs (`surrogate_comparison.json`, `surrogate_curves.csv`). Made with `scripts/crabnet_hyperparameter/paired_fidelity.py`. |
 | `response-to-reviewers.tex` (+ `.pdf`) | Point-by-point response to the editor and the three reviewers. |
 | `manuscript_v0_submitted.tex` (+ `.pdf`) | Submitted version, latexdiff baseline. |
 | `manuscript_diff.tex`, `manuscript_diff.pdf` | Tracked changes, submitted vs revision (source and PDF). |
@@ -61,14 +62,16 @@ make-upload-folder.sh`), then in Editorial Manager:
    - clean revised manuscript: `manuscript.pdf`, with its LaTeX source `manuscript.tex`,
      `manuscript.bbl`, `references.bib`, `sn-jnl.cls`, `sn-mathphys-num.bst` and its eight
      figure files: `histograms_panel.pdf`, `pareto_rawdata.pdf`, `pareto_surrogate.pdf`,
-     `fidelity_surrogate.pdf`, `noise_ablation.pdf`, `optimizer_crabnet_convergence.pdf`,
+     `fidelity_measured.pdf`, `noise_ablation.pdf`, `optimizer_crabnet_convergence.pdf`,
      `optimizer_comparison.pdf` and `optimizer_crabnet_mf_mo.pdf`;
    - manuscript with tracked changes: `manuscript_diff.pdf` (source `manuscript_diff.tex`
      and `manuscript_diff.bbl`).
 3. Enter NSF DMR-1651668 (National Science Foundation, Division of Materials Research) in
    the Funding Information field. There are no other funders. The response letter says
    this field is filled in.
-4. Give the data availability as the version 2 Zenodo record,
+4. Give the data availability as the version 3 Zenodo record once it is published (it adds the
+   paired runs and the surrogate used in the article; replace `\vthreedoi` in `manuscript.tex`),
+   or else the version 2 record,
    [10.5281/zenodo.25814761](https://doi.org/10.5281/zenodo.25814761), if the form asks.
 5. Compare the PDF that Editorial Manager builds with `upload/manuscript.pdf`, then approve
    and submit.
@@ -110,11 +113,13 @@ bash make-upload-folder.sh
 Regenerate the Pareto-front figures used in the Technical Validation (writes PNG and
 vector PDF into `../figures/` and the numbers into `analysis/pareto_summary.json`). The
 data default to the version 2 table in `data/processed/crabnet_hyperparameter`; the
-surrogate is the random forest refit on version 2 (`surrogate_models.pkl` from the
-version 2 Zenodo record, [10.5281/zenodo.25814761](https://doi.org/10.5281/zenodo.25814761),
-or `scripts/crabnet_hyperparameter/fit_surrogates_v2.py`):
+surrogate is the monotone gradient boosting model chosen with the paired runs
+(`surrogate_models_hgbr_mono.pkl` from the version 3 Zenodo record, or
+`scripts/crabnet_hyperparameter/fit_surrogates_v2.py fit hgbr_mono ...`; the version 2 random
+forest, `surrogate_models.pkl` from the version 2 Zenodo record
+[10.5281/zenodo.25814761](https://doi.org/10.5281/zenodo.25814761), works the same way):
 
 ```
 python3 ../../../scripts/crabnet_hyperparameter/plot_pareto_fronts.py \
-  --surrogate /path/to/surrogate_models.pkl
+  --surrogate /path/to/surrogate_models_hgbr_mono.pkl
 ```
