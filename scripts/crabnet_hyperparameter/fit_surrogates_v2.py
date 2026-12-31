@@ -14,7 +14,8 @@ A third method, ``hgbr_mono``, is a candidate for the paired-fidelity comparison
 settings that the ``hgbr`` search picked (``hgbr_<DATA>_<OUTPUT>.json`` in HGBR_JSON_DIR,
 the ``heldout/`` folder of the released surrogates), with MAE and RMSE constrained to
 decrease and runtime to increase with ``train_frac``, and each output to increase with its
-own rank.
+own rank. Its runtime model is fit on log runtime, because fit on seconds the gradient
+boosting models predict negative runtimes for some sets at small ``train_frac``.
 
 Held-out accuracy uses ``GroupKFold(5)`` over hyperparameter sets, as in the notebook,
 with the same splits for the v1 and v2 values of the same runs. The hgbr folds reuse the
@@ -46,6 +47,8 @@ import numpy as np
 import pandas as pd
 import sklearn
 from scipy.stats import randint, uniform
+from sklearn.base import clone
+from sklearn.compose import TransformedTargetRegressor
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import GroupKFold, RandomizedSearchCV
@@ -126,7 +129,10 @@ def fit(method, data, output, table_path, v1_csv, out_dir):
                 f"{output}_rank": 1,
             }
         info["params"] = params
-        model = HistGradientBoostingRegressor(random_state=13, **params).fit(X, y)
+        model = HistGradientBoostingRegressor(random_state=13, **params)
+        if output == "runtime":  # on the log scale, so that predicted runtimes stay positive
+            model = TransformedTargetRegressor(model, func=np.log, inverse_func=np.exp, check_inverse=False)
+        model.fit(X, y)
     elif data == "v2":
         model = RandomForestRegressor(random_state=13, n_jobs=N_JOBS).fit(X, y)
     if data == "v2":
@@ -137,6 +143,8 @@ def fit(method, data, output, table_path, v1_csv, out_dir):
     for i, (tr, te) in enumerate(GroupKFold(n_splits=5).split(X, y, groups)):
         if method == "rf":
             m = RandomForestRegressor(random_state=13, n_jobs=N_JOBS)
+        elif method == "hgbr_mono":
+            m = clone(model)
         else:
             m = HistGradientBoostingRegressor(random_state=13, **params)
         m.fit(X.iloc[tr], y.iloc[tr])

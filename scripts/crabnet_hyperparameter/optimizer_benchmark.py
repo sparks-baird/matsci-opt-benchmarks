@@ -197,7 +197,9 @@ mode = sys.argv[1]
 
 
 def load_forest(forest_dir):
-    return {k: np.load(Path(forest_dir) / f"{k}.npy", mmap_mode="r") for k in ARRAYS}
+    forest = {k: np.load(Path(forest_dir) / f"{k}.npy", mmap_mode="r") for k in ARRAYS}
+    forest["log"] = (Path(forest_dir) / "log_target").exists()  # trees predict log runtime
+    return forest
 
 
 def predict(forest, X):
@@ -209,7 +211,8 @@ def predict(forest, X):
         left = forest["children_left"][node]
         leaf = left < 0
         if leaf.all():
-            return forest["value"][node].mean(axis=0)
+            v = forest["value"][node].mean(axis=0)
+            return np.exp(v) if forest["log"] else v
         feat = np.where(leaf, 0, forest["feature"][node]).astype(np.intp)
         go_left = X[rows, feat] <= forest["threshold"][node]
         node = np.where(leaf, node, np.where(go_left, left, forest["children_right"][node]))
@@ -220,6 +223,12 @@ if mode == "export":
 
     model = joblib.load(sys.argv[2])
     model = model[sys.argv[3]] if isinstance(model, dict) else model
+    forest_dir = Path(sys.argv[4])
+    forest_dir.mkdir(parents=True, exist_ok=True)
+    fitted = model
+    if hasattr(model, "regressor_"):  # TransformedTargetRegressor fit on log runtime
+        model = model.regressor_
+        (forest_dir / "log_target").touch()
     if hasattr(model, "_predictors"):
         # gradient boosting predicts baseline + the sum of its trees; with leaf values
         # n_trees x value + baseline, the mean over trees gives the same
@@ -243,8 +252,6 @@ if mode == "export":
         arrays["children_right"].append(np.where(leaf, -1, t["children_right"] + root))
         for k in ("feature", "threshold", "value"):
             arrays[k].append(t[k])
-    forest_dir = Path(sys.argv[4])
-    forest_dir.mkdir(parents=True, exist_ok=True)
     for (k, v), dt in zip(arrays.items(), [np.int32, np.int32, np.int16, np.float64, np.float64]):
         np.save(forest_dir / f"{k}.npy", np.concatenate(v).astype(dt))
     np.save(forest_dir / "roots.npy", roots.astype(np.int64))
@@ -254,9 +261,10 @@ if mode == "export":
     lo = np.array([thr[feat == j].min() if (feat == j).any() else 0.0 for j in range(model.n_features_in_)])
     hi = np.array([thr[feat == j].max() if (feat == j).any() else 1.0 for j in range(model.n_features_in_)])
     X = lo + np.random.default_rng(0).uniform(-0.1, 1.1, size=(500, len(lo))) * (hi - lo)
-    diff = np.abs(predict(load_forest(forest_dir), X) - model.predict(X)).max()
+    diff = np.abs(predict(load_forest(forest_dir), X) - fitted.predict(X)).max()
     info = {"n_trees": len(trees), "n_nodes": int(roots[-1] + len(trees[-1]["feature"])), "model": type(model).__name__}
     info |= {"n_features": int(model.n_features_in_), "max_abs_diff_to_sklearn": float(diff)}
+    info["log_target"] = model is not fitted
     info["sklearn_version"] = getattr(model, "_sklearn_version", "unknown")
     (forest_dir / "export.json").write_text(json.dumps(info, indent=2))
     print(info)
