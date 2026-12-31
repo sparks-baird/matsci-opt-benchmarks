@@ -10,7 +10,9 @@ Benchmarks (``BENCHMARKS``):
 
 - ``crabnet``: CrabNet v2 surrogate MAE (minimize; the random forest refit on the v2
   data, ``surrogates_v2/rf/mae.pkl``, published as key ``mae`` of ``surrogate_models.pkl``
-  in the version 2 Zenodo record, 10.5281/zenodo.25814761) at train_frac = 1 over 20 numeric
+  in the version 2 Zenodo record, 10.5281/zenodo.25814761, or the gradient boosting model
+  of the same record, ``surrogates_v2/hgbr/mae.pkl``; whichever ``export`` wrote to
+  BENCH_DIR/forests/crabnet) at train_frac = 1 over 20 numeric
   and 3 categorical hyperparameters with betas1 <= betas2 and
   emb_scaler + pos_scaler <= 1. Noise ``rank``: mae_rank ~ U(0, 1) (the deposited
   repeats); ``gauss``: constant Gaussian with the same root-mean-square deviation from
@@ -44,14 +46,16 @@ surrogates: mae_rank and runtime_rank ~ U(0, 1), drawn independently per evaluat
   (``budget.json``). Methods: random and bofire (SoboStrategy) at train_frac = 1,
   bofire_mf (MultiFidelityVarianceBasedStrategy, MultiTaskGP), hyperband (Optuna
   RandomSampler with HyperbandPruner, steps 1, 3, 9 = train_frac 1/9, 1/3, 1) and
-  tpe_hyperband (the same with TPESampler, a Bayesian method in the style of BOHB).
+  tpe_hyperband (the same with TPESampler, a Bayesian method in the style of BOHB), and
+  screen (two stages: random sets at train_frac = 1/9 for half the budget, then those
+  sets at 1 in order of their observed MAE at 1/9).
 - ``crabnet_mo`` (multi-objective): MAE and log10 A100 runtime at train_frac = 1, both
   minimized, 50 evaluations. Methods: random, sobol, nsga2 (pymoo), bofire_mobo
   (MoboStrategy).
 
 Usage (from the repository root, ``BENCH_DIR`` holds forests, manifest and results)::
 
-    python optimizer_benchmark.py export PKL KEY FOREST_DIR   # sklearn forest -> .npy
+    python optimizer_benchmark.py export PKL KEY FOREST_DIR   # sklearn trees -> .npy
     python optimizer_benchmark.py campaign BENCH NOISE METHOD SEED OUT.jsonl
     python optimizer_benchmark.py worker TASK_ID              # one Slurm array task
     python optimizer_benchmark.py manifest PHASE              # timing | full | crabnet
@@ -166,7 +170,7 @@ BENCHMARKS = {
 }
 FORESTS = {"crabnet", "particle_packing"}
 MFMO = {
-    "crabnet_mf": ["random", "bofire", "bofire_mf", "hyperband", "tpe_hyperband"],
+    "crabnet_mf": ["random", "bofire", "bofire_mf", "hyperband", "tpe_hyperband", "screen"],
     "crabnet_mo": ["random", "sobol", "nsga2", "bofire_mobo"],
 }
 MFMO_MODEL_BASED = ["bofire", "bofire_mf", "bofire_mobo"]  # resumed from their logs
@@ -216,16 +220,29 @@ if mode == "export":
 
     model = joblib.load(sys.argv[2])
     model = model[sys.argv[3]] if isinstance(model, dict) else model
-    trees = [e.tree_ for e in model.estimators_]
-    roots = np.cumsum([0] + [t.node_count for t in trees])[:-1]
+    if hasattr(model, "_predictors"):
+        # gradient boosting predicts baseline + the sum of its trees; with leaf values
+        # n_trees x value + baseline, the mean over trees gives the same
+        nodes = [p[0].nodes for p in model._predictors]
+        base = float(np.ravel(model._baseline_prediction)[0])
+        trees = []
+        for t in nodes:
+            leaf = t["is_leaf"].astype(bool)
+            trees.append({"children_left": np.where(leaf, -1, t["left"]), "children_right": np.where(leaf, -1, t["right"])})
+            trees[-1] |= {"feature": np.where(leaf, -2, t["feature_idx"]), "threshold": t["num_threshold"]}
+            trees[-1]["value"] = np.where(leaf, len(nodes) * t["value"] + base, 0.0)
+    else:
+        trees = [{"children_left": e.tree_.children_left, "children_right": e.tree_.children_right} for e in model.estimators_]
+        for t, e in zip(trees, model.estimators_):
+            t |= {"feature": e.tree_.feature, "threshold": e.tree_.threshold, "value": e.tree_.value[:, 0, 0]}
+    roots = np.cumsum([0] + [len(t["feature"]) for t in trees])[:-1]
     arrays = {k: [] for k in ARRAYS[:-1]}
     for root, t in zip(roots, trees):
-        leaf = t.children_left == -1
-        arrays["children_left"].append(np.where(leaf, -1, t.children_left + root))
-        arrays["children_right"].append(np.where(leaf, -1, t.children_right + root))
-        arrays["feature"].append(t.feature)
-        arrays["threshold"].append(t.threshold)
-        arrays["value"].append(t.value[:, 0, 0])
+        leaf = t["children_left"] == -1
+        arrays["children_left"].append(np.where(leaf, -1, t["children_left"] + root))
+        arrays["children_right"].append(np.where(leaf, -1, t["children_right"] + root))
+        for k in ("feature", "threshold", "value"):
+            arrays[k].append(t[k])
     forest_dir = Path(sys.argv[4])
     forest_dir.mkdir(parents=True, exist_ok=True)
     for (k, v), dt in zip(arrays.items(), [np.int32, np.int32, np.int16, np.float64, np.float64]):
@@ -238,7 +255,7 @@ if mode == "export":
     hi = np.array([thr[feat == j].max() if (feat == j).any() else 1.0 for j in range(model.n_features_in_)])
     X = lo + np.random.default_rng(0).uniform(-0.1, 1.1, size=(500, len(lo))) * (hi - lo)
     diff = np.abs(predict(load_forest(forest_dir), X) - model.predict(X)).max()
-    info = {"n_trees": len(trees), "n_nodes": int(roots[-1] + trees[-1].node_count)}
+    info = {"n_trees": len(trees), "n_nodes": int(roots[-1] + len(trees[-1]["feature"])), "model": type(model).__name__}
     info |= {"n_features": int(model.n_features_in_), "max_abs_diff_to_sklearn": float(diff)}
     info["sklearn_version"] = getattr(model, "_sklearn_version", "unknown")
     (forest_dir / "export.json").write_text(json.dumps(info, indent=2))
@@ -670,6 +687,17 @@ def run_mfmo(test, noise, method, seed, log_path, previous):
         P = feasible_sample("crabnet", 500, np.random.default_rng(seed))
         while not spent():
             evaluate([P[len(rows)]], [1.0])
+
+    elif method == "screen":
+        # crabnet_mf, two stages: the random sets above at train_frac = 1/9 until half
+        # the budget is spent, then the screened sets at 1, best observed MAE first
+        P = feasible_sample("crabnet", 2000, np.random.default_rng(seed))
+        while not rows or rows[-1]["cum_cost_s"] < budget / 2:
+            evaluate([P[len(rows)]], [1 / 9])
+        for i in np.argsort([r["observed"] for r in rows]):
+            if spent():
+                break
+            evaluate([P[i]], [1.0])
 
     elif method in ("hyperband", "tpe_hyperband"):
         import optuna
@@ -1527,7 +1555,8 @@ elif mode == "collect_mfmo":
     boot = lambda n: np.random.default_rng(0).integers(0, n, (n_boot, n))  # same resamples for every strategy
     budget = mf_budget()
     B = budget["B_s"] * MF_BUDGET_SCALE
-    REF_MAE = 0.3421  # best known noise-free MAE at train_frac = 1 (optimizer comparison)
+    # best known noise-free MAE at train_frac = 1 (optimizer comparison on the same surrogate)
+    REF_MAE = float(os.environ.get("CRABNET_REF_MAE", "0.3421"))
 
     def summary(camp, test, col, baselines):
         """Mean and 95% bootstrap interval per method; paired-by-seed differences."""
@@ -1654,9 +1683,10 @@ elif mode == "collect_mfmo":
     # ------------------------------------------------------------------- figure
     LABELS = {"random": "Random", "sobol": "Sobol", "nsga2": "NSGA-II (pymoo)", "bofire": "BoFire, train_frac = 1"}
     LABELS |= {"bofire_mf": "BoFire multi-fidelity", "hyperband": "Hyperband (Optuna)", "bofire_mobo": "BoFire MOBO"}
-    LABELS |= {"tpe_hyperband": "TPE + Hyperband (Optuna)"}
+    LABELS |= {"tpe_hyperband": "TPE + Hyperband (Optuna)", "screen": "Screening at 1/9, then 1"}
     colors = {"random": "#257de0", "sobol": "#00b894", "nsga2": "#ee7fac", "bofire": "#ec4647"}
     colors |= {"bofire_mf": "#6a4ce2", "hyperband": "#f2a600", "bofire_mobo": "#ec4647", "tpe_hyperband": "#00a3a3"}
+    colors |= {"screen": "#4d4d4d"}
     plt.rcParams.update({"font.size": 7, "axes.spines.top": False, "axes.spines.right": False})
     plt.rcParams.update({"axes.edgecolor": "#666666", "xtick.color": "#666666", "ytick.color": "#666666"})
     plt.rcParams.update({"axes.labelcolor": "#191919", "text.color": "#191919"})
@@ -1671,7 +1701,7 @@ elif mode == "collect_mfmo":
         axa.fill_between(c["gpu_hours"], c["mean"] - c["se"], c["mean"] + c["se"], color=colors[m], alpha=0.15, lw=0)
     axa.axhline(REF_MAE, color="#666666", lw=0.8, ls=":")
     # the first recommendations of the BoFire campaigns (up to 0.9 eV) run off the top
-    axa.set(xlabel="A100 GPU hours spent", ylabel="Noise-free MAE at train_frac = 1\nof the recommended set (eV)", xlim=(0, B / 3600), ylim=(0.33, 0.55))
+    axa.set(xlabel="A100 GPU hours spent", ylabel="Noise-free MAE at train_frac = 1\nof the recommended set (eV)", xlim=(0, B / 3600), ylim=(REF_MAE - 0.012, REF_MAE + 0.208))
     axa.grid(axis="y", color="#eeeeee", lw=0.5)
     axa.set_axisbelow(True)
     axa.legend(fontsize=5.5, frameon=False, title=f"{N_SEEDS} campaigns per strategy", title_fontsize=5.5)
