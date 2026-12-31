@@ -63,6 +63,13 @@ have = set(re.findall(r"\\label\{([^}]*)\}", cur))
 for lab, n in num.items():
     if lab not in have:
         diff = diff.replace("\\ref{%s}" % lab, str(n))
+# Table 2 is new; with wavy underlines it runs past the page, so in the markup it is set
+# one size smaller and marked by color alone.
+i = diff.index("\\label{tab:dictionary}")
+j = diff.index("\\end{table}", i)
+tab = diff[i:j].replace("\\footnotesize", "\\scriptsize", 1).replace("\\DIFaddFL{", "\\DIFaddtabFL{")
+diff = diff[:i] + tab + diff[j:]
+diff = diff.replace("\\begin{document}", "\\providecommand{\\DIFaddtabFL}[1]{{\\protect\\color{blue}#1}}\n\\begin{document}", 1)
 open(sys.argv[3], "w").write(diff)
 PY
 
