@@ -503,7 +503,7 @@ if args.mode == "figure":
     handles += [plt.Line2D([], [], ls="none", marker="o", color="#666666", ms=4, label="Measured (95% interval)")]
     handles += [plt.Line2D([], [], ls="none", marker="_", color="#666666", ms=8, mew=1.2, label="Ceiling set by run-to-run noise")]
     handles += [plt.Line2D([], [], ls=ls, color="#666666", lw=1, label=f"Surrogate: {model[s]}") for s, ls in [(chosen, "-"), (other, "--")]]
-    a.legend(handles=handles, fontsize=5.5, frameon=False, loc="lower right")
+    a.legend(handles=handles, fontsize=5.5, loc="lower right", framealpha=0.9, edgecolor="none")
     a.set_title("(c) Ranking agreement with full fidelity", loc="left", fontsize=7)
     a = ax[1, 1]
     a.add_patch(plt.Rectangle((0, 0.8), 0.1, 0.2, color="#e8e8e8", lw=0))
