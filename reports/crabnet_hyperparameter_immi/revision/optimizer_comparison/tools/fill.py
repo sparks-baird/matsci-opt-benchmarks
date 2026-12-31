@@ -236,12 +236,12 @@ if complete:
             dd = (okb.recommended_mae - rnd[okb.index]).to_numpy()
             db = dd[np.random.default_rng(0).integers(0, len(dd), (2000, len(dd)))].mean(axis=1)
             ok_lo, ok_hi = np.percentile(db, [2.5, 97.5])
-            fail_text = (f" In {n_fail} of its 20 campaigns, its Gaussian process model could not be fit (BoTorch's \\texttt{{ModelFittingError}}) after {100 * spent.min():.0f}\\% to {100 * spent.max():.0f}\\% of the budget had been spent; "
+            fail_text = (f" In {n_fail} of its 20 campaigns, its Gaussian process model could not be fit (BoTorch's \\texttt{{ModelFittingError}}; in the campaigns we replayed, every one of the 50 fitting attempts gave a covariance matrix that was not positive definite) after {100 * spent.min():.0f}\\% to {100 * spent.max():.0f}\\% of the budget had been spent; "
                          f"we scored these campaigns by the set they recommended when they stopped. The {len(okb)} campaigns that spent the whole budget did {versus(ok_lo, ok_hi)} random search on the same seeds "
                          f"({okb.recommended_mae.mean():.3f} against {rnd[okb.index].mean():.3f}~eV; difference {dd.mean():.3f}~eV, 95\\% interval {ok_lo:.3f} to {ok_hi:.3f}).")
             mfbo_fail_response = (f" In {n_fail} of its 20 campaigns its Gaussian process model could not be fit after {100 * spent.min():.0f}\\% to {100 * spent.max():.0f}\\% of the budget had been spent; "
                                   f"these campaigns were scored by the set they recommended when they stopped, and the {len(okb)} campaigns that spent the whole budget did {versus(ok_lo, ok_hi)} random search.")
-        mfbo_sentence = (f" BoFire's multi-fidelity strategy proposes a set by optimizing its acquisition function at full fidelity and runs it at the cheapest fidelity at which its model's predicted standard deviation exceeds 10\\% of the spread of all observed values. "
+        mfbo_sentence = (f" BoFire's multi-fidelity strategy proposes a set by optimizing its acquisition function at full fidelity and runs it at the cheapest fidelity at which its model's predicted standard deviation exceeds 10\\% of the spread of all observed values" + ("; with 23 inputs, the model is rarely more certain than that at \\texttt{train\\_frac} = 1/9" if share9 > 0.8 else "") + ". "
                          f"It ran {100 * share9:.0f}\\% of its proposals at \\texttt{{train\\_frac}} = 1/9, so its recommendation rested on about {n_full('bofire_mf')} full-fidelity runs per campaign, "
                          f"and it did {vs(smf, 'bofire_mf')} random search ({mae(smf, 'bofire_mf')}~eV; {dif(smf, 'bofire_mf')})." + fail_text)
     # each multi-fidelity method against random search at full fidelity, paired by seed
