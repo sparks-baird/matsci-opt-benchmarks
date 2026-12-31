@@ -17,8 +17,8 @@ code (a new network per Matbench fold), environment and GPU type (A100). Groups:
 writes RERUN_DIR/paired_fidelity/manifest.csv for ``rerun.py run --design
 paired_fidelity``. Runs are grouped in units of one set and one repeat (its three
 fidelities), and units are packed, longest first by the gradient boosting runtime
-prediction, into array tasks of about --hours of A100 time, repeat 0 first within each
-task.
+prediction, into array tasks of about --hours of A100 time, with the tasks of repeat 0
+first.
 """
 
 import argparse
@@ -119,13 +119,19 @@ runs["pred_runtime_hgbr"] = runtime.predict(
     features(runs, runs["train_frac"].to_numpy(), "runtime_rank")
 )
 
-# units of one set and repeat, longest first, each to the least loaded task
-unit = runs.groupby(["set_id", "repeat"])["pred_runtime_hgbr"].sum()
-load = np.zeros(int(np.ceil(unit.sum() / 3600 / args.hours)))
-task = {}
-for key in unit.sort_values(ascending=False).index:
-    task[key] = load.argmin()
-    load[task[key]] += unit[key]
+# units of one set and repeat, longest first, each to the least loaded task; the tasks
+# of repeat 0 come first, then repeat 1, then repeat 2, so an unfinished campaign still
+# has every set at every fidelity
+unit = runs.groupby(["repeat", "set_id"])["pred_runtime_hgbr"].sum()
+task, loads = {}, []
+for r in range(REPEATS):
+    load = np.zeros(int(np.ceil(unit.loc[r].sum() / 3600 / args.hours)))
+    for s in unit.loc[r].sort_values(ascending=False).index:
+        i = load.argmin()
+        task[(s, r)] = len(loads) + i
+        load[i] += unit.loc[(r, s)]
+    loads.extend(load)
+load = np.array(loads)
 runs["task"] = [task[k] for k in zip(runs["set_id"], runs["repeat"])]
 runs = runs.sort_values(["task", "repeat", "set_id", "train_frac"]).reset_index(drop=True)
 runs.insert(0, "run_id", np.arange(len(runs)))
