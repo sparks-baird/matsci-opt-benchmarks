@@ -17,6 +17,7 @@ Modes::
     python paired_fidelity.py design SURROGATE_DIR RERUN_DIR
     python paired_fidelity.py collect RERUN_DIR OUT_DIR
     python paired_fidelity.py measure OUT_DIR
+    python paired_fidelity.py surrogates OUT_DIR SETS_CSV V2_PARQUET NAME,MODEL_DIR,HELDOUT_PREFIX ...
 
 ``design`` writes RERUN_DIR/paired_fidelity/manifest.csv for ``rerun.py run --design
 paired_fidelity``. Runs are grouped in units of one set and one repeat (its three
@@ -32,6 +33,13 @@ means at each fidelity with bootstrap intervals, the ceiling that run-to-run noi
 on them, informativeness as in Sabanza-Gil et al. (2025; R^2 of a linear fit of the
 full-fidelity value on the low-fidelity value), overlap of the best sets, A100 cost
 ratios and the CPU vs A100 check, in OUT_DIR/measured.json and set_means.csv.
+
+``surrogates`` scores candidate surrogates by the rule in
+``reports/crabnet_hyperparameter_immi/revision/paired_fidelity/selection_rule.md``.
+MODEL_DIR holds mae.pkl and runtime.pkl; HELDOUT_PREFIX + ``mae_heldout.parquet`` holds
+the held-out predictions of fit_surrogates_v2.py. Writes OUT_DIR/surrogate_comparison.json
+and surrogate_curves.csv (each candidate's Spearman correlation with train_frac = 1 over
+the paired sets, noise-free, on a grid of train_frac).
 """
 
 import argparse
@@ -43,7 +51,7 @@ import numpy as np
 import pandas as pd
 
 parser = argparse.ArgumentParser()
-parser.add_argument("mode", choices=["design", "collect", "measure"])
+parser.add_argument("mode", choices=["design", "collect", "measure", "surrogates"])
 parser.add_argument("paths", nargs="+", type=Path)
 parser.add_argument("--hours", type=float, default=0.75)
 parser.add_argument("--seed", type=int, default=2026)
@@ -321,3 +329,111 @@ if args.mode == "measure":
               "R2", {f: round(g[f]["r2_linear"]["value"], 3) for f in ["1/9", "1/3"]})  # fmt: skip
     print("cost", {k: {f: round(v[f]["median_ratio"], 3) for f in ["1/9", "1/3"]} | {"n": v["n_units"]} for k, v in cost.items()})
     print("cpu vs a100", result["cpu_vs_a100"])
+
+if args.mode == "surrogates":
+    from scipy.stats import spearmanr
+
+    out_dir, sets_csv, v2_parquet, *specs = args.paths
+    TF = [1 / 9, 1 / 3, 1.0]
+    runs = pd.read_csv(out_dir / "paired_runs.csv")
+    fi = np.abs(np.log(runs["train_frac"].to_numpy())[:, None] - np.log(TF)).argmin(axis=1)
+    sets = pd.read_csv(sets_csv).set_index("set_id").sort_index()
+    S = sets.index.max() + 1
+    V = np.full((S, 3, 3), np.nan)  # measured MAE, set x repeat x fidelity
+    V[runs["set_id"].to_numpy(), runs["repeat"].to_numpy(), fi] = runs["mae"].to_numpy()
+    n = np.isfinite(V).sum(axis=1)
+    with np.errstate(invalid="ignore"):
+        M = np.nanmean(V, axis=1)
+    group = sets["group"].reindex(range(S)).to_numpy()
+    complete = (n > 0).all(axis=1)
+    members = {"random": group == "random", "good": np.char.startswith(group.astype(str), "good")}
+    a100 = runs[runs["source"] == "a100"].reset_index(drop=True)
+    v2 = pd.read_parquet(v2_parquet, columns=["run_id", "set_id", "mae"])
+    set_mae = v2.groupby("set_id")["mae"].mean()
+    best_runs = v2.loc[v2["set_id"].isin(set_mae.index[set_mae <= set_mae.quantile(0.1)]), "run_id"]
+
+    def spear(a, b):
+        return spearmanr(a, b)[0]
+
+    def rows_for(idx_s, tf, rank):
+        return features(sets.loc[idx_s].reset_index(drop=True), tf, rank)
+
+    n_sim = 50
+    s_, r_, f_ = np.nonzero(np.isfinite(V))  # the measured runs
+    U = np.random.default_rng(1).uniform(size=(n_sim, len(s_)))  # same draws for all
+    grid = [0.05, 0.1, 1 / 9, 0.2, 0.3, 1 / 3, 0.5, 0.75, 1.0]
+    crit, extra, curves = {}, {}, []
+    for spec in specs:
+        name, model_dir, heldout = str(spec).split(",")
+        mae_model = joblib.load(Path(model_dir) / "mae.pkl")
+        rt_model = joblib.load(Path(model_dir) / "runtime.pkl")
+        for m in (mae_model, rt_model):
+            if hasattr(m, "n_jobs"):
+                m.n_jobs = -1
+        P = {tf: mae_model.predict(rows_for(sets.index, tf, "mae_rank")) for tf in grid}
+        P = {tf: pd.Series(v, sets.index).reindex(range(S)).to_numpy() for tf, v in P.items()}
+        X = rows_for(s_, np.array(TF)[f_], "mae_rank")
+        X = pd.concat([X] * n_sim, ignore_index=True).assign(mae_rank=U.ravel())
+        sim = np.full((n_sim, S, 3, 3), np.nan)
+        sim[:, s_, r_, f_] = mae_model.predict(X).reshape(n_sim, -1)
+        with np.errstate(invalid="ignore"):
+            simM = np.nanmean(sim, axis=2)
+        rho, noise = {}, {}
+        for g, mask in members.items():
+            idx = np.nonzero(mask & complete)[0]
+            for i, f in [(0, "1/9"), (1, "1/3")]:
+                rho[f"{g} {f}"] = {
+                    "measured": spear(M[idx, i], M[idx, 2]),
+                    "surrogate_simulated": float(np.mean([spear(simM[k, idx, i], simM[k, idx, 2]) for k in range(n_sim)])),
+                    "surrogate_noise_free": spear(P[TF[i]][idx], P[1.0][idx]),
+                }  # fmt: skip
+            for i, f in enumerate(["1/9", "1/3", "1"]):
+                two = np.nonzero(mask & (n[:, i] >= 2))[0]
+                if len(two) < 5:
+                    continue
+                with np.errstate(invalid="ignore"):
+                    meas = np.nanmedian(np.nanstd(V[two, :, i], axis=1, ddof=1))
+                    sur = np.mean([np.nanmedian(np.nanstd(sim[k][two, :, i], axis=1, ddof=1)) for k in range(n_sim)])
+                noise[f"{g} {f}"] = {"measured_eV": float(meas), "surrogate_eV": float(sur)}
+        err = {g: np.abs(np.stack([P[tf] for tf in TF], axis=1) - M)[members_g] for g, members_g in [
+            ("random", group == "random"), ("good_other", group == ("good_hgbr" if name == "rf" else "good_rf"))]}  # fmt: skip
+        rt_pred = rt_model.predict(rows_for(a100["set_id"], a100["train_frac"].to_numpy(), "runtime_rank"))
+        held = pd.read_parquet(f"{heldout}mae_heldout.parquet")
+        crit[name] = {
+            "1_heldout_all": float((held["y_pred"] - held["y_true"]).abs().mean()),
+            "2_heldout_best10pct": float((held["y_pred"] - held["y_true"]).abs()[held["run_id"].isin(best_runs)].mean()),
+            "3_paired_values_random": float(np.nanmean(err["random"])),
+            "4_paired_values_good_not_own": float(np.nanmean(err["good_other"])),
+            "5_rankings_across_fidelities": float(np.mean([abs(v["surrogate_simulated"] - v["measured"]) for v in rho.values()])),
+            "6_runtime_log10": float(np.mean(np.abs(np.log10(np.clip(rt_pred, 1.0, None)) - np.log10(a100["runtime"])))),
+            "7_noise_log_ratio": float(np.mean([abs(np.log(v["surrogate_eV"] / v["measured_eV"])) for v in noise.values()])) if noise else np.nan,
+        }  # fmt: skip
+        rt = {tf: rt_model.predict(rows_for(sets.index, tf, "runtime_rank")) for tf in TF}
+        extra[name] = {
+            "spearman": rho, "noise": noise,
+            "runtime_ratio_median": {f: float(np.median(rt[tf] / np.clip(rt[1.0], 1e-9, None))) for f, tf in [("1/9", TF[0]), ("1/3", TF[1])]},
+            "n_a100_runs": len(a100),
+        }  # fmt: skip
+        for g, mask in members.items():
+            idx = np.nonzero(mask & complete)[0]
+            curves += [{"surrogate": name, "group": g, "train_frac": tf, "spearman": spear(P[tf][idx], P[1.0][idx])} for tf in grid]
+        print(name, {k: round(v, 4) for k, v in crit[name].items()}, flush=True)
+        del mae_model, rt_model
+
+    table = pd.DataFrame(crit).T
+    ranks = table.rank(axis=0, method="average")
+    total = ranks.sum(axis=1)
+    low = total.min()
+    if "hgbr" in total and total["hgbr"] <= low + 1:
+        chosen = "hgbr"
+    else:
+        tied = [c for c in ["rf", "hgbr_mono", *total.index] if c in total and total[c] == low]
+        chosen = tied[0]
+    result = {"criteria": crit, "ranks": ranks.to_dict(orient="index"), "rank_sum": total.to_dict(), "chosen": chosen, "details": extra}
+    result["n_sets_complete"] = {g: int((mask & complete).sum()) for g, mask in members.items()}
+    (out_dir / "surrogate_comparison.json").write_text(json.dumps(result, indent=1, default=float))
+    pd.DataFrame(curves).to_csv(out_dir / "surrogate_curves.csv", index=False)
+    print(table.round(4).to_string())
+    print("rank sums:", total.to_dict(), "-> chosen:", chosen)
+    for name, d in extra.items():
+        print(name, {k: (round(v["measured"], 3), round(v["surrogate_simulated"], 3), round(v["surrogate_noise_free"], 3)) for k, v in d["spearman"].items()})
