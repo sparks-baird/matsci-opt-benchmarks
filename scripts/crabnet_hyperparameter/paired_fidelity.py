@@ -1,9 +1,9 @@
 """Paired train_frac runs: how well cheap CrabNet runs predict full-fidelity results.
 
 Each v2 hyperparameter set was trained at one train_frac, so the fidelity correlations
-in the paper came from a surrogate. This design trains about 500 sets at train_frac =
-1/9, 1/3 and 1, three times each, with a new sample seed for every run, using the v2
-code (a new network per Matbench fold), environment and GPU type (A100). Groups:
+in the paper came from a surrogate. This design trains 500 sets at train_frac = 1/9,
+1/3 and 1, three times each, with a new sample seed for every run, using the v2 code (a
+new network per Matbench fold), environment and GPU type (A100). Groups:
 
 - random: 250 sets drawn uniformly from the feasible space (get_parameters and its two
   constraints; integer hyperparameters rounded, choices equally likely)
@@ -12,16 +12,30 @@ code (a new network per Matbench fold), environment and GPU type (A100). Groups:
   random forest or the v2 gradient boosting surrogate. A set in both lists is drawn
   only once.
 
-    python paired_fidelity.py design SURROGATE_DIR RERUN_DIR
+Modes::
 
-writes RERUN_DIR/paired_fidelity/manifest.csv for ``rerun.py run --design
+    python paired_fidelity.py design SURROGATE_DIR RERUN_DIR
+    python paired_fidelity.py collect RERUN_DIR OUT_DIR
+    python paired_fidelity.py measure OUT_DIR
+
+``design`` writes RERUN_DIR/paired_fidelity/manifest.csv for ``rerun.py run --design
 paired_fidelity``. Runs are grouped in units of one set and one repeat (its three
 fidelities), and units are packed, longest first by the gradient boosting runtime
 prediction, into array tasks of about --hours of A100 time, with the tasks of repeat 0
-first.
+first. The same runs, one per task, also ran on CPU nodes (design paired_fidelity_cpu)
+while the A100s were taken by their owners.
+
+``collect`` merges the A100 and CPU results with the manifest: OUT_DIR/paired_runs.csv
+has one result per run (the A100 one when both exist) and paired_runs_all.csv.gz every
+result. ``measure`` uses the measured runs only: Spearman correlations between the set
+means at each fidelity with bootstrap intervals, the ceiling that run-to-run noise puts
+on them, informativeness as in Sabanza-Gil et al. (2025; R^2 of a linear fit of the
+full-fidelity value on the low-fidelity value), overlap of the best sets, A100 cost
+ratios and the CPU vs A100 check, in OUT_DIR/measured.json and set_means.csv.
 """
 
 import argparse
+import json
 from pathlib import Path
 
 import joblib
@@ -29,11 +43,11 @@ import numpy as np
 import pandas as pd
 
 parser = argparse.ArgumentParser()
-parser.add_argument("mode", choices=["design"])
-parser.add_argument("surrogate_dir", type=Path)
-parser.add_argument("rerun_dir", type=Path)
+parser.add_argument("mode", choices=["design", "collect", "measure"])
+parser.add_argument("paths", nargs="+", type=Path)
 parser.add_argument("--hours", type=float, default=0.75)
 parser.add_argument("--seed", type=int, default=2026)
+parser.add_argument("--boot", type=int, default=2000)
 args = parser.parse_args()
 
 FIDELITIES = [1 / 9, 1 / 3, 1.0]
@@ -84,65 +98,226 @@ def features(df, train_frac, rank=None):
     return X if rank is None else X.assign(**{rank: 0.5})
 
 
-rng = np.random.default_rng(args.seed)
-random_sets = draw(rng, 250).assign(group="random")
 
-pool = draw(rng, 200_000)
-top = {}
-for name in ["rf", "hgbr"]:
-    model = joblib.load(args.surrogate_dir / name / "mae.pkl")
-    pool[f"pred_mae_{name}"] = model.predict(features(pool, 1.0, "mae_rank"))
-    pool[f"pool_rank_{name}"] = pool[f"pred_mae_{name}"].rank(method="first").astype(int)
-    top[name] = pool.index[pool[f"pool_rank_{name}"] <= 0.02 * len(pool)]
-    del model
-picked = []
-for name in ["rf", "hgbr"]:
-    candidates = np.setdiff1d(top[name], picked)
-    picked.extend(rng.choice(candidates, 125, replace=False))
-good_sets = pool.loc[picked].assign(group=["good_rf"] * 125 + ["good_hgbr"] * 125)
+if args.mode == "design":
+    surrogate_dir, rerun_dir = args.paths
+    rng = np.random.default_rng(args.seed)
+    random_sets = draw(rng, 250).assign(group="random")
 
-sets = pd.concat([random_sets, good_sets], ignore_index=True)
-for name in ["rf", "hgbr"]:  # predictions for the random sets too
-    model = joblib.load(args.surrogate_dir / name / "mae.pkl")
-    sets[f"pred_mae_{name}"] = model.predict(features(sets, 1.0, "mae_rank"))
-    del model
-sets.insert(0, "set_id", np.arange(len(sets)))
+    pool = draw(rng, 200_000)
+    top = {}
+    for name in ["rf", "hgbr"]:
+        model = joblib.load(surrogate_dir / name / "mae.pkl")
+        pool[f"pred_mae_{name}"] = model.predict(features(pool, 1.0, "mae_rank"))
+        pool[f"pool_rank_{name}"] = pool[f"pred_mae_{name}"].rank(method="first").astype(int)
+        top[name] = pool.index[pool[f"pool_rank_{name}"] <= 0.02 * len(pool)]
+        del model
+    picked = []
+    for name in ["rf", "hgbr"]:
+        candidates = np.setdiff1d(top[name], picked)
+        picked.extend(rng.choice(candidates, 125, replace=False))
+    good_sets = pool.loc[picked].assign(group=["good_rf"] * 125 + ["good_hgbr"] * 125)
 
-runs = sets.loc[sets.index.repeat(REPEATS * len(FIDELITIES))].reset_index(drop=True)
-runs["repeat"] = np.tile(np.repeat(np.arange(REPEATS), len(FIDELITIES)), len(sets))
-runs["train_frac"] = np.tile(FIDELITIES, REPEATS * len(sets))
-runs["fidelity"] = runs["train_frac"].map({1 / 9: "1/9", 1 / 3: "1/3", 1.0: "1"})
-# a new seed for every run (v1 and v2 used 0 to 999)
-runs["sample_seed"] = rng.choice(np.arange(1000, 1_000_000), len(runs), replace=False)
-runtime = joblib.load(args.surrogate_dir / "hgbr" / "runtime.pkl")
-runs["pred_runtime_hgbr"] = runtime.predict(
-    features(runs, runs["train_frac"].to_numpy(), "runtime_rank")
-)
+    sets = pd.concat([random_sets, good_sets], ignore_index=True)
+    for name in ["rf", "hgbr"]:  # predictions for the random sets too
+        model = joblib.load(surrogate_dir / name / "mae.pkl")
+        sets[f"pred_mae_{name}"] = model.predict(features(sets, 1.0, "mae_rank"))
+        del model
+    sets.insert(0, "set_id", np.arange(len(sets)))
 
-# units of one set and repeat, longest first, each to the least loaded task; the tasks
-# of repeat 0 come first, then repeat 1, then repeat 2, so an unfinished campaign still
-# has every set at every fidelity
-unit = runs.groupby(["repeat", "set_id"])["pred_runtime_hgbr"].sum()
-task, loads = {}, []
-for r in range(REPEATS):
-    load = np.zeros(int(np.ceil(unit.loc[r].sum() / 3600 / args.hours)))
-    for s in unit.loc[r].sort_values(ascending=False).index:
-        i = load.argmin()
-        task[(s, r)] = len(loads) + i
-        load[i] += unit.loc[(r, s)]
-    loads.extend(load)
-load = np.array(loads)
-runs["task"] = [task[k] for k in zip(runs["set_id"], runs["repeat"])]
-runs = runs.sort_values(["task", "repeat", "set_id", "train_frac"]).reset_index(drop=True)
-runs.insert(0, "run_id", np.arange(len(runs)))
+    runs = sets.loc[sets.index.repeat(REPEATS * len(FIDELITIES))].reset_index(drop=True)
+    runs["repeat"] = np.tile(np.repeat(np.arange(REPEATS), len(FIDELITIES)), len(sets))
+    runs["train_frac"] = np.tile(FIDELITIES, REPEATS * len(sets))
+    runs["fidelity"] = runs["train_frac"].map({1 / 9: "1/9", 1 / 3: "1/3", 1.0: "1"})
+    # a new seed for every run (v1 and v2 used 0 to 999)
+    runs["sample_seed"] = rng.choice(np.arange(1000, 1_000_000), len(runs), replace=False)
+    runtime = joblib.load(surrogate_dir / "hgbr" / "runtime.pkl")
+    runs["pred_runtime_hgbr"] = runtime.predict(
+        features(runs, runs["train_frac"].to_numpy(), "runtime_rank")
+    )
 
-out = args.rerun_dir / "paired_fidelity" / "manifest.csv"
-assert not (out.parent / "results").exists(), f"{out.parent} has results; leave them"
-out.parent.mkdir(parents=True, exist_ok=True)
-runs.to_csv(out, index=False)
-sets.to_csv(out.parent / "sets.csv", index=False)
-print(runs.groupby("group")["set_id"].nunique().to_dict())
-print(f"{len(runs)} runs, {runs['pred_runtime_hgbr'].sum() / 3600:.0f} predicted A100 hours")
-print(runs.groupby(["group", "fidelity"])["pred_runtime_hgbr"].median().round(0).unstack())
-print(f"{len(load)} tasks, predicted hours per task: median {np.median(load) / 3600:.2f}, max {load.max() / 3600:.2f}")
-print(sets.groupby("group")[["pred_mae_rf", "pred_mae_hgbr"]].median().round(3))
+    # units of one set and repeat, longest first, each to the least loaded task; the tasks
+    # of repeat 0 come first, then repeat 1, then repeat 2, so an unfinished campaign still
+    # has every set at every fidelity
+    unit = runs.groupby(["repeat", "set_id"])["pred_runtime_hgbr"].sum()
+    task, loads = {}, []
+    for r in range(REPEATS):
+        load = np.zeros(int(np.ceil(unit.loc[r].sum() / 3600 / args.hours)))
+        for s in unit.loc[r].sort_values(ascending=False).index:
+            i = load.argmin()
+            task[(s, r)] = len(loads) + i
+            load[i] += unit.loc[(r, s)]
+        loads.extend(load)
+    load = np.array(loads)
+    runs["task"] = [task[k] for k in zip(runs["set_id"], runs["repeat"])]
+    runs = runs.sort_values(["task", "repeat", "set_id", "train_frac"]).reset_index(drop=True)
+    runs.insert(0, "run_id", np.arange(len(runs)))
+
+    out = rerun_dir / "paired_fidelity" / "manifest.csv"
+    assert not (out.parent / "results").exists(), f"{out.parent} has results; leave them"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    runs.to_csv(out, index=False)
+    sets.to_csv(out.parent / "sets.csv", index=False)
+    print(runs.groupby("group")["set_id"].nunique().to_dict())
+    print(f"{len(runs)} runs, {runs['pred_runtime_hgbr'].sum() / 3600:.0f} predicted A100 hours")
+    print(runs.groupby(["group", "fidelity"])["pred_runtime_hgbr"].median().round(0).unstack())
+    print(f"{len(load)} tasks, predicted hours per task: median {np.median(load) / 3600:.2f}, max {load.max() / 3600:.2f}")
+    print(sets.groupby("group")[["pred_mae_rf", "pred_mae_hgbr"]].median().round(3))
+
+if args.mode == "collect":
+    rerun_dir, out_dir = args.paths
+    out_dir.mkdir(parents=True, exist_ok=True)
+    manifest = pd.read_csv(rerun_dir / "paired_fidelity" / "manifest.csv")
+    records = []
+    for design, source in [("paired_fidelity", "a100"), ("paired_fidelity_cpu", "cpu")]:
+        for path in sorted((rerun_dir / design / "results").glob("task_*.jsonl")):
+            for line in path.open():
+                try:  # a task killed mid-write can leave a partial line
+                    records.append(json.loads(line) | {"source": source})
+                except json.JSONDecodeError:
+                    pass
+    res = pd.json_normalize(records)
+    res = res.rename(columns={"scores.mae.mean": "mae", "scores.rmse.mean": "rmse"})
+    if "error" not in res:
+        res["error"] = np.nan
+    folds = [f"fold_scores.fold_{i}.mae" for i in range(5)]
+    keep = ["run_id", "source", "gpu", "host", "threads", "finished", "error", "mae", "rmse",
+            "runtime", "model_size", *folds]  # fmt: skip
+    cols = ["run_id", "set_id", "group", "repeat", "fidelity", "train_frac", "sample_seed",
+            "pred_mae_rf", "pred_mae_hgbr", "pred_runtime_hgbr"]  # fmt: skip
+    every = manifest[cols].merge(res.reindex(columns=keep), on="run_id")
+    every.to_csv(out_dir / "paired_runs_all.csv.gz", index=False)
+    ok = every[every["error"].isna() & every["mae"].notna()]
+    one = ok.assign(cpu=ok["source"] == "cpu").sort_values(["run_id", "cpu", "finished"])
+    one = one.drop_duplicates("run_id").drop(columns="cpu")
+    one.to_csv(out_dir / "paired_runs.csv", index=False)
+    print(f"{len(every)} results ({every['error'].notna().sum()} failed); {len(one)} of {len(manifest)} runs")
+    print(one.groupby(["group", "fidelity"])["source"].value_counts().unstack().fillna(0).astype(int))
+
+if args.mode == "measure":
+    from scipy.stats import pearsonr, spearmanr
+
+    out_dir = args.paths[0]
+    runs = pd.read_csv(out_dir / "paired_runs.csv")
+    FID = ["1/9", "1/3", "1"]
+    fi = np.abs(np.log(runs["train_frac"].to_numpy())[:, None] - np.log([1 / 9, 1 / 3, 1])).argmin(axis=1)
+    runs["fidelity"] = np.array(FID)[fi]
+    sets = pd.read_csv(out_dir / "paired_runs_all.csv.gz", usecols=["set_id", "group", "pred_mae_rf", "pred_mae_hgbr"])
+    sets = sets.drop_duplicates("set_id").set_index("set_id").sort_index()
+    # MAE of each run as set x repeat x fidelity
+    V = np.full((sets.index.max() + 1, 3, 3), np.nan)
+    V[runs["set_id"].to_numpy(), runs["repeat"].to_numpy(), fi] = runs["mae"].to_numpy()
+    n = np.isfinite(V).sum(axis=1)  # repeats per set and fidelity
+    with np.errstate(invalid="ignore"):
+        M = np.nanmean(V, axis=1)  # set means per fidelity
+    complete = (n > 0).all(axis=1)
+    table = sets.assign(**{f"mae_{f}": M[sets.index, i] for i, f in enumerate(FID)})
+    table = table.assign(**{f"n_{f}": n[sets.index, i] for i, f in enumerate(FID)})
+    table.to_csv(out_dir / "set_means.csv")
+
+    def spear(a, b):
+        ok = np.isfinite(a) & np.isfinite(b)
+        return spearmanr(a[ok], b[ok])[0] if ok.sum() > 3 else np.nan
+
+    def retest(idx, i):
+        # single-run Spearman between two repeats of the same sets at fidelity i
+        return np.nanmean([spear(V[idx, a, i], V[idx, b, i]) for a, b in [(0, 1), (0, 2), (1, 2)]])
+
+    def stats(idx):
+        out = {}
+        k10 = max(1, int(round(0.1 * len(idx))))
+        best_full = set(idx[np.argsort(M[idx, 2])[:k10]])
+        for i, f in [(0, "1/9"), (1, "1/3")]:
+            rho = spear(M[idx, i], M[idx, 2])
+            r1, rf = retest(idx, i), retest(idx, 2)
+            kf, k1 = n[idx, i].mean(), n[idx, 2].mean()
+            rel = [k * r / (1 + (k - 1) * r) for k, r in [(kf, r1), (k1, rf)]]
+            ceiling = float(np.sqrt(rel[0] * rel[1]))
+            top_f = idx[np.argsort(M[idx, i])]
+            out[f] = {
+                "spearman": rho,
+                "noise_ceiling": ceiling,
+                "spearman_over_ceiling": rho / ceiling,
+                "r2_linear": pearsonr(M[idx, i], M[idx, 2])[0] ** 2,
+                "single_run_retest_spearman": r1,
+                "single_run_retest_spearman_full": rf,
+                "best10pct_overlap": len(best_full & set(top_f[:k10])) / k10,
+                "best10pct_kept_in_best_third": len(best_full & set(top_f[: int(np.ceil(len(idx) / 3))])) / k10,
+            }
+        out["1/9 vs 1/3"] = {"spearman": spear(M[idx, 0], M[idx, 1])}
+        return out
+
+    def flat(d, prefix=""):
+        return {f"{prefix}{k}|{kk}": v for k, sub in d.items() for kk, v in sub.items()}
+
+    rng = np.random.default_rng(0)
+    groups = {"random": ["random"], "good": ["good_rf", "good_hgbr"], "good_rf": ["good_rf"], "good_hgbr": ["good_hgbr"]}
+    result = {"n_runs": len(runs), "runs_by_source": runs["source"].value_counts().to_dict(), "groups": {}}
+    for name, members in groups.items():
+        idx = np.array([s for s in sets.index[sets["group"].isin(members)] if complete[s]], dtype=int)
+        if len(idx) < 5:
+            continue
+        point = stats(idx)
+        boot = pd.DataFrame([flat(stats(rng.choice(idx, len(idx)))) for _ in range(args.boot)])
+        ci = {c: [float(boot[c].quantile(0.025)), float(boot[c].quantile(0.975))] for c in boot}
+        for c, v in flat(point).items():
+            f, key = c.split("|")
+            point[f][key] = {"value": float(v), "ci95": ci[c]}
+        median_mae = {f: float(np.median(M[idx, i])) for i, f in enumerate(FID)}
+        repeats = {f: int(n[idx, i].sum()) for i, f in enumerate(FID)}
+        sd = {f: float(np.nanmedian(np.nanstd(V[idx][n[idx, i] >= 2, :, i], axis=1, ddof=1))) for i, f in enumerate(FID)}
+        result["groups"][name] = point | {
+            "n_sets": len(idx), "runs": repeats, "median_mae_eV": median_mae, "median_within_set_sd_eV": sd,
+        }  # fmt: skip
+
+    # best tenth of the random sets, chosen by repeat 0 at train_frac = 1 and measured on
+    # repeats 1 and 2, so that the noise in the selection does not enter the correlation
+    idx = np.array([s for s in sets.index[sets["group"] == "random"] if complete[s] and np.isfinite(V[s, 0, 2])], dtype=int)
+    best = idx[np.argsort(V[idx, 0, 2])[: max(1, int(round(0.1 * len(idx))))]]
+    with np.errstate(invalid="ignore"):
+        later = np.nanmean(V[:, 1:, :], axis=1)
+    best = best[np.isfinite(later[best]).all(axis=1)]
+    sub = {}
+    for i, f in [(0, "1/9"), (1, "1/3")] if len(best) > 3 else []:
+        vals = [spear(later[b, i], later[b, 2]) for b in (rng.choice(best, len(best)) for _ in range(args.boot))]
+        sub[f] = {"spearman": spear(later[best, i], later[best, 2]), "ci95": np.nanpercentile(vals, [2.5, 97.5]).tolist()}
+    result["random_best_tenth_by_repeat0"] = {"n_sets": len(best), **sub}
+
+    # A100 cost: runtime at 1/9 and 1/3 over runtime at 1 for the same set and repeat,
+    # all three on the A100 (one task, so one GPU)
+    a100 = runs[runs["source"] == "a100"].pivot_table(index=["group", "set_id", "repeat"], columns="fidelity", values="runtime")
+    a100 = a100.reindex(columns=FID).dropna()
+    cost = {}
+    for name, members in groups.items():
+        g = a100[a100.index.get_level_values("group").isin(members)]
+        cost[name] = {"n_units": len(g)}
+        for f in ["1/9", "1/3"]:
+            r = g[f] / g["1"]
+            cost[name][f] = {
+                "median_ratio": float(r.median()), "iqr": r.quantile([0.25, 0.75]).tolist(),
+                "total_ratio": float(g[f].sum() / g["1"].sum()),
+            }  # fmt: skip
+        cost[name]["median_runtime_s"] = g.median().to_dict()
+    result["a100_cost"] = cost
+
+    # CPU vs A100 for runs done on both, against the difference of two repeats
+    every = pd.read_csv(out_dir / "paired_runs_all.csv.gz")
+    every = every[every["error"].isna() & every["mae"].notna()]
+    both = every.pivot_table(index="run_id", columns="source", values="mae")
+    both = both.reindex(columns=["a100", "cpu"]).dropna()
+    d = both["cpu"] - both["a100"]
+    rep = np.diff(V[:, :2, :], axis=1).ravel()
+    rep = rep[np.isfinite(rep)]
+    result["cpu_vs_a100"] = {
+        "n_runs": len(d), "mean_diff_eV": float(d.mean()), "se_eV": float(d.std(ddof=1) / np.sqrt(len(d))) if len(d) > 1 else None,
+        "sd_diff_eV": float(d.std(ddof=1)) if len(d) > 1 else None,
+        "sd_diff_two_repeats_eV": float(np.std(rep, ddof=1)) if len(rep) > 1 else None,
+        "spearman": spear(both["cpu"].to_numpy(), both["a100"].to_numpy()) if len(d) > 3 else None,
+    }  # fmt: skip
+    (out_dir / "measured.json").write_text(json.dumps(result, indent=1, default=float))
+    for name, g in result["groups"].items():
+        print(name, g["n_sets"], "sets;", {f: round(g[f]["spearman"]["value"], 3) for f in ["1/9", "1/3"]},
+              "ceiling", {f: round(g[f]["noise_ceiling"]["value"], 3) for f in ["1/9", "1/3"]},
+              "R2", {f: round(g[f]["r2_linear"]["value"], 3) for f in ["1/9", "1/3"]})  # fmt: skip
+    print("cost", {k: {f: round(v[f]["median_ratio"], 3) for f in ["1/9", "1/3"]} | {"n": v["n_units"]} for k, v in cost.items()})
+    print("cpu vs a100", result["cpu_vs_a100"])
