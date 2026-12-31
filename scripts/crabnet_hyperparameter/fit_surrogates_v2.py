@@ -10,6 +10,12 @@ Two released methods, both on the 27-column layout of
   ``RandomizedSearchCV`` of the Space's ``train_surrogate.py``
   (``surrogate_models_hgbr_opt.pkl``)
 
+A third method, ``hgbr_mono``, is a candidate for the paired-fidelity comparison: the
+settings that the ``hgbr`` search picked (``hgbr_<DATA>_<OUTPUT>.json`` in HGBR_JSON_DIR,
+the ``heldout/`` folder of the released surrogates), with MAE and RMSE constrained to
+decrease and runtime to increase with ``train_frac``, and each output to increase with its
+own rank.
+
 Held-out accuracy uses ``GroupKFold(5)`` over hyperparameter sets, as in the notebook,
 with the same splits for the v1 and v2 values of the same runs. The hgbr folds reuse the
 hyperparameters that its search picked on all runs. Runtime uses the A100 runs only
@@ -110,6 +116,17 @@ def fit(method, data, output, table_path, v1_csv, out_dir):
         model, params = hgbr_search(X, y)
         params = {k: (v.item() if hasattr(v, "item") else v) for k, v in params.items()}
         info["params"] = params
+    elif method == "hgbr_mono":
+        # the released hgbr settings, monotone in train_frac and in the output's own rank
+        hgbr = Path(os.environ["HGBR_JSON_DIR"])  # heldout/ of the released surrogates
+        params = json.loads((hgbr / f"hgbr_{data}_{output}.json").read_text())["params"]
+        if output != "model_size":
+            params["monotonic_cst"] = {
+                "train_frac": 1 if output == "runtime" else -1,
+                f"{output}_rank": 1,
+            }
+        info["params"] = params
+        model = HistGradientBoostingRegressor(random_state=13, **params).fit(X, y)
     elif data == "v2":
         model = RandomForestRegressor(random_state=13, n_jobs=N_JOBS).fit(X, y)
     if data == "v2":
