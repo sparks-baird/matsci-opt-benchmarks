@@ -22,6 +22,36 @@ new CrabNet network for each Matbench fold). The optimizer comparison of Section
    referenced reading list). Verbatim transcript in
    [`edison-rubber-duck-transcript.md`](./edison-rubber-duck-transcript.md).
 
+## Claims that no longer hold (to reword)
+
+`optimizer_comparison/tools/fill.py` checks the qualitative claims of the manuscript and the
+response against the results. On the final campaigns (480, 200 and 100, all complete), three
+claims fail. Their sentences have not been changed yet. Gains are paired by seed over 20 seeds,
+with 95% bootstrap intervals; files are in `optimizer_comparison/results/`.
+
+1. **"CrabNet separates less sharply than every Olympus benchmark (epsilon2)"**: manuscript
+   line 252 ("CrabNet did not separate the strategies more sharply than the other
+   benchmarks", 0.57 against 0.56 to 0.71) and response line 177 ("it separates the
+   strategies slightly less sharply than the Olympus emulators and test functions"). Share of
+   the rank variance of the gain explained by the strategy (epsilon squared, each benchmark's
+   own noise, `separation.csv`): CrabNet 0.573, against Branin 0.563, Suzuki-i 0.569, HPLC
+   0.588, Styblinski-Tang 0.618, OER plate 0.670, fullerenes 0.684 and Levy 0.706. CrabNet is
+   third lowest of eight, above Branin and Suzuki-i.
+2. **"the measured noise does not significantly change the best point found on CrabNet
+   (every 95% interval includes 0)"**: manuscript line 256 ("adding it did not significantly
+   change the best point found by any strategy at this budget") and response line 177 ("does
+   not significantly change the best point found at this budget"). Gain with the measured
+   noise minus gain without noise (`noise_effect.csv`): Ax -0.085 (-0.159 to -0.018) and Ax
+   with SAASBO -0.125 (-0.204 to -0.052) exclude 0; the genetic algorithm -0.048 (-0.097 to
+   0.001) and BoFire -0.032 (-0.124 to 0.070) include it. Random, grid, Sobol and Latin
+   hypercube evaluate the same points with and without noise, so their difference is 0.
+3. **"SAASBO beats BoFire and random on CrabNet (intervals above 0)"**: manuscript line 254
+   ("and better than BoFire (0.03, 95% interval -0.06 to 0.11)") and response line 177 ("and
+   beat BoFire"). SAASBO's gain minus BoFire's with the measured noise (`saasbo_check.csv`):
+   +0.026 (-0.058 to 0.108), SAASBO ahead on 10 of 20 seeds. Against random search it holds:
+   +0.275 (0.193 to 0.359). Without noise and with constant noise the BoFire interval is above
+   0: +0.118 (0.014 to 0.222) and +0.135 (0.021 to 0.252).
+
 ## Versions
 
 | Version | Where | Notes |
