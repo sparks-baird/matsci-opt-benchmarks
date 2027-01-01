@@ -10,7 +10,7 @@
 \toprule
 \textbf{Benchmark} & \textbf{Dim.} & \textbf{Variables} & \textbf{Constraints} & \textbf{Objectives} & \textbf{Fidelity and cost} & \textbf{Noise} & \textbf{Data} \\
 \midrule
-CrabNet v2 (this work) & 23 & 20 numeric (10 integer), 3 categorical & $\beta_1 \le \beta_2$; emb.\ + pos.\ scaler $\le 1$ & accuracy (MAE or RMSE) against runtime; model size & \texttt{train\_frac}; measured A100 runtime & measured repeats, uneven (0.067) & real training runs (173,203) \\
+CrabNet v2 (this work) & 23 & 20 numeric (10 integer), 3 categorical & $\beta_1 \le \beta_2$; emb.\ + pos.\ scaler $\le 1$ & accuracy (MAE or RMSE) against runtime; model size & \texttt{train\_frac}; measured A100 runtime & measured repeats, uneven (0.091) & real training runs (173,203) \\
 Particle packing~\cite{Existing08_Baird2023_HardSphere} & 8 & 8 continuous & $\sigma_1 \le \sigma_2 \le \sigma_3$; $c_1 + c_2 \le 1$ & two packing fractions, run times & possible (particle count, box size); run times & simulated repeats, uneven (6.0) & simulations \\
 Olympus~\cite{Existing15_Hase2021_Olympus} \texttt{fullerenes} & 3 & 3 continuous & none & product fraction & none & emulator (0.084) & experiments (246) \\
 Olympus \texttt{suzuki\_i} & 4 & 3 continuous, 1 categorical (8 ligands) & none & yield, turnover & none & emulator (0.29) & experiments (89) \\

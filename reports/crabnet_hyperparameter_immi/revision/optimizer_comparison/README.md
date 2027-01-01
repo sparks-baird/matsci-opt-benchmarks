@@ -9,17 +9,17 @@ Code: `scripts/crabnet_hyperparameter/optimizer_benchmark.py` (campaigns, tables
 figures), `olympus_bridge.py` (Olympus in its own Python 3.7 container) and
 `optimizer_benchmark_orc.sh` (containers, Slurm submission, resubmission, collect).
 
-## Results (collected 23:33 UTC on 30 December 2026: 3,040 of 3,040 campaigns)
+## Results (collected 01:34 UTC on 1 January 2027: 3,040 of 3,040 campaigns)
 
 **What sets CrabNet apart (feature table below).** Of the nine benchmarks, CrabNet is the only one that is high-dimensional and built from real or simulated data (Styblinski-Tang also has 23 inputs but is analytic; the others have 3 to 8), and the only one with a fidelity parameter whose cost was measured (`train_frac`, A100 runtime). It also has mixed variables, linear constraints, noise measured from repeated runs, and a trade-off between accuracy and runtime (MAE and RMSE act as one objective). `suzuki_i` has two objectives and particle packing has several outputs and possible fidelity settings, with 4 and 8 inputs.
 
-**Ranking result (single objective, full fidelity, which is all these campaigns test).** CrabNet ranks the strategies much as the other benchmarks do and does not separate them more sharply. Its ranking agrees with the consensus of the other eight benchmarks (Spearman 0.86), and the strategy explains less of the variation in the gain on CrabNet (epsilon squared 0.50) than on any Olympus emulator or test function (0.56 to 0.71). On almost every benchmark the model-based strategies lead, the space-filling designs and the GA stay near random search, and grid search is erratic (good on fullerenes and suzuki_i, whose best points lie on the bounds of the space, which the grid levels include, and far below random on HPLC, Levy and Styblinski-Tang). CrabNet is one of the hard benchmarks: the model-based strategies reach a mean gain of 0.30, as on HPLC (0.36) and the 23-D Styblinski-Tang function (0.23), against 0.67 to 0.88 on the 2- to 5-D benchmarks.
+**Ranking result (single objective, full fidelity, which is all these campaigns test).** CrabNet ranks the strategies much as the other benchmarks do and does not separate them more sharply. Its ranking agrees with the consensus of the other eight benchmarks (Spearman 0.74), and the strategy explains less of the variation in the gain on CrabNet (epsilon squared 0.57) than on any Olympus emulator or test function (0.56 to 0.71). On almost every benchmark the model-based strategies lead, the space-filling designs and the GA stay near random search, and grid search is erratic (good on fullerenes and suzuki_i, whose best points lie on the bounds of the space, which the grid levels include, and far below random on HPLC, Levy and Styblinski-Tang). CrabNet is one of the hard benchmarks: the model-based strategies reach a mean gain of 0.27, as on HPLC (0.36) and the 23-D Styblinski-Tang function (0.23), against 0.67 to 0.88 on the 2- to 5-D benchmarks.
 
-**SAASBO check.** SAASBO assumes that only a few inputs matter. Paired by seed (own noise), its gain minus that of default Ax is 0.04 (95% interval −0.06 to 0.14) on CrabNet and −0.17 (95% interval −0.22 to −0.12) on Styblinski-Tang, where every input matters equally; minus BoFire 0.22 (95% interval 0.05 to 0.40) and −0.13 (95% interval −0.19 to −0.06); minus random 0.46 (95% interval 0.29 to 0.63) and 0.11 (95% interval 0.04 to 0.18). The v2 surrogate's MAE depends mostly on a few inputs: alpha and criterion explain 57% of its variance and, with emb_scaler and epochs_step, 80% (first-order shares over 200,000 feasible random sets at train_frac = 1; all first-order shares sum to 88%), and 16 of the 23 inputs have total effects below 0.5% each. Table: `results/saasbo_check.csv` and `results/importance.csv`.
+**SAASBO check.** SAASBO assumes that only a few inputs matter. Paired by seed (own noise), its gain minus that of default Ax is −0.03 (95% interval −0.10 to 0.04) on CrabNet and −0.17 (95% interval −0.22 to −0.12) on Styblinski-Tang, where every input matters equally; minus BoFire 0.03 (95% interval −0.06 to 0.11) and −0.13 (95% interval −0.19 to −0.06); minus random 0.27 (95% interval 0.19 to 0.36) and 0.11 (95% interval 0.04 to 0.18). The surrogate's MAE depends mostly on a few inputs: alpha and emb_scaler explain 57% of its variance and, with criterion and epochs_step, 80% (first-order shares over 200,000 feasible random sets at train_frac = 1; all first-order shares sum to 90%), and 16 of the 23 inputs have total effects below 0.5% each. Table: `results/saasbo_check.csv` and `results/importance.csv`.
 
-**Noise.** CrabNet's measured noise is small next to the spread of MAE over the space (RMS 0.009 eV against an SD of 0.134 eV), so adding it does not significantly change the best point found by any strategy. It is smallest where the MAE is lowest (RMS 0.005 eV among the best tenth of the points sampled by random search and the space-filling designs, 0.008 eV over all of them). Constant Gaussian noise of the same average size gives the same ranking of the strategies (Spearman 0.95 between the two rankings) but costs more: the best point found by the model-based strategies loses 0.05 of gain on average with constant noise and none with the measured noise, and for the non-adaptive designs the best observation, the point a user would pick, loses 0.11 against 0.03. A constant-noise stand-in would overstate what noise costs on this problem. The particle-packing surrogate is the opposite case: at 1,000 particles its noise is six times the spread of its noise-free values, and with that noise the model-based strategies lose their whole advantage (mean gain 0.82 without noise, 0.03 with it).
+**Noise.** CrabNet's measured noise is small next to the spread of MAE over the space (RMS 0.011 eV against an SD of 0.124 eV), so adding it does not significantly change the best point found by any strategy. It is smallest where the MAE is lowest (RMS 0.011 eV among the best tenth of the points sampled by random search and the space-filling designs, 0.010 eV over all of them). Constant Gaussian noise of the same average size gives the same ranking of the strategies (Spearman 1.00 between the two rankings) but costs more: the best point found by the model-based strategies loses 0.09 of gain on average with constant noise and 0.08 with the measured noise, and for the non-adaptive designs the best observation, the point a user would pick, loses 0.04 against 0.03. A constant-noise stand-in would overstate what noise costs on this problem. The particle-packing surrogate is the opposite case: at 1,000 particles its noise is six times the spread of its noise-free values, and with that noise the model-based strategies lose their whole advantage (mean gain 0.82 without noise, 0.03 with it).
 
-**Multi-fidelity and multi-objective tests (v2 surrogates, 20 campaigns per strategy).** Multi-fidelity, budget 2.3 A100 GPU hours per campaign (50 x the median full-fidelity runtime of random sets, 169 s): noise-free MAE at train_frac = 1 of the recommended set 0.385 eV for random search and 0.379 eV for BoFire at train_frac = 1, 0.382 eV for Hyperband and 0.385 eV for TPE with Hyperband, 0.408 eV for BoFire's multi-fidelity strategy; a run at train_frac = 1/9 or 1/3 costs a median 15% or 40% of the same set at 1. 6 of the 20 campaigns of BoFire's multi-fidelity strategy stopped with ModelFittingError after 37% to 98% of the budget and keep their last recommendation; its 14 campaigns that spent the whole budget minus random search on the same seeds: 0.015 eV (95% interval 0.003 to 0.027). One run at train_frac = 1/9 or 1/3 ranks 20,000 random feasible sets by their noise-free MAE at 1 with Spearman 0.81 or 0.90, but the best tenth of them only with 0.31 or 0.25 (one noisy run at 1: 0.93; `results/fidelity_agreement.csv`). Multi-objective (MAE and log10 runtime, 50 evaluations): share of the best known hypervolume 0.80 for BoFire MOBO, 0.61 for random search, 0.61 for Sobol and 0.57 for NSGA-II (reference point 0.750 eV and 253 s). Tables: `results/crabnet_mf_summary.csv`, `results/crabnet_mo_summary.csv`.
+**Multi-fidelity and multi-objective tests (20 campaigns per strategy).** Multi-fidelity, budget 2.5 A100 GPU hours per campaign (50 x the median full-fidelity runtime of random sets, 179 s): noise-free MAE at train_frac = 1 of the recommended set 0.369 eV for random search and 0.364 eV for BoFire at train_frac = 1, 0.360 eV for two-stage screening, 0.367 eV for Hyperband and 0.362 eV for TPE with Hyperband, 0.382 eV for BoFire's multi-fidelity strategy; a run at train_frac = 1/9 or 1/3 costs a median 14% or 37% of the same set at 1. 4 of the 20 campaigns of BoFire's multi-fidelity strategy stopped with ModelFittingError and kept the last recommendation. Multi-objective (MAE and log10 runtime, 50 evaluations): share of the best known hypervolume 0.78 for BoFire MOBO, 0.65 for random search, 0.66 for Sobol and 0.66 for NSGA-II (reference point 0.653 eV and 829 s). Tables: `results/crabnet_mf_summary.csv`, `results/crabnet_mo_summary.csv`.
 
 ### Gain over random search after 50 evaluations, each benchmark's own noise
 
@@ -27,27 +27,27 @@ Mean gain over the campaigns, with the 95% bootstrap interval of the strategy's 
 
 | Strategy | CrabNet v2 | Particle packing | Fullerenes | Suzuki i | HPLC | OER plate | Branin | Levy | Styblinski-Tang |
 |---|---|---|---|---|---|---|---|---|---|
-| Random | −0.07 (4-7) | 0.04 (1-5) | −0.01 (5-8) | −0.12 (5-8) | −0.09 (4-6) | 0.01 (6-7) | −0.32 (4-7) | −0.05 (4-6) | 0.02 (6-7) |
-| Grid | −0.93 (8) | −0.12 (6-8) | 0.64 (1-4) | 0.53 (3-4) | −2.99 (8) | −0.19 (8) | −0.37 (4-7) | −5.32 (8) | −2.92 (8) |
+| Random | −0.00 (4-7) | 0.04 (1-5) | −0.01 (5-8) | −0.12 (5-8) | −0.09 (4-6) | 0.01 (6-7) | −0.32 (4-7) | −0.05 (4-6) | 0.02 (6-7) |
+| Grid | −0.40 (8) | −0.12 (6-8) | 0.64 (1-4) | 0.53 (3-4) | −2.99 (8) | −0.19 (8) | −0.37 (4-7) | −5.32 (8) | −2.92 (8) |
 | Sobol | 0.00 (4-7) | 0.01 (2-6) | −0.09 (5-8) | −0.16 (5-8) | −0.13 (4-6) | 0.16 (5-6) | −0.34 (4-8) | −0.22 (5-7) | 0.07 (5-7) |
-| LHS | −0.09 (4-7) | −0.02 (2-7) | −0.13 (5-8) | −0.11 (5-8) | −0.34 (5-7) | 0.22 (4-6) | −0.76 (4-8) | −0.28 (5-7) | 0.12 (3-6) |
-| GA | 0.02 (3-7) | −0.25 (7-8) | −0.00 (5-8) | 0.11 (5-7) | −0.76 (6-7) | 0.40 (4-5) | −1.42 (4-8) | 0.09 (4-5) | 0.15 (3-5) |
-| Ax | 0.34 (1-2) | 0.04 (1-6) | 0.66 (1-4) | 0.53 (3-4) | 0.40 (1-3) | 0.78 (1-3) | 0.89 (1-3) | 0.69 (2-3) | 0.30 (1-2) |
-| Ax + SAASBO | 0.38 (1-2) | 0.03 (1-6) | 0.67 (1-4) | 0.76 (2) | 0.40 (1-3) | 0.82 (1-2) | 0.86 (1-3) | 0.77 (1-2) | 0.13 (3-6) |
-| BoFire | 0.16 (3-5) | 0.03 (1-6) | 0.68 (1-4) | 0.86 (1) | 0.28 (1-3) | 0.69 (2-3) | 0.90 (1-3) | 0.72 (1-3) | 0.26 (1-2) |
+| LHS | 0.00 (4-7) | −0.02 (2-7) | −0.13 (5-8) | −0.11 (5-8) | −0.34 (5-7) | 0.22 (4-6) | −0.76 (4-8) | −0.28 (5-7) | 0.12 (3-6) |
+| GA | 0.04 (4-7) | −0.25 (7-8) | −0.00 (5-8) | 0.11 (5-7) | −0.76 (6-7) | 0.40 (4-5) | −1.42 (4-8) | 0.09 (4-5) | 0.15 (3-5) |
+| Ax | 0.30 (1-3) | 0.04 (1-6) | 0.66 (1-4) | 0.53 (3-4) | 0.40 (1-3) | 0.78 (1-3) | 0.89 (1-3) | 0.69 (2-3) | 0.30 (1-2) |
+| Ax + SAASBO | 0.27 (1-3) | 0.03 (1-6) | 0.67 (1-4) | 0.76 (2) | 0.40 (1-3) | 0.82 (1-2) | 0.86 (1-3) | 0.77 (1-2) | 0.13 (3-6) |
+| BoFire | 0.25 (1-3) | 0.03 (1-6) | 0.68 (1-4) | 0.86 (1) | 0.28 (1-3) | 0.69 (2-3) | 0.90 (1-3) | 0.72 (1-3) | 0.26 (1-2) |
 
 ### Without noise
 
 | Strategy | CrabNet v2 | Particle packing | Fullerenes | Suzuki i | HPLC | OER plate | Branin | Levy | Styblinski-Tang |
 |---|---|---|---|---|---|---|---|---|---|
-| Random | −0.07 (4-7) | 0.04 (4-6) | −0.05 (5-7) | −0.06 (5-8) | −0.10 (4-6) | 0.02 (6-7) | −0.32 (4-8) | −0.05 (4-6) | 0.02 (6-7) |
-| Grid | −0.93 (8) | −0.12 (6-8) | 0.56 (4) | 0.55 (4) | −3.06 (8) | −0.18 (8) | −0.37 (4-7) | −5.32 (8) | −2.92 (8) |
-| Sobol | 0.00 (3-6) | 0.01 (4-6) | −0.25 (6-8) | −0.09 (5-8) | −0.15 (4-6) | 0.18 (5-6) | −0.34 (4-8) | −0.22 (5-7) | 0.07 (5-7) |
-| LHS | −0.09 (4-7) | −0.02 (4-7) | −0.27 (6-8) | −0.07 (5-8) | −0.36 (5-7) | 0.23 (4-6) | −0.76 (4-8) | −0.28 (5-7) | 0.12 (3-6) |
-| GA | −0.01 (3-7) | −0.08 (5-8) | −0.10 (5-8) | 0.10 (5-8) | −0.69 (5-7) | 0.39 (4-5) | −1.17 (4-8) | 0.04 (4-6) | 0.14 (3-5) |
-| Ax | 0.30 (1-3) | 0.79 (1-3) | 0.77 (1-2) | 0.82 (2-3) | 0.41 (2-3) | 0.87 (1-3) | 1.00 (1-2) | 0.72 (2-3) | 0.26 (1-2) |
-| Ax + SAASBO | 0.39 (1-2) | 0.83 (1-3) | 0.72 (1-3) | 0.86 (1-3) | 0.71 (1) | 0.90 (1-2) | 1.00 (2-3) | 0.81 (1-3) | 0.17 (3-5) |
-| BoFire | 0.16 (2-5) | 0.82 (1-3) | 0.72 (1-3) | 0.92 (1-2) | 0.42 (2-3) | 0.86 (2-3) | 1.00 (2-3) | 0.84 (1-2) | 0.25 (1-2) |
+| Random | −0.00 (4-7) | 0.04 (4-6) | −0.05 (5-7) | −0.06 (5-8) | −0.10 (4-6) | 0.02 (6-7) | −0.32 (4-8) | −0.05 (4-6) | 0.02 (6-7) |
+| Grid | −0.40 (8) | −0.12 (6-8) | 0.56 (4) | 0.55 (4) | −3.06 (8) | −0.18 (8) | −0.37 (4-7) | −5.32 (8) | −2.92 (8) |
+| Sobol | 0.00 (4-7) | 0.01 (4-6) | −0.25 (6-8) | −0.09 (5-8) | −0.15 (4-6) | 0.18 (5-6) | −0.34 (4-8) | −0.22 (5-7) | 0.07 (5-7) |
+| LHS | 0.00 (4-7) | −0.02 (4-7) | −0.27 (6-8) | −0.07 (5-8) | −0.36 (5-7) | 0.23 (4-6) | −0.76 (4-8) | −0.28 (5-7) | 0.12 (3-6) |
+| GA | 0.09 (4-6) | −0.08 (5-8) | −0.10 (5-8) | 0.10 (5-8) | −0.69 (5-7) | 0.39 (4-5) | −1.17 (4-8) | 0.04 (4-6) | 0.14 (3-5) |
+| Ax | 0.39 (1-2) | 0.79 (1-3) | 0.77 (1-2) | 0.82 (2-3) | 0.41 (2-3) | 0.87 (1-3) | 1.00 (1-2) | 0.72 (2-3) | 0.26 (1-2) |
+| Ax + SAASBO | 0.40 (1-2) | 0.83 (1-3) | 0.72 (1-3) | 0.86 (1-3) | 0.71 (1) | 0.90 (1-2) | 1.00 (2-3) | 0.81 (1-3) | 0.17 (3-5) |
+| BoFire | 0.28 (2-3) | 0.82 (1-3) | 0.72 (1-3) | 0.92 (1-2) | 0.42 (2-3) | 0.86 (2-3) | 1.00 (2-3) | 0.84 (1-2) | 0.25 (1-2) |
 
 ### How sharply each benchmark separates the strategies
 
@@ -55,9 +55,9 @@ epsilon2: share of the rank variance of the gain explained by the strategy (Krus
 
 | Benchmark | noise | epsilon2 | eta2 | pairs different | best method (gain) | spread |
 |---|---|---|---|---|---|---|
-| CrabNet v2 | rank | 0.50 | 0.53 | 15/28 | Ax + SAASBO (0.38) | 1.31 |
-| CrabNet v2 | none | 0.51 | 0.52 | 16/28 | Ax + SAASBO (0.39) | 1.32 |
-| CrabNet v2 | gauss | 0.46 | 0.50 | 14/28 | Ax (0.33) | 1.26 |
+| CrabNet v2 | rank | 0.57 | 0.59 | 19/28 | Ax (0.30) | 0.70 |
+| CrabNet v2 | none | 0.66 | 0.64 | 18/28 | Ax + SAASBO (0.40) | 0.80 |
+| CrabNet v2 | gauss | 0.53 | 0.55 | 15/28 | Ax (0.33) | 0.73 |
 | Particle packing | rank | 0.16 | 0.19 | 4/28 | Random (0.04) | 0.29 |
 | Particle packing | none | 0.73 | 0.86 | 15/28 | Ax + SAASBO (0.83) | 0.95 |
 | Fullerenes | bnn | 0.68 | 0.61 | 16/28 | BoFire (0.68) | 0.80 |
@@ -81,7 +81,7 @@ Mean gain (campaigns); epsilon2 and pairs (Holm-adjusted Mann-Whitney U, p < 0.0
 
 | Benchmark | Ax | Ax + SAASBO | BoFire | epsilon2 (3 strategies) | pairs different (of 3) | spread |
 |---|---|---|---|---|---|---|
-| CrabNet v2 | 0.34 (n=20) | 0.38 (n=20) | 0.16 (n=20) | 0.06 | 0 | 0.22 |
+| CrabNet v2 | 0.30 (n=20) | 0.27 (n=20) | 0.25 (n=20) | 0.02 | 0 | 0.05 |
 | Particle packing | 0.04 (n=20) | 0.03 (n=20) | 0.03 (n=20) | 0.01 | 0 | 0.01 |
 | Fullerenes | 0.66 (n=20) | 0.67 (n=20) | 0.68 (n=20) | 0.00 | 0 | 0.02 |
 | Suzuki i | 0.53 (n=20) | 0.76 (n=20) | 0.86 (n=20) | 0.12 | 0 | 0.33 |
@@ -93,8 +93,8 @@ Mean gain (campaigns); epsilon2 and pairs (Holm-adjusted Mann-Whitney U, p < 0.0
 
 ### Agreement between benchmarks
 
-- Kendall's W over the nine benchmarks, own noise: 0.65 (95% bootstrap interval 0.53 to 0.71); without CrabNet 0.63; Spearman correlation of CrabNet's ranking with the mean ranking of the other eight 0.86 (8 strategies).
-- Without noise: W = 0.76, without CrabNet 0.75, CrabNet against the others 0.90.
+- Kendall's W over the nine benchmarks, own noise: 0.64 (95% bootstrap interval 0.53 to 0.71); without CrabNet 0.63; Spearman correlation of CrabNet's ranking with the mean ranking of the other eight 0.74 (8 strategies).
+- Without noise: W = 0.75, without CrabNet 0.75, CrabNet against the others 0.83.
 - Pairwise Spearman correlations with intervals: `results/agreement.csv`.
 
 ### Effect of noise
@@ -103,8 +103,8 @@ Change in mean gain when the benchmark's own noise is added (paired by seed): be
 
 | Benchmark | comparison | GA | Ax | Ax + SAASBO | BoFire | designs (picked) | ranking rho |
 |---|---|---|---|---|---|---|---|
-| CrabNet v2 | rank - none | 0.03 / −0.01 | 0.04 / −0.02 | −0.01 / −0.05 | −0.00 / −0.03 | −0.03 | 0.98 |
-| CrabNet v2 | rank - gauss | 0.04 / 0.07 | 0.01 / 0.04 | 0.12* / 0.16 | 0.07 / 0.15 | 0.08 | 0.95 |
+| CrabNet v2 | rank - none | −0.05 / −0.10 | −0.09* / −0.15 | −0.12* / −0.21 | −0.03 / −0.10 | −0.03 | 0.98 |
+| CrabNet v2 | rank - gauss | −0.02 / 0.00 | −0.03 / 0.01 | −0.03 / −0.06 | 0.07 / 0.10 | 0.00 | 1.00 |
 | Particle packing | rank - none | −0.17* / −0.50 | −0.75* / −1.17 | −0.80* / −1.53 | −0.79* / −1.38 | −0.56 | 0.74 |
 | Fullerenes | bnn - none | 0.09 / −0.44 | −0.11* / −0.49 | −0.06 / −0.41 | −0.04 / −0.72 | −0.43 | 0.88 |
 | Suzuki i | bnn - none | 0.01 / −0.26 | −0.30* / −0.46 | −0.10* / −0.31 | −0.06* / −0.29 | −0.28 | 0.95 |
@@ -118,16 +118,16 @@ Change in mean gain when the benchmark's own noise is added (paired by seed): be
 
 | Strategy | n | rank noise: mean best MAE (SD) | picked (mean) | none | gauss | median wall time (s) |
 |---|---|---|---|---|---|---|
-| Random | 20 | 0.3817 (0.0125) | 0.3830 | 0.3817 | 0.3817 | <1 |
-| Grid | 20 | 0.4132 (0.0248) | 0.4139 | 0.4132 | 0.4132 | <1 |
-| Sobol | 20 | 0.3789 (0.0070) | 0.3803 | 0.3789 | 0.3789 | <1 |
-| LHS | 20 | 0.3824 (0.0102) | 0.3830 | 0.3824 | 0.3824 | <1 |
-| GA | 20 | 0.3784 (0.0172) | 0.3797 | 0.3795 | 0.3799 | <1 |
-| Ax | 20 | 0.3665 (0.0056) | 0.3689 | 0.3681 | 0.3668 | 13518 |
-| Ax + SAASBO | 20 | 0.3648 (0.0073) | 0.3662 | 0.3645 | 0.3692 | 6709 |
-| BoFire | 20 | 0.3731 (0.0133) | 0.3741 | 0.3730 | 0.3755 | 1642 |
+| Random | 20 | 0.3650 (0.0095) | 0.3666 | 0.3650 | 0.3650 | <1 |
+| Grid | 20 | 0.3928 (0.0226) | 0.3940 | 0.3928 | 0.3928 | <1 |
+| Sobol | 20 | 0.3647 (0.0098) | 0.3683 | 0.3647 | 0.3647 | <1 |
+| LHS | 20 | 0.3646 (0.0104) | 0.3670 | 0.3646 | 0.3646 | <1 |
+| GA | 20 | 0.3622 (0.0126) | 0.3658 | 0.3589 | 0.3610 | <1 |
+| Ax | 20 | 0.3441 (0.0104) | 0.3486 | 0.3382 | 0.3424 | 10705 |
+| Ax + SAASBO | 20 | 0.3460 (0.0096) | 0.3520 | 0.3373 | 0.3436 | 6857 |
+| BoFire | 20 | 0.3478 (0.0108) | 0.3521 | 0.3455 | 0.3530 | 1125 |
 
-Reference: 0.3421 eV (best of the study 0.3537, of 16,384 Sobol points 0.3629, of the surrogate at the deposited sets 0.3421); best measured set mean 0.3458 eV; median of random search 0.3790 eV.
+Reference: 0.2957 eV (best of the study 0.3160, of 16,384 Sobol points 0.3419, of the surrogate at the deposited sets 0.2957); best measured set mean 0.3458 eV; median of random search 0.3650 eV.
 
 ### SAASBO check (paired by seed)
 
@@ -135,15 +135,15 @@ SAASBO assumes that only a few inputs matter; Styblinski-Tang is a sum of 23 ide
 
 | Benchmark | noise | SAASBO minus | mean difference in gain (95% interval) | seeds where SAASBO is better | Wilcoxon p |
 |---|---|---|---|---|---|
-| CrabNet v2 | rank | Ax | 0.04 (−0.06 to 0.14) | 12 of 20 | 0.25 |
-| CrabNet v2 | rank | BoFire | 0.22 (0.05 to 0.40) | 15 of 20 | 0.015 |
-| CrabNet v2 | rank | Random | 0.46 (0.29 to 0.63) | 18 of 20 | 6.3e−05 |
-| CrabNet v2 | none | Ax | 0.10 (−0.00 to 0.21) | 11 of 20 | 0.2 |
-| CrabNet v2 | none | BoFire | 0.23 (0.03 to 0.46) | 12 of 20 | 0.11 |
-| CrabNet v2 | none | Random | 0.47 (0.33 to 0.62) | 19 of 20 | 3.8e−06 |
-| CrabNet v2 | gauss | Ax | −0.07 (−0.23 to 0.07) | 7 of 20 | 0.5 |
-| CrabNet v2 | gauss | BoFire | 0.17 (−0.03 to 0.36) | 14 of 20 | 0.09 |
-| CrabNet v2 | gauss | Random | 0.34 (0.14 to 0.54) | 17 of 20 | 0.0027 |
+| CrabNet v2 | rank | Ax | −0.03 (−0.10 to 0.04) | 9 of 20 | 0.6 |
+| CrabNet v2 | rank | BoFire | 0.03 (−0.06 to 0.11) | 10 of 20 | 0.62 |
+| CrabNet v2 | rank | Random | 0.27 (0.19 to 0.36) | 19 of 20 | 5.7e−06 |
+| CrabNet v2 | none | Ax | 0.01 (−0.06 to 0.08) | 11 of 20 | 0.9 |
+| CrabNet v2 | none | BoFire | 0.12 (0.01 to 0.22) | 16 of 20 | 0.053 |
+| CrabNet v2 | none | Random | 0.40 (0.31 to 0.48) | 19 of 20 | 3.8e−06 |
+| CrabNet v2 | gauss | Ax | −0.02 (−0.10 to 0.08) | 8 of 20 | 0.45 |
+| CrabNet v2 | gauss | BoFire | 0.14 (0.02 to 0.25) | 14 of 20 | 0.053 |
+| CrabNet v2 | gauss | Random | 0.31 (0.22 to 0.39) | 18 of 20 | 1.3e−05 |
 | Styblinski-Tang | gauss | Ax | −0.17 (−0.22 to −0.12) | 2 of 20 | 6.3e−05 |
 | Styblinski-Tang | gauss | BoFire | −0.13 (−0.19 to −0.06) | 4 of 20 | 0.0014 |
 | Styblinski-Tang | gauss | Random | 0.11 (0.04 to 0.18) | 14 of 20 | 0.011 |
@@ -151,66 +151,61 @@ SAASBO assumes that only a few inputs matter; Styblinski-Tang is a sum of 23 ide
 | Styblinski-Tang | none | BoFire | −0.08 (−0.14 to −0.02) | 4 of 20 | 0.019 |
 | Styblinski-Tang | none | Random | 0.14 (0.08 to 0.21) | 16 of 20 | 0.00085 |
 
-### Inputs that carry the variance of the v2 surrogate's MAE
+### Inputs that carry the variance of the surrogate's MAE
 
-Noise-free MAE at train_frac = 1 over feasible uniform random sets. First-order share Var(E[y | x_i]) / Var(y) from 20 quantile bins (levels for categorical inputs) on 200,000 sets; total share E[(y - y_i)^2] / (2 Var(y)) on 20,000 sets, where y_i redraws x_i given the other inputs (uniform within its bounds and the native constraints). First-order shares sum to 0.88; 2 inputs reach 50% and 4 reach 80%. `pos_scaler` has a first-order share but almost no total effect because the constraint emb_scaler + pos_scaler <= 1 ties it to emb_scaler. `python optimizer_benchmark.py importance OUT_DIR` (with BENCH_DIR holding the forests).
+Noise-free MAE at train_frac = 1 over feasible uniform random sets. First-order share Var(E[y | x_i]) / Var(y) from 20 quantile bins (levels for categorical inputs) on 200,000 sets; total share E[(y - y_i)^2] / (2 Var(y)) on 20,000 sets, where y_i redraws x_i given the other inputs (uniform within its bounds and the native constraints). First-order shares sum to 0.90; 2 inputs reach 50% and 5 reach 80%. `pos_scaler` has a first-order share but almost no total effect because the constraint emb_scaler + pos_scaler <= 1 ties it to emb_scaler. `python optimizer_benchmark.py importance OUT_DIR` (with BENCH_DIR holding the forests).
 
 | Input | first-order share | total share |
 |---|---|---|
-| alpha | 0.391 | 0.481 |
-| criterion | 0.176 | 0.236 |
-| emb_scaler | 0.165 | 0.190 |
-| epochs_step | 0.072 | 0.116 |
-| betas1 | 0.012 | 0.049 |
-| batch_size | 0.018 | 0.043 |
-| N | 0.005 | 0.032 |
+| alpha | 0.411 | 0.492 |
+| criterion | 0.155 | 0.197 |
+| emb_scaler | 0.157 | 0.158 |
+| epochs_step | 0.074 | 0.097 |
+| N | 0.014 | 0.056 |
+| betas1 | 0.015 | 0.049 |
+| batch_size | 0.027 | 0.042 |
+| pos_scaler | 0.040 | 0.003 |
 | weight_decay | 0.001 | 0.003 |
-| fudge | 0.001 | 0.003 |
-| pos_scaler | 0.038 | 0.003 |
-| eps | 0.000 | 0.002 |
-| dropout | 0.000 | 0.002 |
-| d_model | 0.000 | 0.001 |
-| ple_resolution | 0.000 | 0.001 |
-| k | 0.000 | 0.001 |
-| dim_feedforward | 0.000 | 0.001 |
-| pe_resolution | 0.000 | 0.001 |
-| betas2 | 0.003 | 0.001 |
-| lr | 0.000 | 0.001 |
+| d_model | 0.001 | 0.003 |
+| dim_feedforward | 0.000 | 0.002 |
+| k | 0.001 | 0.002 |
+| fudge | 0.000 | 0.002 |
+| eps | 0.000 | 0.001 |
+| betas2 | 0.005 | 0.001 |
 | out_hidden4 | 0.000 | 0.001 |
-| elem_prop | 0.000 | 0.000 |
+| dropout | 0.000 | 0.001 |
+| pe_resolution | 0.000 | 0.001 |
+| lr | 0.000 | 0.001 |
+| ple_resolution | 0.000 | 0.001 |
 | heads | 0.000 | 0.000 |
+| elem_prop | 0.000 | 0.000 |
 | bias | 0.000 | 0.000 |
 
-### Multi-fidelity and multi-objective tests (v2 surrogates)
+### Multi-fidelity and multi-objective tests
 
-Rank noise on MAE and runtime (mae_rank and runtime_rank drawn independently for every evaluation), noise-free scoring, 20 matched seeds per strategy; intervals: 2,000 bootstrap resamples of the seeds, paired by seed for differences. Multi-fidelity: every evaluation costs the noise-free A100 runtime of the v2 runtime surrogate at its train_frac; each campaign runs until it has spent B = 8,436 s (2.34 GPU hours), 50 x the median runtime at train_frac = 1 of 4,000 feasible random sets (168.7 s). The recommended set is the best observation at the highest train_frac evaluated; the best set at any fidelity is the lowest noise-free MAE at train_frac = 1 among all sets a campaign evaluated, which no optimizer could pick without running it at full fidelity.
+Rank noise on MAE and runtime (mae_rank and runtime_rank drawn independently for every evaluation), noise-free scoring, 20 matched seeds per strategy; intervals: 2,000 bootstrap resamples of the seeds, paired by seed for differences. Multi-fidelity: every evaluation costs the noise-free A100 runtime that the runtime surrogate predicts at its train_frac; each campaign runs until it has spent B = 8,948 s (2.49 GPU hours), 50 x the median runtime at train_frac = 1 of 4,000 feasible random sets (179.0 s). The recommended set is the best observation at the highest train_frac evaluated; the best set at any fidelity is the lowest noise-free MAE at train_frac = 1 among all sets a campaign evaluated, which no optimizer could pick without running it at full fidelity.
 
 | Strategy | campaigns | MAE of the recommended set (eV) | minus random | best set at any fidelity (eV) | minus random | runs at 1 / 1/3 / 1/9 |
 |---|---|---|---|---|---|---|
-| Random | 20 | 0.385 (0.380 to 0.391) |  | 0.385 (0.379 to 0.390) |  | 40.2 / 0.0 / 0.0 |
-| BoFire, train_frac = 1 | 20 | 0.379 (0.374 to 0.384) | −0.007 (−0.013 to 0.001) | 0.377 (0.373 to 0.381) | −0.008 (−0.014 to −0.001) | 35.1 / 0.0 / 0.0 |
-| BoFire multi-fidelity | 20 | 0.408 (0.396 to 0.420) | 0.023 (0.011 to 0.034) | 0.380 (0.374 to 0.386) | −0.005 (−0.014 to 0.004) | 7.9 / 8.1 / 88.2 |
-| Hyperband (Optuna) | 20 | 0.382 (0.377 to 0.388) | −0.003 (−0.010 to 0.006) | 0.379 (0.375 to 0.384) | −0.005 (−0.011 to 0.001) | 17.0 / 30.2 / 48.1 |
-| TPE + Hyperband (Optuna) | 20 | 0.385 (0.377 to 0.394) | 0.000 (−0.008 to 0.008) | 0.382 (0.374 to 0.390) | −0.002 (−0.010 to 0.005) | 17.1 / 26.4 / 36.8 |
+| Random | 20 | 0.369 (0.364 to 0.373) |  | 0.368 (0.363 to 0.373) |  | 40.4 / 0.0 / 0.0 |
+| BoFire, train_frac = 1 | 20 | 0.364 (0.355 to 0.374) | −0.004 (−0.016 to 0.008) | 0.361 (0.352 to 0.370) | −0.007 (−0.019 to 0.006) | 32.5 / 0.0 / 0.0 |
+| BoFire multi-fidelity | 20 | 0.382 (0.360 to 0.410) | 0.013 (−0.009 to 0.042) | 0.349 (0.342 to 0.358) | −0.019 (−0.028 to −0.010) | 9.8 / 6.0 / 89.5 |
+| Hyperband (Optuna) | 20 | 0.367 (0.362 to 0.372) | −0.002 (−0.007 to 0.003) | 0.362 (0.357 to 0.366) | −0.006 (−0.011 to −0.002) | 17.5 / 31.4 / 49.8 |
+| TPE + Hyperband (Optuna) | 20 | 0.362 (0.356 to 0.367) | −0.007 (−0.015 to 0.001) | 0.357 (0.352 to 0.362) | −0.011 (−0.017 to −0.004) | 18.9 / 27.6 / 38.0 |
+| Screening at 1/9, then 1 | 20 | 0.360 (0.355 to 0.364) | −0.009 (−0.015 to −0.004) | 0.357 (0.354 to 0.361) | −0.011 (−0.016 to −0.006) | 15.0 / 0.0 / 148.9 |
 
-Multi-objective: MAE and log10 runtime at train_frac = 1, both minimized, 50 evaluations. Hypervolume of the noise-free points, as a share of the best known front's (30 points: the surrogate at the 41,543 feasible deposited sets and every point evaluated in the test, 16 of them from deposited sets). Reference point MAE 0.7499 eV and log10 runtime 2.4026 (253 s): the worst values of the deposited sets' front plus 10% of its range.
+Multi-objective: MAE and log10 runtime at train_frac = 1, both minimized, 50 evaluations. Hypervolume of the noise-free points, as a share of the best known front's (30 points: the surrogate at the 41,543 feasible deposited sets and every point evaluated in the test, 19 of them from deposited sets). Reference point MAE 0.6534 eV and log10 runtime 2.9187 (829 s): the worst values of the deposited sets' front plus 10% of its range.
 
 | Strategy | campaigns | share of the best known hypervolume (95% interval) | minus BoFire MOBO |
 |---|---|---|---|
-| Random | 20 | 0.61 (0.58 to 0.64) | −0.187 (−0.241 to −0.124) |
-| Sobol | 20 | 0.61 (0.58 to 0.64) | −0.190 (−0.245 to −0.129) |
-| NSGA-II (pymoo) | 20 | 0.57 (0.51 to 0.62) | −0.227 (−0.291 to −0.162) |
-| BoFire MOBO (qLogNEHVI) | 20 | 0.80 (0.74 to 0.84) |  |
+| Random | 20 | 0.65 (0.64 to 0.67) | −0.124 (−0.147 to −0.099) |
+| Sobol | 20 | 0.66 (0.64 to 0.67) | −0.118 (−0.134 to −0.101) |
+| NSGA-II (pymoo) | 20 | 0.66 (0.64 to 0.68) | −0.116 (−0.143 to −0.088) |
+| BoFire MOBO (qLogNEHVI) | 20 | 0.78 (0.75 to 0.80) |  |
 
-Failed campaigns (they keep their last recommendation): `crabnet_mf/rank/bofire_mf/12` after 110 evaluations, 98% of the budget (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/13` after 55 evaluations, 54% of the budget (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/14` after 249 evaluations, 87% of the budget (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/15` after 70 evaluations, 37% of the budget (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/16` after 84 evaluations, 55% of the budget (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/18` after 115 evaluations, 84% of the budget (ModelFittingError: All attempts to fit the model have failed.)
+Failed campaigns (they keep their last recommendation): `crabnet_mf/rank/bofire_mf/14` after 113 evaluations, 81% of the budget (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/3` after 87 evaluations, 66% of the budget (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/7` after 106 evaluations, 93% of the budget (ModelFittingError: All attempts to fit the model have failed.); `crabnet_mf/rank/bofire_mf/9` after 82 evaluations, 76% of the budget (ModelFittingError: All attempts to fit the model have failed.)
 
-How well one run at each fidelity of the multi-fidelity test ranks 20,000 feasible uniform random sets by their noise-free MAE at train_frac = 1, over all sets and among the best tenth at train_frac = 1 (MAE below 0.413 eV; standard deviation of their MAE 0.0125 eV, against 0.134 eV over all sets). Observed values (one rank-noise draw per set, as the optimizers saw them), with the noise-free values in parentheses. `python optimizer_benchmark.py fidelity_agreement OUT_DIR` (with BENCH_DIR holding the forests).
-
-| train_frac | median cost relative to 1 | noise RMS (eV) | Spearman, all sets | Spearman, best tenth | share of the best tenth that is also best tenth at 1 |
-|---|---|---|---|---|---|
-| 1 | 1.00 | 0.0084 | 1.00 (1.00) | 0.93 (1.00) | 92% (100%) |
-| 1/3 | 0.40 | 0.0092 | 0.90 (0.90) | 0.25 (0.27) | 51% (52%) |
-| 1/9 | 0.15 | 0.0108 | 0.81 (0.81) | 0.31 (0.31) | 40% (41%) |
+How well runs at train_frac = 1/9 and 1/3 rank sets as at full fidelity was measured with paired training runs: `../paired_fidelity/` (Figure 3 of the manuscript).
 
 ### Reference values (benchmark units)
 
@@ -218,7 +213,7 @@ How well one run at each fidelity of the multi-fidelity test ranks 20,000 feasib
 
 | benchmark        | direction   |   reference |   random_median |   study_best |   sobol_16384_best |   dataset_emulated_best |   dataset_measured_best |   known_optimum |
 |:-----------------|:------------|------------:|----------------:|-------------:|-------------------:|------------------------:|------------------------:|----------------:|
-| crabnet          | minimize    |     0.3421  |          0.379  |       0.3537 |             0.3629 |                  0.3421 |                  0.3458 |       nan       |
+| crabnet          | minimize    |     0.2957  |          0.365  |       0.316  |             0.3419 |                  0.2957 |                  0.3458 |       nan       |
 | particle_packing | maximize    |     0.5634  |          0.5609 |       0.5634 |             0.5616 |                nan      |                nan      |       nan       |
 | fullerenes       | maximize    |     0.9509  |          0.9429 |       0.9509 |             0.9499 |                  0.9471 |                  0.9531 |       nan       |
 | suzuki_i         | maximize    |    87.46    |         75.02   |      87.46   |            84.6    |                 87.25   |                 98.7    |       nan       |
