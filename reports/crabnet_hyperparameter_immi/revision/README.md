@@ -22,35 +22,37 @@ new CrabNet network for each Matbench fold). The optimizer comparison of Section
    referenced reading list). Verbatim transcript in
    [`edison-rubber-duck-transcript.md`](./edison-rubber-duck-transcript.md).
 
-## Claims that no longer hold (to reword)
+## Claims checked by `fill.py`
 
 `optimizer_comparison/tools/fill.py` checks the qualitative claims of the manuscript and the
-response against the results. On the final campaigns (480, 200 and 100, all complete), three
-claims fail. Their sentences have not been changed yet. Gains are paired by seed over 20 seeds,
-with 95% bootstrap intervals; files are in `optimizer_comparison/results/`.
+response against the results and prints "claim no longer holds" for any that fail. On the final
+campaigns (480, 200 and 100, all complete), three claims failed. They have been reworded in the
+manuscript, the response, the templates and the checks of `fill.py` (gains paired by seed over 20
+seeds, 95% bootstrap intervals; files in `optimizer_comparison/results/`):
 
-1. **"CrabNet separates less sharply than every Olympus benchmark (epsilon2)"**: manuscript
-   line 252 ("CrabNet did not separate the strategies more sharply than the other
-   benchmarks", 0.57 against 0.56 to 0.71) and response line 177 ("it separates the
-   strategies slightly less sharply than the Olympus emulators and test functions"). Share of
-   the rank variance of the gain explained by the strategy (epsilon squared, each benchmark's
-   own noise, `separation.csv`): CrabNet 0.573, against Branin 0.563, Suzuki-i 0.569, HPLC
-   0.588, Styblinski-Tang 0.618, OER plate 0.670, fullerenes 0.684 and Levy 0.706. CrabNet is
-   third lowest of eight, above Branin and Suzuki-i.
-2. **"the measured noise does not significantly change the best point found on CrabNet
-   (every 95% interval includes 0)"**: manuscript line 256 ("adding it did not significantly
-   change the best point found by any strategy at this budget") and response line 177 ("does
-   not significantly change the best point found at this budget"). Gain with the measured
-   noise minus gain without noise (`noise_effect.csv`): Ax -0.085 (-0.159 to -0.018) and Ax
-   with SAASBO -0.125 (-0.204 to -0.052) exclude 0; the genetic algorithm -0.048 (-0.097 to
-   0.001) and BoFire -0.032 (-0.124 to 0.070) include it. Random, grid, Sobol and Latin
-   hypercube evaluate the same points with and without noise, so their difference is 0.
-3. **"SAASBO beats BoFire and random on CrabNet (intervals above 0)"**: manuscript line 254
-   ("and better than BoFire (0.03, 95% interval -0.06 to 0.11)") and response line 177 ("and
-   beat BoFire"). SAASBO's gain minus BoFire's with the measured noise (`saasbo_check.csv`):
-   +0.026 (-0.058 to 0.108), SAASBO ahead on 10 of 20 seeds. Against random search it holds:
-   +0.275 (0.193 to 0.359). Without noise and with constant noise the BoFire interval is above
-   0: +0.118 (0.014 to 0.222) and +0.135 (0.021 to 0.252).
+1. **Separation** (`separation.csv`). Was: CrabNet separates the strategies less sharply than
+   every Olympus benchmark. Now: about as sharply as the least sharp of them. Epsilon squared is
+   0.573 for CrabNet, against Branin 0.563, Suzuki-i 0.569, HPLC 0.588, Styblinski-Tang 0.618,
+   OER plate 0.670, fullerenes 0.684 and Levy 0.706.
+2. **Effect of the measured noise** (`noise_effect.csv`). Was: it does not significantly change
+   the best point found. Now: it lowers the gain of Ax by 0.085 (0.018 to 0.159) and of Ax with
+   SAASBO by 0.125 (0.052 to 0.204); for the genetic algorithm (0.048, -0.001 to 0.097) and BoFire
+   (0.032, -0.070 to 0.124) the intervals include 0. Since the surrogate overstates the run-to-run
+   noise at full fidelity (Section 2.5), the effect of the real noise is probably smaller.
+3. **SAASBO against BoFire** (`saasbo_check.csv`). Was: SAASBO beats BoFire and random search.
+   Now: it beats random search (+0.275, 0.193 to 0.359) but not clearly BoFire with the measured
+   noise (+0.026, -0.058 to 0.108; ahead on 10 of 20 seeds). Without noise it does beat BoFire
+   (+0.118, 0.014 to 0.222).
+
+Two more sentences were reworded after reading Section 4. "Smallest where the MAE is lowest" became
+"about as large near the optimum as elsewhere": the surrogate's noise has a root-mean-square of
+0.011 eV among the best tenth of the points sampled by random search and the space-filling designs
+against 0.010 eV overall, and the paired runs at full fidelity have a median standard deviation
+between repeats of 0.0044 eV for the good sets and 0.0043 eV for the random sets
+(`paired_fidelity/measured.json`, 4,252 runs). "A constant-noise stand-in would overstate the
+effect of noise" was dropped: constant noise costs the model-based strategies 0.086 of gain on
+average against 0.081 for the measured noise, and paired by seed no strategy's difference between
+the two kinds of noise excludes 0 (`noise_effect.csv`, baseline `gauss`).
 
 ## Versions
 

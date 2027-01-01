@@ -41,6 +41,13 @@ v = {
     "PP_NONE": f2(bo["particle_packing", "none"]),
     "PP_RANK": f2(bo["particle_packing", "rank"]),
 }
+# CrabNet's ranking against each other benchmark's, and the other benchmarks against each
+# other (Spearman correlation of the strategies' mean gains, own noise; agreement.csv)
+ag = pd.read_csv(d / "agreement.csv")
+ag = ag[ag.condition == "noisy"]
+has_crab = (ag.benchmark_a == "crabnet") | (ag.benchmark_b == "crabnet")
+pair_crab, pair_others = ag.loc[has_crab, "spearman"].mean(), ag.loc[~has_crab, "spearman"].mean()
+v["RHO_PAIR_CRAB"], v["RHO_PAIR_OTHERS"] = f2(pair_crab), f2(pair_others)
 # CrabNet reference value, rank-noise size and spread over the Sobol points (references.csv)
 refs = pd.read_csv(d / "references.csv").set_index("benchmark").loc["crabnet"]
 what = {"dataset_emulated_best": "the surrogate at the best deposited hyperparameter set", "study_best": "the best point found by any campaign", "sobol_16384_best": "the best of 16,384 Sobol points"}
@@ -56,8 +63,14 @@ ev = pd.read_csv(d / "evaluations.csv.gz", usecols=["benchmark", "noise", "metho
 ev = ev[(ev.benchmark == "crabnet") & (ev.noise == "rank") & ev.method.isin(["random", "sobol", "lhs"])]
 dev = ev.observed - ev.noise_free
 best = ev.noise_free <= ev.noise_free.quantile(0.1)
-v["RMS_BEST10"] = f"{(dev[best] ** 2).mean() ** 0.5:.3f}"
-v["RMS_ALL"] = f"{(dev ** 2).mean() ** 0.5:.3f}"
+rms_best, rms_all = (dev[best] ** 2).mean() ** 0.5, (dev ** 2).mean() ** 0.5
+v["RMS_BEST10"] = f"{rms_best:.3f}"
+v["RMS_ALL"] = f"{rms_all:.3f}"
+# run-to-run spread at full fidelity in the paired runs (revision/paired_fidelity/measured.json)
+pmj_sd = json.loads((Path(__file__).resolve().parents[2] / "paired_fidelity" / "measured.json").read_text())
+sd_good, sd_rand = (pmj_sd["groups"][g]["median_within_set_sd_eV"]["1"] for g in ("good", "random"))
+v["PAIRED_SD_PHRASE"] = (f"{sd_good:.3f}~eV for both the good and the random sets" if f"{sd_good:.3f}" == f"{sd_rand:.3f}"
+                         else f"{sd_good:.3f}~eV for the good sets and {sd_rand:.3f}~eV for the random sets")
 ne = pd.read_csv(d / "noise_effect.csv")
 ne = ne[(ne.benchmark == "crabnet") & (ne.baseline == "none") & ne.method.isin(["random", "grid", "sobol", "lhs"])]
 for key, nz in (("PICK_RANK", "rank"), ("PICK_GAUSS", "gauss")):
@@ -68,6 +81,11 @@ ne_bo = ne_bo[(ne_bo.benchmark == "crabnet") & (ne_bo.baseline == "none") & ne_b
 drop = {nz: -ne_bo.loc[ne_bo.noise == nz, "difference"].mean() for nz in ("rank", "gauss")}
 v["BO_RANK_DROP"], v["BO_GAUSS_DROP"] = f2(drop["rank"]), f2(drop["gauss"])
 v["BO_RANK_DROP_PHRASE"] = "none" if drop["rank"] < 0.005 else v["BO_RANK_DROP"]
+# the loss of gain that the measured noise causes Ax and Ax with SAASBO (paired by seed)
+eff = ne_bo[ne_bo.noise == "rank"].set_index("method")
+for key, m in (("AX", "ax"), ("SAAS", "ax_saasbo")):
+    v[f"{key}_NOISE_DROP"] = f2(-eff.loc[m, "difference"])
+    v[f"{key}_NOISE_CI"] = f"{f2(-eff.loc[m, 'ci_hi'])} to {f2(-eff.loc[m, 'ci_lo'])}"
 c = camp[(camp.benchmark == "crabnet") & (camp.noise == "rank")].groupby("method").agg(n=("final_best", "size"), mae=("final_best", "mean"), g=("gain", "mean"))
 parts = []
 for i, m in enumerate(sorted([m for m in BO if m in c.index], key=lambda m: c.loc[m, "mae"])):
@@ -105,16 +123,26 @@ ne_all = pd.read_csv(d / "noise_effect.csv")
 crab_noise = ne_all[(ne_all.benchmark == "crabnet") & (ne_all.noise == "rank") & (ne_all.baseline == "none") & ne_all.method.isin(["ga"] + BO)]
 pick = {nz: -ne.loc[ne.noise == nz, "difference_incumbent"].mean() for nz in ("rank", "gauss")}
 crab_best = rk[(rk.benchmark == "crabnet") & (rk.noise == "rank")]["gain_mean"].max()
+ce = crab_noise.set_index("method")
+# constant against measured noise, paired by seed: gain of the adaptive strategies, best
+# observation of the non-adaptive designs
+rg = ne_all[(ne_all.benchmark == "crabnet") & (ne_all.noise == "rank") & (ne_all.baseline == "gauss")].set_index("method")
+fixed = ["random", "grid", "sobol", "lhs"]
+same_cost = bool(((rg.loc[["ga"] + BO, "ci_lo"] <= 0) & (rg.loc[["ga"] + BO, "ci_hi"] >= 0)).all()
+                 and ((rg.loc[fixed, "ci_lo_incumbent"] <= 0) & (rg.loc[fixed, "ci_hi_incumbent"] >= 0)).all())
 checks = {
-    "CrabNet separates less sharply than every Olympus benchmark (epsilon2)": bool(e["crabnet"] < e[OLY].min()),
+    "CrabNet separates about as sharply as the least sharp Olympus benchmark (epsilon2 within 0.03 of their lowest, below their median)": bool(abs(e["crabnet"] - e[OLY].min()) <= 0.03 and e["crabnet"] < e[OLY].median()),
     "CrabNet ranking agrees with the consensus of the others (rho >= 0.7)": bool(W["spearman_crabnet_vs_consensus_of_others"] >= 0.7),
+    "CrabNet agrees with the other benchmarks at least as well as they agree with each other (mean pairwise Spearman)": bool(pair_crab >= pair_others),
     "BO gain on CrabNet below every 2- to 5-D benchmark": bool(bo["crabnet", "rank"] < min(bo[b, OWN[b]] for b in LOW)),
     "BO gain on CrabNet within 0.15 of HPLC or Styblinski-Tang": bool(min(abs(bo["crabnet", "rank"] - bo["hplc", "bnn"]), abs(bo["crabnet", "rank"] - bo["styblinski_tang", "gauss"])) <= 0.15),
     "best strategy on CrabNet closes only part of the gap (mean gain < 0.8)": bool(crab_best < 0.8),
     "rank and gauss noise give the same CrabNet ranking (rho >= 0.8)": bool(s["ranking_correlation_noise_vs_baseline"]["crabnet/rank_vs_gauss"]["spearman"] >= 0.8),
-    "constant noise costs the picked point more than the measured noise": bool(pick["gauss"] > pick["rank"]),
-    "the measured noise does not significantly change the best point found on CrabNet (every 95% interval includes 0)": bool(((crab_noise["ci_lo"] <= 0) & (crab_noise["ci_hi"] >= 0)).all()),
-    "constant noise costs the model-based strategies' best point found more than the measured noise": bool(drop["gauss"] > drop["rank"]),
+    "the measured noise lowers the gain of Ax and Ax with SAASBO (intervals below 0); the intervals of the GA and BoFire include 0": bool((ce.loc[["ax", "ax_saasbo"], "ci_hi"] < 0).all() and ((ce.loc[["ga", "bofire"], "ci_lo"] <= 0) & (ce.loc[["ga", "bofire"], "ci_hi"] >= 0)).all()),
+    "constant and measured noise cost the model-based strategies about the same (mean losses within 0.02)": bool(abs(drop["gauss"] - drop["rank"]) <= 0.02),
+    "constant and measured noise cost about the same (no paired interval between them excludes 0)": same_cost,
+    "the noise is about as large near the optimum as overall (RMS among the best tenth over RMS overall 0.8 to 1.25)": bool(0.8 <= rms_best / rms_all <= 1.25),
+    "paired runs: run-to-run SD at full fidelity about the same for good and random sets (ratio 0.8 to 1.25)": bool(0.8 <= sd_good / sd_rand <= 1.25),
     "particle-packing noise removes the BO advantage (gain > 0.6 without, < 0.2 with)": bool(bo["particle_packing", "none"] > 0.6 and bo["particle_packing", "rank"] < 0.2),
 }
 for k, ok in checks.items():
@@ -139,6 +167,8 @@ sa = pd.DataFrame(sa_rows)
 sa.to_csv(d / "saasbo_check.csv", index=False, float_format="%.4g")
 own_sa = sa[[OWN[b_] == nz for b_, nz in zip(sa.benchmark, sa.noise)]].set_index(["benchmark", "versus"])
 fx = lambda b_, o: f"{f2(own_sa.loc[(b_, o), 'difference'])}, 95\\% interval {f2(own_sa.loc[(b_, o), 'ci_lo'])} to {f2(own_sa.loc[(b_, o), 'ci_hi'])}"
+sa_i = sa.set_index(["benchmark", "noise", "versus"])
+fx_none = lambda b_, o: f"{f2(sa_i.loc[(b_, 'none', o), 'difference'])}, 95\\% interval {f2(sa_i.loc[(b_, 'none', o), 'ci_lo'])} to {f2(sa_i.loc[(b_, 'none', o), 'ci_hi'])}"
 fm = lambda b_, o: f"{own_sa.loc[(b_, o), 'difference']:.2f} (95% interval {own_sa.loc[(b_, o), 'ci_lo']:.2f} to {own_sa.loc[(b_, o), 'ci_hi']:.2f})".replace("-", "\u2212")
 imp = pd.read_csv(d / "importance.csv")
 imp_info = json.loads((d / "importance.json").read_text())
@@ -150,7 +180,7 @@ names4 = [NAMES_TEX.get(k, "\\texttt{" + k.replace("_", "\\_") + "}") for k in f
 v["SAASBO_PARAGRAPH"] = (
     "\n\nThe comparison with the 23-dimensional analytic function shows one way in which CrabNet's search space differs from a generic high-dimensional one. "
     "SAASBO assumes that only a few inputs matter. On CrabNet it did as well as default Ax (difference in gain paired by seed " + fx("crabnet", "ax") + ") "
-    "and better than BoFire (" + fx("crabnet", "bofire") + ") and random search (" + fx("crabnet", "random") + "). "
+    "and clearly better than random search (" + fx("crabnet", "random") + "), but not clearly better than BoFire (" + fx("crabnet", "bofire") + "; without noise " + fx_none("crabnet", "bofire") + "). "
     "On Styblinski-Tang, where all 23 inputs matter equally, it did worse than default Ax (" + fx("styblinski_tang", "ax") + ") and BoFire (" + fx("styblinski_tang", "bofire") + "), "
     "though still better than random search (" + fx("styblinski_tang", "random") + "). "
     f"The surrogate's MAE does depend mostly on a few inputs. Over {imp_info['n_first_order']:,} feasible random hyperparameter sets at \\texttt{{train\\_frac}} = 1, "
@@ -159,7 +189,7 @@ v["SAASBO_PARAGRAPH"] = (
 )
 v["SAASBO_RESPONSE"] = (
     " CrabNet does differ from the 23-dimensional analytic function in one respect. SAASBO, which assumes that only a few inputs matter, matched default Ax on CrabNet "
-    "(difference in gain paired by seed " + fx("crabnet", "ax") + ") and beat BoFire (" + fx("crabnet", "bofire") + "), while on Styblinski-Tang, where every input matters equally, "
+    "(difference in gain paired by seed " + fx("crabnet", "ax") + "), clearly beat random search (" + fx("crabnet", "random") + "), and was not clearly better than BoFire (" + fx("crabnet", "bofire") + "), while on Styblinski-Tang, where every input matters equally, "
     "it trailed default Ax (" + fx("styblinski_tang", "ax") + ") and BoFire (" + fx("styblinski_tang", "bofire") + "). "
     f"In line with this, four of CrabNet's 23 inputs explain {100 * top4:.0f}\\% of the variance of the surrogate's MAE."
 )
@@ -172,7 +202,9 @@ v["SAASBO_MD"] = (
     "Table: `results/saasbo_check.csv` and `results/importance.csv`."
 )
 checks["SAASBO matches default Ax on CrabNet (interval includes 0)"] = bool(own_sa.loc[("crabnet", "ax"), "ci_lo"] <= 0 <= own_sa.loc[("crabnet", "ax"), "ci_hi"])
-checks["SAASBO beats BoFire and random on CrabNet (intervals above 0)"] = bool(own_sa.loc[("crabnet", "bofire"), "ci_lo"] > 0 and own_sa.loc[("crabnet", "random"), "ci_lo"] > 0)
+checks["SAASBO beats random on CrabNet (interval above 0)"] = bool(own_sa.loc[("crabnet", "random"), "ci_lo"] > 0)
+checks["SAASBO not clearly better than BoFire on CrabNet with the measured noise (interval includes 0)"] = bool(own_sa.loc[("crabnet", "bofire"), "ci_lo"] <= 0 <= own_sa.loc[("crabnet", "bofire"), "ci_hi"])
+checks["SAASBO beats BoFire on CrabNet without noise (interval above 0)"] = bool(sa_i.loc[("crabnet", "none", "bofire"), "ci_lo"] > 0)
 checks["SAASBO trails default Ax and BoFire on Styblinski-Tang (intervals below 0)"] = bool(own_sa.loc[("styblinski_tang", "ax"), "ci_hi"] < 0 and own_sa.loc[("styblinski_tang", "bofire"), "ci_hi"] < 0)
 checks["SAASBO beats random on Styblinski-Tang (interval above 0)"] = bool(own_sa.loc[("styblinski_tang", "random"), "ci_lo"] > 0)
 checks["four inputs explain at least 80% of the MAE variance (as rounded in the text)"] = bool(round(100 * top4) >= 80)
@@ -246,7 +278,7 @@ if complete:
                                   f"we scored {these}, and the {len(okb)} campaigns that spent the whole budget did {versus(ok_lo, ok_hi)} random search.")
         mfbo_sentence = (f" BoFire's multi-fidelity strategy proposes a set by optimizing its acquisition function at full fidelity and runs it at the cheapest fidelity at which its model's predicted standard deviation exceeds 10\\% of the spread of all observed values" + ("; with 23 inputs, the model is rarely more certain than that at \\texttt{train\\_frac} = 1/9" if share9 > 0.8 else "") + ". "
                          f"It ran {100 * share9:.0f}\\% of its proposals at \\texttt{{train\\_frac}} = 1/9, so its recommendation rested on about {n_full('bofire_mf')} full-fidelity runs per campaign, "
-                         f"and it did {vs(smf, 'bofire_mf')} random search ({mae(smf, 'bofire_mf')}~eV; {dif(smf, 'bofire_mf')})." + fail_text)
+                         f"and it did {vs(smf, 'bofire_mf')} random search (Table~\\ref{{tab:mf}})." + fail_text)
     # each multi-fidelity method against random search at full fidelity, paired by seed
     mf3 = ["screen", "hyperband", "tpe_hyperband"]
     better3 = [m for m in mf3 if vs(smf, m) == "better than"]
@@ -263,26 +295,65 @@ if complete:
     k9 = pm_cost["random"]["1/9"]["median_ratio"]
     why_sentence = (f" The paired runs (Figure~\\ref{{fig:fidelity}}) show what the cheap runs offer: one run at \\texttt{{train\\_frac}} = 1/9 ranks random sets as at full fidelity with Spearman $\\rho = {pv('random', '1/9', 'single_run_spearman')}$, "
                     f"but the set means at 1/9 rank the good sets only with $\\rho = {pv('good', '1/9', 'spearman')}$, and a run at 1/9 costs a median {k9:.2f} of one at full fidelity.")
-    mf_result = (f"Against random search at full fidelity ({mae(smf, 'random')}~eV), two-stage screening reached {mae(smf, 'screen')}~eV (difference paired by seed {dif(smf, 'screen')}), "
-                 f"Hyperband {mae(smf, 'hyperband')}~eV ({dif(smf, 'hyperband')}), and TPE with Hyperband {mae(smf, 'tpe_hyperband')}~eV ({dif(smf, 'tpe_hyperband')}; Figure~\\ref{{fig:mfmo}}a). {gain} "
-                 f"Random search ran {n_full('random')} sets at full fidelity per campaign; screening ran about {n9('screen')} sets at 1/9 and the best {n_full('screen')} of them at full fidelity, and the Hyperband methods ran about {n_full('hyperband')} and {n_full('tpe_hyperband')} sets at full fidelity. "
-                 f"Scoring instead the best set each campaign ran at any fidelity, which an optimizer could identify only by running it at full fidelity, gave differences from random search of {dif(sfd, 'hyperband')} for Hyperband and {dif(sfd, 'tpe_hyperband')} for TPE with Hyperband. "
-                 f"BoFire at full fidelity did {vs(smf, 'bofire')} random search ({mae(smf, 'bofire')}~eV; {dif(smf, 'bofire')}).")
     # the same test at three times the budget (results/crabnet_mf3x_summary.csv; every
     # strategy but BoFire's multi-fidelity one, which would not finish in time)
     mf3x_response = ""
+    has3 = False
     if (d / "crabnet_mf3x_summary.csv").exists():
         s3 = pd.read_csv(d / "crabnet_mf3x_summary.csv")
         s3 = s3[s3.score == "recommended_mae"].set_index("method")
-        if all(m in s3.index and s3.loc[m, "n_campaigns"] == 20 for m in ["random", "bofire"] + mf3):
-            name3 = {**name, "bofire": "BoFire at full fidelity"}
-            b3 = [m for m in ["bofire"] + mf3 if vs(s3, m) == "better than"]
-            best3 = s3.loc[["bofire"] + mf3, "mean"].idxmin()
-            at3 = (f"{join([name3[m] for m in b3])} beat random search" if b3 else "none of them beat random search") + f", and {name3[best3]} reached the lowest MAE"
-            mf_result += (f" At three times the budget ({3 * mi['budget_B_gpu_hours']:.1f} GPU hours), random search reached {mae(s3, 'random')}~eV, two-stage screening {mae(s3, 'screen')}~eV ({dif(s3, 'screen')}), "
-                          f"Hyperband {mae(s3, 'hyperband')}~eV ({dif(s3, 'hyperband')}), TPE with Hyperband {mae(s3, 'tpe_hyperband')}~eV ({dif(s3, 'tpe_hyperband')}), and BoFire at full fidelity {mae(s3, 'bofire')}~eV ({dif(s3, 'bofire')}); "
-                          f"at that budget, {at3}.")
-            mf3x_response = f" At three times the budget, {at3} ({mae(s3, best3)} against {mae(s3, 'random')}~eV for random search)."
+        has3 = all(m in s3.index and s3.loc[m, "n_campaigns"] == 20 for m in ["random", "bofire"] + mf3)
+    name3 = {**name, "bofire": "BoFire at full fidelity"}
+    if has3:
+        b3 = [m for m in ["bofire"] + mf3 if vs(s3, m) == "better than"]
+        best3 = s3.loc[["bofire"] + mf3, "mean"].idxmin()
+        at3 = (f"{join([name3[m] for m in b3])} beat random search" if b3 else "none of them beat random search") + f", and {name3[best3]} reached the lowest MAE"
+        mf3x_response = f" At three times the budget, {at3} ({mae(s3, best3)} against {mae(s3, 'random')}~eV for random search)."
+    # the text keeps one takeaway per budget; every difference is in the table (tab:mf)
+    B = mi["budget_B_gpu_hours"]
+    b1 = [m for m in ["bofire"] + mf3 + ["bofire_mf"] * with_mfbo if vs(smf, m) == "better than"]
+    gain1 = lambda m: -smf.loc[m, "minus_random"]
+    little = bool(b1) and all(gain1(m) < 0.05 * smf.loc["random", "mean"] for m in b1)
+    if len(b1) == 1:
+        beat1 = f"{name3[b1[0]]} was the only strategy that beat random search at full fidelity (by {gain1(b1[0]):.3f}~eV, {100 * gain1(b1[0]) / smf.loc['random', 'mean']:.0f}\\% of its MAE; Figure~\\ref{{fig:mfmo}}a)"
+    elif b1:
+        beat1 = f"{join([name3[m] for m in b1])} beat random search at full fidelity (Figure~\\ref{{fig:mfmo}}a)"
+    else:
+        beat1 = "no strategy beat random search at full fidelity (Figure~\\ref{fig:mfmo}a)"
+    mf_result = ((f"We repeated the test at three times the budget ({3 * B:.1f} GPU hours) for every strategy but BoFire's multi-fidelity one. " if has3 else "")
+                 + "Table~\\ref{tab:mf} gives the results. " + ("The cheap runs helped, but only a little. " if little else "")
+                 + f"At {B:.1f} GPU hours, {beat1}.")
+    if has3:
+        b3m = [m for m in mf3 + ["bofire"] if vs(s3, m) == "better than"]
+        mf_result += (f" At {3 * B:.1f} GPU hours, " + (f"{join([name3[m] for m in b3m])} beat it" if b3m else "no strategy beat it")
+                      + f", and {name3[best3]} reached the lowest MAE ({-s3.loc[best3, 'minus_random']:.3f}~eV below random search).")
+    # the table: mean MAE of the recommended set and its difference from random search, both budgets
+    dt = lambda t, m: f"{t.loc[m, 'minus_random']:.3f} ({t.loc[m, 'minus_random_ci_lo']:.3f} to {t.loc[m, 'minus_random_ci_hi']:.3f})".replace("-", "$-$")
+    labels = {"bofire": "BoFire", "screen": "Two-stage screening", "hyperband": "Hyperband", "tpe_hyperband": "TPE with Hyperband", "bofire_mf": "BoFire, multi-fidelity"}
+    rows = [f"Random search & {mae(smf, 'random')} & & {mae(s3, 'random') if has3 else ''} & \\\\"]
+    for m in ["bofire"] + mf3 + ["bofire_mf"] * with_mfbo:
+        tail = f"{mae(s3, m)} & {dt(s3, m)}" if has3 and m in s3.index else "&"
+        rows.append(f"{labels[m]} & {mae(smf, m)} & {dt(smf, m)} & {tail} \\\\")
+    runs1 = (f"random search ran {n_full('random')} sets at full fidelity per campaign, BoFire {n_full('bofire')}, two-stage screening {n_full('screen')} (after about {n9('screen')} at \\texttt{{train\\_frac}} = 1/9), "
+             f"Hyperband {n_full('hyperband')}, TPE with Hyperband {n_full('tpe_hyperband')}" + (f", and BoFire's multi-fidelity strategy {n_full('bofire_mf')}" if with_mfbo else ""))
+    bf = lambda m: (f"{sfd.loc[m, 'minus_random']:.3f}", f"{sfd.loc[m, 'minus_random_ci_lo']:.3f} to {sfd.loc[m, 'minus_random_ci_hi']:.3f}")
+    (h1, h2), (t1, t2) = bf("hyperband"), bf("tpe_hyperband")
+    anyfid = (f"Scored instead by the best set each campaign ran at any fidelity, which an optimizer could identify only by running it at full fidelity, Hyperband and TPE with Hyperband differ from random search by "
+              f"{h1} ({h2}) and {t1}~eV ({t2}) at {B:.1f} GPU hours.").replace("-0", "$-$0")
+    v["MF_TABLE"] = (
+        "\\begin{table}[h]\n\\caption{Multi-fidelity test on the CrabNet surrogate (20 campaigns per strategy): noise-free MAE at \\texttt{train\\_frac} = 1 of the set each campaign would recommend, mean over campaigns, "
+        f"and its difference from random search at full fidelity, paired by seed, with 95\\% bootstrap intervals, at budgets of {B:.1f}" + (f" and {3 * B:.1f}" if has3 else "") + " A100 GPU hours. "
+        + ("BoFire's multi-fidelity strategy ran at the smaller budget only. " if has3 and with_mfbo else "")
+        + f"At {B:.1f} GPU hours, {runs1}. {anyfid}}}\\label{{tab:mf}}\n"
+        "\\footnotesize\n\\setlength{\\tabcolsep}{3pt}\n\\begin{tabular}{@{}lcccc@{}}\n\\toprule\n"
+        f" & \\multicolumn{{2}}{{c}}{{{B:.1f} GPU hours}} & \\multicolumn{{2}}{{c}}{{{3 * B:.1f} GPU hours}} \\\\\n"
+        "\\cmidrule(lr){2-3}\\cmidrule(l){4-5}\n"
+        "Strategy & MAE (eV) & Minus random (eV) & MAE (eV) & Minus random (eV) \\\\\n\\midrule\n"
+        + "\n".join(rows) + "\n\\bottomrule\n\\end{tabular}\n\\end{table}"
+    )
+    screen_both = has3 and vs(smf, "screen") == "better than" and vs(s3, "screen") == "better than"
+    closing_both = ("two-stage screening beat random search at full fidelity at both budgets, though by little, Bayesian optimization at full fidelity did best at the larger budget"
+                    if screen_both and best3 == "bofire" and little else f"{closing_mf} at this budget")
     mo_best = bool(smo.loc["bofire_mobo", "ci_lo"] > smo.drop("bofire_mobo")["mean"].max())
     closing_mo = ("Bayesian optimization mapped the trade-off between accuracy and runtime better than the evolutionary and space-filling strategies" if mo_best else
                   f"BoFire's multi-objective strategy reached {hv('bofire_mobo')} of the best known hypervolume, against {hv('random')} for random search")
@@ -294,7 +365,7 @@ if complete:
         "Random search and BoFire ran at \\texttt{train\\_frac} = 1. Hyperband~\\cite{Li2018_Hyperband} and TPE~\\cite{Bergstra2011_TPE} with Hyperband, a Bayesian method in the style of BOHB~\\cite{Falkner2018_BOHB}, "
         f"both from Optuna~\\cite{{Akiba2019_Optuna}}, also ran at \\texttt{{train\\_frac}} = 1/9 and 1/3, where a run cost a median {100 * r9:.0f}\\% and {100 * r3:.0f}\\% of the same set at full fidelity{mfbo_clause}. "
         "Each campaign was scored by the noise-free MAE at \\texttt{train\\_frac} = 1 of the set it would recommend, its best observation at the highest fidelity it had run. "
-        + mf_result + "\n\n" + (mfbo_sentence.strip() + why_sentence if with_mfbo else why_sentence.strip()) + "\n\n"
+        + mf_result + "\n\n" + v["MF_TABLE"] + "\n\n" + (mfbo_sentence.strip() + why_sentence if with_mfbo else why_sentence.strip()) + "\n\n"
         "In the multi-objective test, the strategies minimized MAE and runtime at \\texttt{train\\_frac} = 1 for 50 evaluations. "
         f"We scored the hypervolume of the noise-free points each campaign found, in MAE and $\\log_{{10}}$ runtime, as a share of that of the best front known (from the surrogate at the {mi['deposited_sets_feasible']:,} feasible deposited sets and every point evaluated in the test), "
         f"with the reference point fixed at {ref['mae_eV']:.2f}~eV and {10 ** ref['log10_runtime_s']:.0f}~s, the worst values of the deposited sets' front plus 10\\% of its range. "
@@ -302,7 +373,7 @@ if complete:
         f"against {hv('random')} for random search, {hv('sobol')} for Sobol and {hv('nsga2')} for NSGA-II~\\cite{{Deb2002_NSGA2}} with a population of 10, five generations in 50 evaluations "
         f"(BoFire minus random search, paired by seed: {-smo.loc['random', 'minus_bofire_mobo']:.2f}, 95\\% interval {-smo.loc['random', 'minus_bofire_mobo_ci_hi']:.2f} to {-smo.loc['random', 'minus_bofire_mobo_ci_lo']:.2f}; Figure~\\ref{{fig:mfmo}}b).\n\n"
     )
-    v["NEW_TESTS_CLOSING"] = f". The two further tests use the last two features. In them, {closing_mf} at this budget, and {closing_mo}."
+    v["NEW_TESTS_CLOSING"] = f". The two further tests use the last two features. In them, {closing_both}, and {closing_mo}."
     v["NEW_TESTS_FIGURE"] = (
         "\n\\begin{figure}[h]\n\\centering\n\\includegraphics[width=\\linewidth]{optimizer_crabnet_mf_mo.pdf}\n"
         "\\caption{Multi-fidelity and multi-objective tests on the CrabNet surrogate (20 campaigns per strategy, measured noise on MAE and runtime, noise-free scoring). "
@@ -323,7 +394,7 @@ if complete:
         f"against {hv('random')} for random search, {hv('sobol')} for Sobol and {hv('nsga2')} for NSGA-II."
     )
     v["NEW_TESTS_MF_RESPONSE"] = (
-        "\n\nWe also tested whether optimizers can exploit the fidelity parameter (Section 4, Figure 7a), on the surrogate chosen with the paired runs. Every evaluation was charged the A100 runtime the surrogate predicts for it, and each campaign could spend "
+        "\n\nWe also tested whether optimizers can exploit the fidelity parameter (Section 4, Table 4, Figure 7a), on the surrogate chosen with the paired runs. Every evaluation was charged the A100 runtime the surrogate predicts for it, and each campaign could spend "
         f"{mi['budget_B_gpu_hours']:.1f} GPU hours, the cost of 50 typical full-fidelity runs (20 campaigns per strategy, measured noise, noise-free scoring of the set each campaign would recommend). "
         f"Against random search at full fidelity ({mae(smf, 'random')}~eV), a two-stage screening baseline (random sets at \\texttt{{train\\_frac}} = 1/9 for half the budget, then the best of them at full fidelity) reached {mae(smf, 'screen')}~eV, "
         f"Hyperband and TPE with Hyperband (Optuna), which also run at 1/9 and 1/3, reached {mae(smf, 'hyperband')} and {mae(smf, 'tpe_hyperband')}~eV, and Bayesian optimization at full fidelity {mae(smf, 'bofire')}~eV. {gain}"
@@ -345,7 +416,8 @@ if complete:
     # the introduction and the Usage Notes state these two
     checks["screening beat random search at both budgets (introduction, Usage Notes)"] = bool(mf3x_response) and vs(smf, "screen") == "better than" and vs(s3, "screen") == "better than"
     checks["BoFire at full fidelity has the lowest MAE at three times the budget (introduction, Usage Notes)"] = bool(mf3x_response) and best3 == "bofire"
-    for k in list(checks)[-2:]:
+    checks["the cheap runs helped only a little (some strategy beat random search at the smaller budget, each by less than 5% of its MAE)"] = little
+    for k in list(checks)[-4:]:
         if not checks[k]:
             print("WARNING, claim no longer holds, rewrite the text:", k, file=sys.stderr)
 
