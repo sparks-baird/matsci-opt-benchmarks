@@ -1174,6 +1174,7 @@ def main():
                                       f"or an output quotes them ({values['reviewer_rows']}).")
         values["reviews_companion_sentence"] = ("Comments of the journal's editor and reviewers that a prompt "
                                                 "or output quotes remain theirs.")
+        values["reviews_si_sentence"] = ""
     else:
         values["reviews_sentence"] = ("Where a prompt or an output quotes the comments of the editor and the "
                                       f"reviewers ({values['reviewer_rows']}), the quoted comments are replaced "
@@ -1182,6 +1183,9 @@ def main():
         values["reviews_companion_sentence"] = ("Where a prompt or output quotes comments of the journal's editor "
                                                 "and reviewers, they are replaced by a note that points to the "
                                                 "response letter.")
+        values["reviews_si_sentence"] = ("In this version, where a prompt or an output quotes the comments of the "
+                                         "editor and the reviewers, Part~2 and its companion replace them with a "
+                                         "note that points to the response letter. ")
     extra_path = os.path.join(HERE, "data", "extra-values.json")
     if os.path.exists(extra_path):
         values.update(json.load(open(extra_path)))

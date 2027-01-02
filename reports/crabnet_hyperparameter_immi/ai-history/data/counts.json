@@ -393,6 +393,7 @@
   "reviews_companion_sentence": "Comments of the journal's editor and reviewers that a prompt or output quotes remain theirs.",
   "reviews_mode": "keep",
   "reviews_sentence": "The comments of the editor and the reviewers are kept where a prompt or an output quotes them (<a href=\"#p-S015\">S015</a>, <a href=\"#p-S018\">S018</a>, <a href=\"#p-S044\">S044</a>, <a href=\"#p-S057\">S057</a>).",
+  "reviews_si_sentence": "",
   "withheld_rows": "<a href=\"#p-S012\">S012</a>, <a href=\"#p-S013\">S013</a>, <a href=\"#p-S014\">S014</a>"
  },
  "with_commits": 45
