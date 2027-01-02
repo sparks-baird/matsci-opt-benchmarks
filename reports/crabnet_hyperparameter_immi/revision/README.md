@@ -90,8 +90,9 @@ Manuscript number IMMJ-D-26-00144. The data are in version 3 of the Zenodo recor
 [10.5281/zenodo.25814761](https://doi.org/10.5281/zenodo.25814761), unchanged, plus the paired runs,
 `surrogate_models_hgbr_mono.pkl`, `README_paired_fidelity.md` and `MD5SUMS_paired_fidelity`).
 Merge this pull request first: Section 6 and Section 2.5 of the manuscript, and the READMEs of
-the Zenodo record, cite scripts and files that are only on this branch until then. Rebuild
-(`bash make-tracked-changes.sh && bash make-upload-folder.sh`), then in Editorial Manager:
+the Zenodo record, cite scripts and files that are only on this branch until then. The
+`upload/` folder is built from the final files; rebuild it only after an edit
+(`bash make-tracked-changes.sh && bash make-upload-folder.sh`). Then, in Editorial Manager:
 
 1. Open the submission under "Submissions Needing Revision" and choose "Revise Submission".
    Editorial Manager lists Xavier Zaitzeff as the corresponding author, while the manuscript
