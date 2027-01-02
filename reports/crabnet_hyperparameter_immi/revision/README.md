@@ -104,7 +104,7 @@ still need to confirm the two sentences of the AI statements marked as proposed 
 comments in rows S015, S018, S044 and S057 (the default) or points to the response letter instead
 (`REVIEWS=omit`, see `../ai-history/README.md`). IMMI limits Technical Articles, including Data
 Descriptors, to 8,000 words and the abstract to 150 to 250 words, without saying what counts.
-Sections 1 to 6 with the figure and table captions have 7,887 words (TeXcount, `texcount
+Sections 1 to 6 with the figure and table captions have 7,878 words (TeXcount, `texcount
 -sub=section -nobib manuscript.tex`: text, headings and captions, without inline math), and the
 abstract has 230. Then, in Editorial Manager:
 

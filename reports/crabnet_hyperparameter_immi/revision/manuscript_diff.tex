@@ -1,7 +1,7 @@
 %DIF 1-9c1-4
 %DIF LATEXDIFF DIFFERENCE FILE
 %DIF DEL manuscript_v0_submitted.tex   Sat Jan  2 08:35:53 2027
-%DIF ADD manuscript.tex                         Sat Jan  2 09:28:12 2027
+%DIF ADD manuscript.tex                         Sat Jan  2 09:41:33 2027
 %DIF < %% manuscript_v0_submitted.tex
 %DIF < %% LaTeX transcription of the manuscript as submitted to IMMI
 %DIF < %% (original_submission/CrabNet_Hyperparameters_IMMI_submission.docx),
@@ -478,16 +478,16 @@ depend on 8 to 15 effective elements, whereas under the constraint with $n = 20$
 
 \subsection{\DIFadd{Use of AI tools}}\label{sec:methods-llm}
 
-\DIFadd{ChatGPT (OpenAI) was used during the review and editing of the original manuscript; no record of that use is known. The revision was carried out with AI tools under the authors' direction, and the tools wrote its code, analyses, figures and text. The GitHub Copilot coding agent moved the preprint into Springer Nature's LaTeX template and drafted a first plan for the response to the reviewers. Claude Code (Anthropic) found the cross-validation error of Section~\ref{sec:methods-execution} and confirmed it with a control run, wrote the corrected code and regenerated the dataset, chose the surrogate with the rule of Section~\ref{sec:methods-paired}, ran the optimizer comparison, made the figures, and drafted the revised manuscript and the response to the reviewers. Edison Scientific's literature agents suggested references and stress-tested the planned responses.
+\DIFadd{ChatGPT (OpenAI) helped review and edit the original manuscript; no record of that use is known. Under the authors' direction, AI tools wrote the code, analyses, figures and text of the revision. The GitHub Copilot coding agent moved the preprint into Springer Nature's LaTeX template and drafted a first plan for the response. Claude Code (Anthropic) found the cross-validation error of Section~\ref{sec:methods-execution}, wrote the corrected code and regenerated the dataset, chose the surrogate with the rule of Section~\ref{sec:methods-paired}, ran the optimizer comparison, made the figures, and drafted the revised text and the response. Edison Scientific's literature agents suggested references and stress-tested the planned responses.
 }
 
-\DIFadd{S.G.B.\ decided to regenerate the full dataset, to run the paired runs and allow a new surrogate, which benchmarks and strategies the optimizer comparison covers, how the benchmark is framed, and when to publish each version of the dataset. Claude Code made the other decisions under his direction, including the selection rule, the design of the optimizer comparison and the statistical methods. X.Z.\ edited the manuscript. From 29 December 2026 on, a Claude Code session on S.G.B.'s computer turned his short instructions into detailed requests and checked results before submission.
+\DIFadd{S.G.B.\ decided to regenerate the dataset, to run the paired runs and allow a new surrogate, which benchmarks and strategies to compare, how to frame the benchmark, and when to publish each version of the dataset. Claude Code made the other decisions under his direction, including the selection rule, the design of the optimizer comparison and the statistical methods. X.Z.\ edited the manuscript. From 29 December 2026 on, a Claude Code session on S.G.B.'s computer turned his short instructions into detailed requests and checked results before submission.
 }
 
 \DIFadd{The tools also made errors that they did not catch at first. From September 2026 to January 2027, Claude Code described the design as a Sobol sequence and gave a completion rate computed as if all 65,536 generated points had been scheduled (Sections~\ref{sec:methods-tools} and~\ref{sec:methods-execution}). The held-out errors in two criteria of its selection rule, and the search it reused to tune the gradient boosting surrogates, came from splits that keep near neighbors of each held-out set in the training data (Section~\ref{sec:tech-validation}).
 }
 
-\DIFadd{Part~2 of the Supplementary Information lists every request to these tools in the public record, word for word (59 sessions from June 2025 to January 2027), with the replies and what a person did next; supplementary Section~\ref{si-sec:si-ai} and the declaration of AI use at the end of the article give further detail. The authors reviewed all AI-generated output, edited it where needed, and take full responsibility for the content of this article.
+\DIFadd{Part~2 of the Supplementary Information gives every request to these tools in the public record, word for word (59 sessions, June 2025 to January 2027), with the replies; supplementary Section~\ref{si-sec:si-ai} and the declaration of AI use give further detail. The authors reviewed all AI-generated output, edited it where needed, and take full responsibility for the content of this article.
 }
 
 \section{\DIFadd{Data Records}}\label{sec:data-records}
