@@ -50,7 +50,7 @@ pair_crab, pair_others = ag.loc[has_crab, "spearman"].mean(), ag.loc[~has_crab, 
 v["RHO_PAIR_CRAB"], v["RHO_PAIR_OTHERS"] = f2(pair_crab), f2(pair_others)
 # CrabNet reference value, rank-noise size and spread over the Sobol points (references.csv)
 refs = pd.read_csv(d / "references.csv").set_index("benchmark").loc["crabnet"]
-what = {"dataset_emulated_best": "the surrogate at the best deposited hyperparameter set", "study_best": "the best point found by any campaign", "sobol_16384_best": "the best of 16,384 Sobol points"}
+what = {"dataset_emulated_best": "the lowest noise-free MAE that the surrogate predicts at \\texttt{train\\_frac} = 1 for any deposited hyperparameter set", "study_best": "the best point found by any campaign", "sobol_16384_best": "the best of 16,384 Sobol points"}
 v["CRAB_REF"] = f"{refs['reference']:.3f}"
 v["CRAB_REF_WHAT"] = next(w for k, w in what.items() if np.isclose(refs[k], refs["reference"]))
 v["CRAB_NOISE_RMS"] = f"{refs['noise_rms_rank']:.3f}"
