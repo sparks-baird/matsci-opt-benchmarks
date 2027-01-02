@@ -1,0 +1,308 @@
+{
+ "by_handle": {
+  "Sterling Baird": 1,
+  "Sterling G. Baird": 1,
+  "not recorded": 2,
+  "sgbaird": 53
+ },
+ "by_model": [
+  [
+   "Claude Code",
+   "Claude Opus 5.5",
+   27
+  ],
+  [
+   "Claude Code",
+   "not recorded",
+   11
+  ],
+  [
+   "GitHub Copilot",
+   "not recorded",
+   7
+  ],
+  [
+   "GitHub Copilot",
+   "Claude Opus 4.7 (selector)",
+   5
+  ],
+  [
+   "GitHub Copilot",
+   "Claude Opus 4.8 (selector)",
+   2
+  ],
+  [
+   "Edison Scientific",
+   "not recorded",
+   2
+  ],
+  [
+   "Edison Scientific",
+   "paperqa3",
+   1
+  ],
+  [
+   "Claude Code",
+   "Claude Opus 5.5 (1M)",
+   1
+  ],
+  [
+   "Claude Code",
+   "Claude Opus 5.6",
+   1
+  ]
+ ],
+ "by_month_tool": {
+  "2025-06": {
+   "GitHub Copilot": 5
+  },
+  "2026-05": {
+   "GitHub Copilot": 6
+  },
+  "2026-06": {
+   "Edison Scientific": 1,
+   "GitHub Copilot": 2
+  },
+  "2026-09": {
+   "Claude Code": 23,
+   "Edison Scientific": 2,
+   "GitHub Copilot": 1
+  },
+  "2026-12": {
+   "Claude Code": 9
+  },
+  "2027-01": {
+   "Claude Code": 8
+  }
+ },
+ "by_person_tool": {
+  "S. G. Baird": {
+   "Claude Code": 40,
+   "Edison Scientific": 1,
+   "GitHub Copilot": 14
+  },
+  "not recorded": {
+   "Edison Scientific": 2
+  }
+ },
+ "by_status": [
+  [
+   "Claude Code Action",
+   "finished",
+   18
+  ],
+  [
+   "Copilot coding agent",
+   "finished",
+   14
+  ],
+  [
+   "Claude Code Action (ORC)",
+   "finished",
+   6
+  ],
+  [
+   "Claude Code Action (ORC)",
+   "reply posted",
+   6
+  ],
+  [
+   "Claude Code Action",
+   "stopped without a final reply",
+   3
+  ],
+  [
+   "Edison",
+   "submitted (no result file)",
+   2
+  ],
+  [
+   "Claude Code CLI (commits only)",
+   "commits only",
+   2
+  ],
+  [
+   "Claude Code Action",
+   "reply posted",
+   2
+  ],
+  [
+   "Claude Code Action",
+   "in progress when fetched",
+   2
+  ],
+  [
+   "Claude Code Action",
+   "no reply recorded",
+   1
+  ],
+  [
+   "Edison",
+   "success",
+   1
+  ]
+ ],
+ "by_tool": {
+  "Claude Code": 40,
+  "Edison Scientific": 3,
+  "GitHub Copilot": 14
+ },
+ "by_tool_label": {
+  "Claude Code Action": 26,
+  "Claude Code Action (ORC)": 12,
+  "Claude Code CLI (commits only)": 2,
+  "Copilot coding agent": 14,
+  "Edison": 3
+ },
+ "kept": 32,
+ "local_commits_out_of_scope": [
+  "c8696fe",
+  "545569b",
+  "51eb0f6",
+  "4cad0df",
+  "6934223",
+  "2ab7090",
+  "f3fb591",
+  "4cd384c",
+  "d0a64ba",
+  "36e700c",
+  "0d57361",
+  "7f13f7a",
+  "a43d2e5",
+  "a8006c5"
+ ],
+ "n_sessions": 57,
+ "no_followup": 8,
+ "no_thread": 5,
+ "out_of_scope": [
+  {
+   "prompt_url": "",
+   "start": "2025-06-04T19:50:23Z",
+   "thread": 49,
+   "tool": "GitHub Copilot"
+  },
+  {
+   "prompt_url": "",
+   "start": "2026-09-17T10:54:28Z",
+   "thread": 59,
+   "tool": "Claude Code"
+  }
+ ],
+ "output_chars": 446693,
+ "pending": 16,
+ "prompt_chars": 99986,
+ "values": {
+  "archive_concept_doi": "10.5281/zenodo.25361542",
+  "archive_doi": "10.5281/zenodo.25361543",
+  "archive_file": "conversations-2026.jsonl.gz",
+  "archive_redactions": "8 IP addresses",
+  "build_date": "2027-01-02",
+  "cli_sid": "not in the record",
+  "edison_redactions": "nothing",
+  "fetch_time": "05:18 UTC on 2027-01-02 (10:18 pm Mountain Standard Time)",
+  "first_date": "2025-06-04",
+  "first_pending_date": "2026-12-29",
+  "history": "",
+  "last_date": "2027-01-02",
+  "last_sid": "S057",
+  "local_draft_rows": "<a href=\"#p-S041\">S041</a>, <a href=\"#p-S042\">S042</a>, <a href=\"#p-S043\">S043</a>, <a href=\"#p-S044\">S044</a>, <a href=\"#p-S045\">S045</a>, <a href=\"#p-S046\">S046</a>, <a href=\"#p-S047\">S047</a>, <a href=\"#p-S048\">S048</a>, <a href=\"#p-S049\">S049</a>, <a href=\"#p-S051\">S051</a>, <a href=\"#p-S052\">S052</a>, <a href=\"#p-S053\">S053</a>, <a href=\"#p-S054\">S054</a>, <a href=\"#p-S055\">S055</a>, <a href=\"#p-S056\">S056</a>, <a href=\"#p-S057\">S057</a>",
+  "n_branches": 21,
+  "n_claude_code_action": 26,
+  "n_claude_code_action_finished": 18,
+  "n_claude_code_action_in_progress_when_fetched": 2,
+  "n_claude_code_action_no_reply_recorded": 1,
+  "n_claude_code_action_orc": 12,
+  "n_claude_code_action_orc_finished": 6,
+  "n_claude_code_action_orc_reply_posted": 6,
+  "n_claude_code_action_reply_posted": 2,
+  "n_claude_code_action_stopped_without_a_final_reply": 3,
+  "n_claude_code_cli_commits_only": 2,
+  "n_claude_code_cli_commits_only_commits_only": 2,
+  "n_claude_commits_no_trailer": 6,
+  "n_claude_error": 0,
+  "n_claude_noreply": 1,
+  "n_claude_stopped": 3,
+  "n_cli_prompts": 0,
+  "n_cli_replies": 0,
+  "n_comment_deleted": 0,
+  "n_commits": 631,
+  "n_copilot_coding_agent": 14,
+  "n_copilot_coding_agent_finished": 14,
+  "n_copilot_failed": 0,
+  "n_copilot_nofinish": 0,
+  "n_copilot_nowork": 0,
+  "n_edison": 3,
+  "n_edison_files_only": 2,
+  "n_edison_noanswer": 0,
+  "n_edison_noquery": 0,
+  "n_edison_nr": 2,
+  "n_edison_submitted_no_result_file": 2,
+  "n_edison_success": 1,
+  "n_edit_records": 294,
+  "n_extra_links": 2,
+  "n_extra_redacted": 2,
+  "n_kept": 32,
+  "n_local_claude": 2,
+  "n_local_copilot": 0,
+  "n_local_drafts": 16,
+  "n_local_out": 14,
+  "n_model_nr": 20,
+  "n_no_followup": 8,
+  "n_no_thread": 5,
+  "n_out_of_scope": 2,
+  "n_pending": 16,
+  "n_pending_items": 44,
+  "n_prompts_recorded": 55,
+  "n_red_box": 0,
+  "n_red_chat_share": 0,
+  "n_red_gpa": 0,
+  "n_red_private_repo": 1,
+  "n_red_slack": 0,
+  "n_red_transcript": 1,
+  "n_red_unsubscribe_token": 0,
+  "n_req_notfound": 0,
+  "n_reviewer_rows": 3,
+  "n_sessions": 57,
+  "n_tool_claude_code": 40,
+  "n_tool_edison_scientific": 3,
+  "n_tool_github_copilot": 14,
+  "n_with_commits": 41,
+  "n_withheld_outputs": 3,
+  "out_of_scope_threads": "PR #49, issue #59",
+  "output_mchars": "0.4",
+  "p1_baird": 6,
+  "p1_claude": 0,
+  "p1_copilot": 6,
+  "p1_edison": 0,
+  "p1_n": 6,
+  "p1_others": 0,
+  "p1_people": "S. G. Baird 6",
+  "p2_baird": 2,
+  "p2_claude": 0,
+  "p2_copilot": 2,
+  "p2_edison": 1,
+  "p2_n": 3,
+  "p2_others": 0,
+  "p2_people": "S. G. Baird 2",
+  "p3_baird": 25,
+  "p3_claude": 23,
+  "p3_copilot": 1,
+  "p3_edison": 2,
+  "p3_n": 26,
+  "p3_others": 0,
+  "p3_people": "S. G. Baird 25",
+  "p4_baird": 9,
+  "p4_claude": 9,
+  "p4_copilot": 0,
+  "p4_edison": 0,
+  "p4_n": 9,
+  "p4_others": 0,
+  "p4_people": "S. G. Baird 9",
+  "prompt_kchars": "100",
+  "req_notfound_rows": "",
+  "reviewer_rows": "<a href=\"#p-S015\">S015</a>, <a href=\"#p-S018\">S018</a>, <a href=\"#p-S044\">S044</a>",
+  "reviewer_rows_plain": "S015, S018, S044",
+  "withheld_rows": "<a href=\"#p-S012\">S012</a>, <a href=\"#p-S013\">S013</a>, <a href=\"#p-S014\">S014</a>"
+ },
+ "with_commits": 41
+}

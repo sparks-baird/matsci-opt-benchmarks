@@ -1,24 +1,26 @@
 #!/usr/bin/env python3
-"""Build Supplementary Materials 2: the history of the AI prompts, posted outputs
-and technical discussion behind this study.
+"""Build Supplementary Material 2: the history of the AI prompts and posted outputs
+behind this study.
 
-Reads the public records (see sessions.py and discussion.py) and writes, in this folder:
+Adapted from jmi/ai-history/build_history.py of vertical-cloud-lab/tensegrity-optimization
+at bf2923f (see README.md). The tensegrity version also prints the team's technical
+discussion (its Part 2); this one does not, since it was not asked for here.
+
+Reads the public records (see sessions.py) and writes, in this folder:
 
   build/ai-history.html       the document the PDF is printed from
-  ai-history-outputs.html     companion file: Part 1, every prompt and posted output in
-                              full; Part 2, every post by a person, by thread
+  ai-history-outputs.html     companion file: every prompt and posted output in full
   data/sessions.csv           the session table as data
   data/prompts.jsonl          the exact prompt text of every session (for the checks)
-  data/discussion.jsonl       every post by a person: entry in Part 2 or left out, and why
   data/counts.json            the counts quoted in the summary
   figures/*.svg               the figures
 
 Usage, from the repository root:
 
-  curl -sL https://zenodo.org/api/records/25544642/files/conversations-2026.jsonl.gz/content \
+  curl -sL https://zenodo.org/api/records/25361543/files/conversations-2026.jsonl.gz/content \
       -o /tmp/c.jsonl.gz
-  python3 -I jmi/ai-history/build_history.py /tmp/c.jsonl.gz
-  bash jmi/ai-history/make_pdf.sh
+  python3 -I reports/crabnet_hyperparameter_immi/ai-history/build_history.py /tmp/c.jsonl.gz
+  bash reports/crabnet_hyperparameter_immi/ai-history/make_pdf.sh
 
 The narrative sections are hand-written in text/*.html; numbers in them are
 written as {{name}} and filled from data/counts.json, so they always match the
@@ -36,15 +38,19 @@ from collections import Counter, defaultdict
 from datetime import timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, HERE)
 import sessions as S  # noqa: E402
-import discussion as D  # noqa: E402
 
-ARCHIVE_MD5 = "711af174f9ec976351912909fa8469d0"
+ARCHIVE_MD5 = "9fbadbad2a7152bf11cf0e1ba27ac5d5"
 COMPANION = "ai-history-outputs.html"
-TITLE = ("Supplementary Materials 2: History of the AI prompts, posted outputs and technical "
-         "discussion behind this study")
+TITLE = "Supplementary Material 2: History of the AI prompts and posted outputs behind this study"
+SHORT = "Supplementary Material 2"
+# The comment on PR #54 that brought the editor's and reviewers' comments into the
+# record (2026-09-18). Rows whose prompt or output repeats a run of QUOTE_WORDS words
+# of its quoted blocks are listed as quoting them (Section 5, data/counts.json).
+REVIEWS_ITEM = ("issue_comment", 5733828354)
+QUOTE_WORDS = 8
 TOOLS = ["Claude Code", "GitHub Copilot", "Edison Scientific"]
 TOOL_COLOR = {"Claude Code": "#257de0", "GitHub Copilot": "#f47230",
               "Edison Scientific": "#00b894"}
@@ -96,6 +102,8 @@ def request_excerpt(s, n=115):
         return "prompts not recorded"
     if s["route"] == "code review":
         return "review requested (no prompt text)"
+    if s.get("local_draft") is not None:
+        return cut("[drafted by local Claude Code] " + clean_line(s["prompt_text"]), n)
     if not s["prompt_text"]:
         return "request not found in the record"
     return cut(clean_line(s["prompt_text"]), n) or "(mention only)"
@@ -115,7 +123,10 @@ def result_excerpt(s, n=115):
         return cut("; ".join(subj), n)
     if not s["outputs"]:
         return "no reply recorded"
-    replies = [o for o in s["outputs"] if o.get("kind") != "pull_request"]
+    if all(o.get("withheld") for o in s["outputs"]):
+        return "left out: names and assesses the suggested reviewers"
+    replies = [o for o in s["outputs"] if o.get("kind") != "pull_request"
+               and o.get("user") != "github-actions[bot]" and not o.get("withheld")]
     prs = [o for o in s["outputs"] if o.get("kind") == "pull_request"]
     if not replies and prs:
         return cut(f"opened PR #{prs[0]['number']}: {prs[0].get('title') or ''}", n)
@@ -128,6 +139,8 @@ def result_excerpt(s, n=115):
         return cut(clean_line(body.split("\n")[0]), n)
     lines = body.split("\n")
     if lines and lines[0].startswith("**Claude"):
+        lines = lines[1:]
+    while lines and (not lines[0].strip() or lines[0].strip() == "---"):
         lines = lines[1:]
     text = "\n".join(lines)
     generic = re.compile(r"(?i)^(todos?|to-?do list|tasks?|task list|progress|plan|checklist|status|"
@@ -194,7 +207,7 @@ def tool_label(s):
     if s["tool"] == "Claude Code":
         if r.startswith("command-line"):
             return "Claude Code CLI (commits only)"
-        return "Claude Code Action" + (" (print)" if "print" in r else "")
+        return "Claude Code Action" + (" (print)" if "print" in r else " (ORC)" if "orc" in r else "")
     if s["tool"] == "GitHub Copilot":
         if r == "code review":
             return "Copilot code review"
@@ -259,9 +272,7 @@ def derive(sessions, rec, commits):
         if any(c["on_main"] == "1" for c in cs):
             where.append("main")
         if any(c["on_manuscript"] == "1" for c in cs):
-            where.append("manuscript branch")
-        if any(c["on_jmi"] == "1" for c in cs):
-            where.append("JMI branch")
+            where.append("revision branch")
         s["kept_in"] = where
         came = []
         if cs:
@@ -269,7 +280,7 @@ def derive(sessions, rec, commits):
                         + ("on its branch (" if s.get("commits_source") == "branch" else "named (")
                         + ", ".join(c["sha"][:7] for c in cs[:3]) + (", …" if len(cs) > 3 else "")
                         + ")")
-            came.append("in " + ", ".join(where) if where else "not in main, manuscript or JMI branch")
+            came.append("in " + ", ".join(where) if where else "not in main or the revision branch")
         text = "\n".join(o.get("body") or "" for o in s["outputs"])
         m = re.search(r"opened a new pull request, #(\d+)", text)
         if m:
@@ -288,6 +299,7 @@ def derive(sessions, rec, commits):
         if not came:
             came.append({"error": "run failed", "no reply recorded": "no reply",
                          "stopped without a final reply": "run stopped",
+                         "in progress when fetched": "run still in progress at the cutoff",
                          "no work session or reply recorded": "no reply"}.get(
                              s["status"], "no commit named in the reply"))
         s["came_of_it"] = "; ".join(came)
@@ -500,7 +512,9 @@ def session_row(s):
     return (
         f'<tr id="t-{s["sid"]}"><td class="sid">{link("#p-" + s["sid"], s["sid"])}</td>'
         f'<td class="date">{esc(s["date"])}</td>'
-        f'<td>{esc(s["requester"] or "not recorded")}</td>'
+        f'<td>{esc(s["requester"] or "not recorded")}'
+        + ('<br><span class="model">text by local Claude Code</span>' if s.get("local_draft") is not None else "")
+        + '</td>'
         f'<td>{esc(s["tool_label"])}<br><span class="model">{esc(s["model_label"]).replace("_", "_<wbr>")}</span></td>'
         f'<td>{esc(s["request"])}</td><td>{esc(s["result"])}</td>'
         f'<td>{esc(s["came_of_it"])}</td><td>{f}</td>'
@@ -525,39 +539,19 @@ def pre(text):
     return f"<pre{style}>{esc(text)}</pre>"
 
 
-def paraphrase_prompts(sessions):
-    """Replace each block of outside feedback quoted in a listed prompt by its paraphrase
-    (data/paraphrased-prompts.tsv; discussion.paraphrase_quotes). The prompt's other lines
-    stay word for word. Every listed record must be a paraphrased entry of Part 2
-    (data/paraphrased.tsv) and the prompt of exactly one session."""
-    listed = D.read_para_prompts()
-    para = D.read_paraphrased()
-    done = Counter()
-    for s in sessions:
-        it0 = s["prompt_items"][0] if s["prompt_items"] else None
-        if it0 is None or it0.get("id") not in listed:
-            continue
-        rid = it0["id"]
-        if rid not in para:
-            raise SystemExit(f"data/paraphrased-prompts.tsv: {rid} is not in data/paraphrased.tsv")
-        s["prompt_text"] = D.paraphrase_quotes(s["prompt_text"], listed[rid])
-        if s["prompt_first_text"] is not None:
-            s["prompt_first_text"] = D.paraphrase_quotes(s["prompt_first_text"], listed[rid])
-        s["quotes_paraphrased"] = {"record_id": rid, "outside_person": para[rid]["outside_person"],
-                                   "blocks": len(listed[rid])}
-        done[rid] += 1
-    bad = [rid for rid in listed if done[rid] != 1]
-    if bad:
-        raise SystemExit(f"data/paraphrased-prompts.tsv: not the prompt of exactly one session: {bad}")
+LOCAL_NOTE = ("Drafted by a local Claude Code session: S. G. Baird gave a shorter prompt to a Claude Code "
+              "session on his computer, which wrote this request and posted it from his account. The "
+              "request's own footnote says so and quotes his words, given first below; the text that "
+              "was posted, and that the tool received, follows word for word. The local session's log is "
+              "not public (Section 5).")
 
 
-def para_prompt_note(s, where):
-    """The note that marks a prompt whose quoted outside feedback is paraphrased."""
-    q = s["quotes_paraphrased"]
-    return (f'Paraphrased in part: this prompt quotes feedback from outside the team '
-            f'({esc(q["outside_person"])}), and each of the {q["blocks"]} quoted blocks is replaced by a '
-            f'paraphrase in square brackets, as for the other outside feedback ({where}). '
-            f'The rest of the prompt is word for word; the full text is on GitHub, at the link above.')
+def local_draft_html(s):
+    """The two texts of a request drafted by the local Claude Code session."""
+    return (f'<div class="pnote local-note">{esc(LOCAL_NOTE)}</div>'
+            '<div class="plabel">S. G. Baird\'s words, as the footnote of the request quotes them:</div>'
+            + pre(s["local_draft"]) +
+            '<div class="plabel">The request as posted (written by the local Claude Code session):</div>')
 
 
 def prompt_block(s, rec):
@@ -572,8 +566,8 @@ def prompt_block(s, rec):
         for t, p in s["cli"]["prompts"]:
             parts.append(f'<div class="plabel">At {esc(t)} into the session:</div>{pre(p)}')
     elif s["prompt_text"]:
-        if s.get("quotes_paraphrased"):
-            parts.append(f'<div class="pnote para-note">{para_prompt_note(s, "Section 4.4")}</div>')
+        if s.get("local_draft") is not None:
+            parts.append(local_draft_html(s))
         if s["prompt_first_text"] is not None:
             parts.append('<div class="plabel">As first posted:</div>'
                          + pre(s["prompt_first_text"]) +
@@ -600,7 +594,7 @@ def prompt_block(s, rec):
                    "no thread of its own; files committed by " + link("#p-" + e["committed_by_sid"], e["committed_by_sid"])
                    if e.get("committed_by_sid") else "no thread of its own; not recorded")
     kept = ("commits named in the reply are in the history of " + ", ".join(s["kept_in"])
-            if s["kept_in"] else "no commit named in the reply is in main, the manuscript branch or the JMI branch"
+            if s["kept_in"] else "no commit named in the reply is in main or the revision branch"
             if s["commits"] else "no commit named in the reply")
     if e:
         kept = (f"the task files are in the repository from commit {e['first_commit'][:7]}"
@@ -616,10 +610,10 @@ def prompt_block(s, rec):
 
 CSS = """
 @page { size: Letter; margin: 0.85in 0.8in 0.8in 0.8in;
-  @bottom-center { content: "Supplementary Materials 2, page " counter(page) " of " counter(pages);
+  @bottom-center { content: "Supplementary Material 2, page " counter(page) " of " counter(pages);
                    font: 8pt 'Liberation Serif', serif; color: #555; } }
 @page wide { size: Letter landscape; margin: 0.45in 0.45in 0.55in 0.45in;
-  @bottom-center { content: "Supplementary Materials 2, page " counter(page) " of " counter(pages);
+  @bottom-center { content: "Supplementary Material 2, page " counter(page) " of " counter(pages);
                    font: 8pt 'Liberation Serif', serif; color: #555; } }
 html { font-family: 'Liberation Serif', 'DejaVu Serif', 'Noto Color Emoji', serif; font-size: 10.5pt;
        line-height: 1.38; color: #111; }
@@ -664,6 +658,9 @@ pre { font-size: 7.4pt; line-height: 1.28; white-space: pre-wrap; overflow-wrap:
 .para-note { background: #fbf7e9; border-left: 1.5pt solid #c9b56b; padding: 2pt 5pt; margin: 2pt 0 3pt;
              break-after: avoid; }
 .pout { color: #222; }
+.local-note { background: #eef4fb; border-left: 1.5pt solid #7fa7d6; padding: 2pt 5pt; margin: 2pt 0 3pt;
+              break-after: avoid; }
+.supp { font-size: 10pt; font-weight: bold; margin: 0 0 4pt; }
 .box { border: 0.6pt solid #999; padding: 5pt 8pt; margin: 6pt 0 10pt; font-size: 9.5pt; break-inside: avoid; }
 ul { margin: 0 0 7pt 0; padding-left: 16pt; } li { margin: 0 0 3pt; text-align: justify; }
 .small { font-size: 9pt; }
@@ -676,6 +673,33 @@ table.dindex thead, table.dpara thead { display: table-header-group; }
 table.dindex tr, table.dpara tr { break-inside: avoid; }
 table.dindex .date, table.dpara .date { white-space: nowrap; }
 """
+
+
+def shingles(text, n=QUOTE_WORDS):
+    w = re.findall(r"[a-z0-9]+", (text or "").lower())
+    return {" ".join(w[i:i + n]) for i in range(len(w) - n + 1)}
+
+
+def reviewer_quotes(sessions, rec):
+    """Mark the sessions whose prompt or outputs quote the editor's or reviewers' comments:
+    a run of QUOTE_WORDS words in common with the quoted blocks of the comment that posted
+    the reviews (REVIEWS_ITEM) or with the response letter's quoted comments."""
+    src = rec.items.get(REVIEWS_ITEM)
+    if src is None:
+        raise SystemExit(f"the comment with the reviews, {REVIEWS_ITEM}, is not in the record")
+    body = src.get("body") or ""
+    quoted = "\n".join(ln.lstrip("> ") for ln in body.splitlines() if ln.startswith(">"))
+    ref = shingles(quoted if quoted.strip() else body)
+    # phrases of the manuscript itself (its title, the task it uses) are not the reviewers' words
+    ref -= shingles(open(os.path.join(HERE, "..", "manuscript.tex"), encoding="utf-8").read())
+    for s in sessions:
+        texts = [s["prompt_text"] or "", s.get("prompt_first_text") or ""]
+        texts += [o.get("body") or "" for o in s["outputs"] if not o.get("withheld")]
+        hits = set()
+        for t in texts:
+            hits |= shingles(t) & ref
+        if hits:
+            s["quotes_reviewers"] = len(hits)
 
 
 def counts_tables(c, sessions):
@@ -722,64 +746,6 @@ def counts_tables(c, sessions):
     return t1, t2, t3, t4
 
 
-# ---------------------------------------------------------------- the technical discussion
-
-DISC_COLS = [("records", "Posts by people in the record"), ("entries", "Entries in Part 2"),
-             ("prompts", "of them prompts"), ("paraphrased", "of them paraphrased"),
-             ("left_empty", "Left out: empty"), ("left_automatic", "Left out: automatic")]
-
-
-def disc_tables(disc, dc):
-    """Tables 6 to 8 of Section 4: counts, index of threads, paraphrased entries."""
-    rows = ['<table class="counts" id="tab-disc-counts"><thead><tr><th>Kind of post</th>'
-            + "".join(f"<th class=num>{esc(h)}</th>" for _, h in DISC_COLS) + "</tr></thead><tbody>"]
-    tot = Counter()
-    for k in D.KINDS:
-        b = dc["by_kind"][k]
-        tot.update(b)
-        rows.append(f'<tr data-kind="{k}"><td>{esc(D.KIND_PLURAL[k])}</td>'
-                    + "".join(f"<td class=num>{b.get(f, 0)}</td>" for f, _ in DISC_COLS) + "</tr>")
-    rows.append('<tr data-kind="all"><td><b>All</b></td>'
-                + "".join(f"<td class=num><b>{tot.get(f, 0)}</b></td>" for f, _ in DISC_COLS)
-                + "</tr></tbody></table>")
-    t6 = "".join(rows)
-
-    rows = ['<table class="counts dindex"><colgroup><col style="width:38%"><col style="width:5.5%">'
-            '<col style="width:8.5%"><col style="width:23%"><col style="width:9%"><col style="width:9%">'
-            '<col style="width:7%"></colgroup><thead><tr><th>Thread</th><th>Kind</th>'
-            '<th class=num>Entries (prompts)</th><th>People</th><th>First</th><th>Last</th>'
-            '<th>Part 2</th></tr></thead><tbody>']
-    for n, t in sorted(disc["threads"].items()):
-        rows.append(
-            f'<tr data-thread="{n}" data-entries="{len(t["entries"])}" data-prompts="{t["n_prompts"]}">'
-            f'<td>{link(t["url"], "#" + str(n))} {esc(t["title"])}</td>'
-            f'<td>{"PR" if t["kind"] == "pull_request" else "issue"}</td>'
-            f'<td class=num>{len(t["entries"])} ({t["n_prompts"]})</td>'
-            f'<td>{esc(", ".join(t["people"]))}</td><td class="date">{t["first"]}</td>'
-            f'<td class="date">{t["last"]}</td><td>{link(COMPANION + "#T" + str(n), "T" + str(n))}</td></tr>')
-    rows.append("</tbody></table>")
-    t7 = "".join(rows)
-
-    paras = sorted((e for e in disc["entries"].values() if e["mode"] == "paraphrase"),
-                   key=lambda e: (S.item_time(e["item"]), e["item"]["id"]))
-    rows = ['<table class="counts dpara"><colgroup><col style="width:8.5%"><col style="width:6%">'
-            '<col style="width:11%"><col style="width:17%"><col style="width:46.5%"><col style="width:11%">'
-            '</colgroup><thead><tr><th>Date</th><th>Thread</th><th>Posted by</th><th>Outside the team</th>'
-            '<th>Paraphrase</th><th>Links</th></tr></thead><tbody>']
-    for e in paras:
-        r, p = e["item"], e["para"]
-        rows.append(
-            f'<tr data-id="{r["id"]}"><td class="date">{S.item_time(r)[:10]}</td>'
-            f'<td>{link(disc["threads"][r["number"]]["url"], "#" + str(r["number"]))}</td>'
-            f'<td>{esc(S.PERSON.get(r["user"]) or r["user"])}</td><td>{esc(p["outside_person"])}</td>'
-            f'<td>{esc(p["paraphrase"])}' + (f' (Prompt, {esc(", ".join(e["prompt_sids"]))}.)' if e["prompt_sids"] else "")
-            + f'</td><td>{link(S.item_url(r), short_gh(S.item_url(r)))}<br>'
-            f'{link(COMPANION + "#D" + str(r["id"]), "Part 2")}</td></tr>')
-    rows.append("</tbody></table>")
-    t8 = "".join(rows)
-    return t6, t7, t8
-
-
 def build_main_html(sessions, rec, c, values, texts):
     t1, t2, t3, t4 = counts_tables(c, sessions)
     values = dict(values, table_tools=t1, table_models=t2, table_months=t3, table_people=t4)
@@ -808,7 +774,7 @@ def build_main_html(sessions, rec, c, values, texts):
         if s["tool"] == "Edison Scientific":
             g = ("zz-edison", "Edison Scientific tasks (task files on every branch)")
         elif s.get("cli") or s["status"] == "commits only":
-            g = ("zz-local", "Local command-line sessions")
+            g = ("zz-local", "Local command-line sessions (commits only)")
         else:
             g = (f"{s['thread']:05d}", f"{S.thread_label(rec, s['thread'])}: {thread_title(rec, s['thread'])}")
         groups[g].append(s)
@@ -820,8 +786,6 @@ def build_main_html(sessions, rec, c, values, texts):
                    f' <span class="small nowrap">({len(ss)} session{"s" if len(ss) != 1 else ""})</span></h3>')
         for s in ss:
             out.append(prompt_block(s, rec))
-    # the technical discussion: guide, rule and counts, index, paraphrased entries
-    out.append(fill(texts["discussion"], values))
     out.append(fill(texts["outputs"], values))
     out.append(fill(texts["missing"], values))
     out.append("</body></html>")
@@ -845,58 +809,11 @@ COMPANION_CSS = (
 )
 
 
-def entry_block(e):
-    """One post by a person in Part 2: header, notes, then the text word for word
-    (or, for feedback from outside the team, a paraphrase)."""
-    r = e["item"]
-    when = S.item_time(r).replace("T", " ").replace("Z", " UTC")
-    kind = esc(D.KIND_LABEL[r["kind"]])
-    if r["kind"] == "review_comment":
-        kind += f' on <code>{esc(r.get("path") or "")}</code>'
-    if r["kind"] == "review":
-        kind += f' ({esc(D.REVIEW_STATE.get(r.get("state"), (r.get("state") or "").lower()))})'
-    zen = "Zenodo: pending" if e["pending"] else f'Zenodo id {r["id"]}'
-    url = S.item_url(r)
-    head = (f'<h3><b>{esc(D.person_label(r["user"]))}</b> · {esc(when)} · {kind} · '
-            f'<a class="gh" href="{esc(url, quote=True)}">GitHub</a> · {zen}</h3>')
-    notes = []
-    if e["prompt_sids"]:
-        sids = e["prompt_sids"]
-        notes.append(("Prompt, session " if len(sids) == 1 else "Prompt, sessions ")
-                     + ", ".join(link("#" + x, x) for x in sids)
-                     + ((" (Part 1 gives the prompt with the feedback it quotes paraphrased in the same "
-                         "way, and the rest word for word)") if e["mode"] == "paraphrase" else ""))
-    if e["tool_written"]:
-        notes.append("the post says it was written by Claude Code")
-    if e["edited"]:
-        notes.append("edited after posting; this is the latest captured text")
-    note = f'<div class="note">{"; ".join(notes)}.</div>' if notes else ""
-    if e["mode"] == "paraphrase":
-        p = e["para"]
-        body = (f'<p class="para"><b>Paraphrase</b> of a post that reports feedback from outside the team '
-                f'({esc(p["outside_person"])}): {esc(p["paraphrase"])} The full text is on GitHub, at the link '
-                f'above.</p>')
-    else:
-        body = f"<pre>{esc(D.entry_text(r))}</pre>"
-    return (f'<div class="entry {e["mode"]}" id="D{r["id"]}" data-kind="{r["kind"]}" '
-            f'data-thread="{r["number"]}">{head}{note}{body}</div>')
-
-
-def ai_line(x):
-    r0 = x["items"][0]
-    when = S.item_time(r0).replace("T", " ").replace("Z", " UTC")
-    more = len(x["items"]) - 1
-    return (f'<div class="ai">{esc(when)} · {esc(D.ai_label(r0))}'
-            + (f" and {more} more post{'s' if more > 1 else ''} of the same session" if more else "")
-            + f', session {link("#" + x["sid"], x["sid"])}: full text in Part 1</div>')
-
-
-def build_companion(sessions, rec, values, texts, disc):
+def build_companion(sessions, rec, values, texts):
     out = ["<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
            f"<title>{esc(TITLE)}: companion file</title>"
            f"<style>{COMPANION_CSS}</style></head><body>"]
-    out.append("<h1>Supplementary Materials 2, companion file: the AI prompts, posted outputs and "
-               "technical discussion in full</h1>")
+    out.append("<h1>Supplementary Material 2, companion file: the AI prompts and posted outputs in full</h1>")
     out.append(fill(texts["companion_intro"], values))
     # ---- Part 1
     out.append('<h1 class="part" id="part1">Part 1. Prompts and posted outputs, by session</h1>')
@@ -906,8 +823,7 @@ def build_companion(sessions, rec, values, texts, disc):
                    f'{esc(s["tool_label"])} ({esc(s["model_label"])}) · '
                    f'{esc(s["requester"] or "requester not recorded")}</h2>')
         th = f'{S.thread_label(rec, s["thread"])}: {thread_title(rec, s["thread"])}' if s["thread"] else ""
-        back = (f' · the thread in Part 2: {link("#T" + str(s["thread"]), "T" + str(s["thread"]))}'
-                if s["thread"] in disc["threads"] else "")
+        back = ""
         out.append(f'<div class="meta">{esc(th)} · {link(s["prompt_url"], "request on GitHub")} · '
                    f'permalink: {esc(s["permalink"] or "none")} · status: {esc(s["status"])}'
                    + (f' · runs: {", ".join(esc(r) for r in s["run_ids"])}' if s["run_ids"] else "")
@@ -920,11 +836,13 @@ def build_companion(sessions, rec, values, texts, disc):
             if s["prompt_first_text"] is not None:
                 out.append(f"<h3>Prompt as first posted</h3><pre>{esc(s['prompt_first_text'])}</pre>")
             if s["prompt_text"]:
-                note = (f'<p class="para">{para_prompt_note(s, "Section 4.4 of the PDF")}</p>'
-                        if s.get("quotes_paraphrased") else "")
+                if s.get("local_draft") is not None:
+                    out.append(f'<p class="para">{esc(LOCAL_NOTE)}</p>'
+                               f"<h3>S. G. Baird's words, as the footnote of the request quotes them</h3>"
+                               f"<pre>{esc(s['local_draft'])}</pre>")
                 out.append(f"<h3>Prompt{' as archived' if s['prompt_first_text'] is not None else ''}"
-                           f"{' (paraphrased in part)' if s.get('quotes_paraphrased') else ''}</h3>"
-                           f"{note}<pre>{esc(s['prompt_text'])}</pre>")
+                           f"{' (as posted, written by the local Claude Code session)' if s.get('local_draft') is not None else ''}</h3>"
+                           f"<pre>{esc(s['prompt_text'])}</pre>")
             for extra in s["prompt_items"][1:]:
                 out.append(f"<h3>Review comment on <code>{esc(extra.get('path') or '')}</code> "
                            f"({link(S.item_url(extra), 'GitHub')}, id {extra['id']})</h3>"
@@ -944,41 +862,6 @@ def build_companion(sessions, rec, values, texts, disc):
         if not s["outputs"]:
             out.append("<p><i>No output recorded.</i></p>")
         out.append("</section>")
-    # ---- Part 2
-    out.append('<h1 class="part" id="part2">Part 2. Technical discussion, by thread</h1>')
-    out.append(fill(texts["part2_intro"], values))
-    out.append('<section id="index"><h2>Threads</h2><table class="tidx"><thead><tr><th>Thread</th>'
-               '<th>Entries (prompts)</th><th>People</th><th>First</th><th>Last</th></tr></thead><tbody>')
-    for n, t in sorted(disc["threads"].items()):
-        out.append(f'<tr><td>{link("#T" + str(n), ("PR" if t["kind"] == "pull_request" else "Issue") + " #" + str(n))}'
-                   f': {esc(t["title"])}</td><td>{len(t["entries"])} ({t["n_prompts"]})</td>'
-                   f'<td>{esc(", ".join(t["people"]))}</td><td class="nowrap">{t["first"]}</td>'
-                   f'<td class="nowrap">{t["last"]}</td></tr>')
-    out.append(f'</tbody></table><p class="meta">Posts by people left out: '
-               f'{link("#left-out", "the list at the end of Part 2")}.</p></section>')
-    for n, t in sorted(disc["threads"].items()):
-        kind = "PR" if t["kind"] == "pull_request" else "Issue"
-        out.append(f'<section id="T{n}" class="thread"><h2>{kind} #{n}: {esc(t["title"])}</h2>')
-        out.append(f'<div class="meta">{link(t["url"], "the thread on GitHub")} · {len(t["entries"])} '
-                   f'entr{"ies" if len(t["entries"]) != 1 else "y"} by people ({t["n_prompts"]} of them '
-                   f'prompts{", " + str(t["n_para"]) + " paraphrased" if t["n_para"] else ""}) · '
-                   f'{esc(", ".join(t["people"]))} · {t["first"]} to {t["last"]} · '
-                   f'{link("#index", "list of threads")}</div>')
-        for x in t["rows"]:
-            out.append(entry_block(x["entry"]) if x["type"] == "entry" else ai_line(x))
-        out.append("</section>")
-    out.append('<section id="left-out"><h2>Posts by people left out</h2>')
-    out.append(fill(texts["left_out_intro"], values))
-    out.append('<table class="left"><thead><tr><th>Record</th><th>Thread</th><th>Posted by</th><th>Date (UTC)</th>'
-               '<th>Kind</th><th>Reason</th></tr></thead><tbody>')
-    for x in sorted(disc["left_out"], key=lambda x: (S.item_time(x["item"]), x["item"]["id"])):
-        r = x["item"]
-        out.append(f'<tr id="X{r["id"]}" data-kind="{r["kind"]}" data-reason="{x["code"]}">'
-                   f'<td>{link(S.item_url(r), str(r["id"]))}</td>'
-                   f'<td>{esc(S.thread_label(rec, r["number"]))}</td><td>{esc(D.person_label(r["user"]))}</td>'
-                   f'<td class="nowrap">{esc(S.item_time(r)[:16].replace("T", " "))}</td>'
-                   f'<td>{esc(D.KIND_LABEL[r["kind"]])}</td><td>{esc(x["code"])}: {esc(x["reason"])}</td></tr>')
-    out.append("</tbody></table></section>")
     out.append("</body></html>")
     return "\n".join(out)
 
@@ -1020,9 +903,8 @@ def main():
             for row in csv.DictReader(fh, delimiter="\t"):
                 sc[row["session_key"]].append(row["sha"])
     sessions = S.build_sessions(rec, commits, os.path.join(HERE, "data", "edison-tasks.jsonl"),
-                                os.path.join(ROOT, "copilot-session-429c438c-d1fb-4183-b5ec-c5483e2c4e38.md"),
-                                session_commits=sc)
-    paraphrase_prompts(sessions)
+                                None, session_commits=sc)
+    reviewer_quotes(sessions, rec)
     derive(sessions, rec, commits)
     c = counts(sessions, rec)
 
@@ -1091,11 +973,19 @@ def main():
         "last_date": max(s["date"] for s in sessions if s["date"]),
         "first_pending_date": min((S.item_time(r)[:10] for r in pending_items), default=""),
         "n_prompts_recorded": sum(1 for s in sessions if s["prompt_text"]),
-        "n_prompts_verbatim": sum(1 for s in sessions if s["prompt_text"] and not s.get("quotes_paraphrased")),
-        "n_prompts_para": sum(1 for s in sessions if s.get("quotes_paraphrased")),
-        "prompt_para_rows": ", ".join(link("#p-" + s["sid"], s["sid"]) for s in sessions
-                                      if s.get("quotes_paraphrased")),
-        "prompt_para_rows_plain": ", ".join(s["sid"] for s in sessions if s.get("quotes_paraphrased")),
+        "n_local_drafts": sum(1 for s in sessions if s.get("local_draft") is not None),
+        "local_draft_rows": ", ".join(link("#p-" + s["sid"], s["sid"]) for s in sessions
+                                      if s.get("local_draft") is not None),
+        "n_reviewer_rows": sum(1 for s in sessions if s.get("quotes_reviewers")),
+        "reviewer_rows": ", ".join(link("#p-" + s["sid"], s["sid"]) for s in sessions if s.get("quotes_reviewers")),
+        "reviewer_rows_plain": ", ".join(s["sid"] for s in sessions if s.get("quotes_reviewers")),
+        "n_withheld_outputs": sum(1 for s in sessions for o in s["outputs"] if o.get("withheld")),
+        "withheld_rows": ", ".join(link("#p-" + s["sid"], s["sid"]) for s in sessions
+                                   if any(o.get("withheld") for o in s["outputs"])),
+        "n_out_of_scope": len(S.OUT_OF_SCOPE),
+        "out_of_scope_threads": ", ".join(sorted({S.thread_label(rec, x["thread"]) for x in S.OUT_OF_SCOPE
+                                                  if x["thread"]}, key=lambda z: int(z.split("#")[1]))),
+        "n_local_out": len(S.LOCAL_OUT),
         "n_cli_replies": sum(len(s["cli"]["replies"]) for s in sessions if s.get("cli")),
         "n_cli_prompts": sum(len(s["cli"]["prompts"]) for s in sessions if s.get("cli")),
         "n_local_claude": sum(1 for s in sessions if s["tool_label"] == "Claude Code CLI (commits only)"),
@@ -1127,8 +1017,8 @@ def main():
         values.update(json.load(open(extra_path)))
 
     texts = {}
-    for name in ("front", "summary", "table_intro", "prompts_intro", "discussion", "outputs", "missing",
-                 "companion_intro", "part1_intro", "part2_intro", "left_out_intro"):
+    for name in ("front", "summary", "table_intro", "prompts_intro", "outputs", "missing",
+                 "companion_intro", "part1_intro"):
         p = os.path.join(HERE, "text", f"{name}.html")
         texts[name] = open(p, encoding="utf-8").read() if os.path.exists(p) else f"<p>[{name}]</p>"
 
@@ -1142,17 +1032,6 @@ def main():
         if s.get("edison"):
             ROW_OF[("edison", s["edison"]["task_id"][:8])] = s["sid"]
     values.update(period_values(sessions))
-    disc = D.build(rec, sessions)
-    dc = D.counts(disc, rec)
-    # outside feedback quoted in a prompt is paraphrased in Section 3 and Part 1 as well
-    by_sid = {s["sid"]: s for s in sessions}
-    unlisted = [e["item"]["id"] for e in disc["entries"].values() if e["mode"] == "paraphrase"
-                and any(not by_sid[x].get("quotes_paraphrased") for x in e["prompt_sids"])]
-    if unlisted:
-        raise SystemExit(f"paraphrased entries given in full as prompts: {unlisted}; "
-                         "list their quoted blocks in data/paraphrased-prompts.tsv")
-    values.update({k: v for k, v in dc.items() if k != "by_kind"})
-    values["table_disc_counts"], values["table_disc_index"], values["table_paraphrased"] = disc_tables(disc, dc)
     hp = os.path.join(HERE, "text", "history.html")
     values["history"] = fill(open(hp, encoding="utf-8").read(), values) if os.path.exists(hp) else ""
     figures(sessions, os.path.join(HERE, "figures"))
@@ -1160,14 +1039,15 @@ def main():
     with open(os.path.join(HERE, "build", "ai-history.html"), "w", encoding="utf-8") as fh:
         fh.write(build_main_html(sessions, rec, c, values, texts))
     with open(os.path.join(HERE, COMPANION), "w", encoding="utf-8") as fh:
-        fh.write(build_companion(sessions, rec, values, texts, disc))
+        fh.write(build_companion(sessions, rec, values, texts))
 
     with open(os.path.join(HERE, "data", "sessions.csv"), "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
         w.writerow(["row", "start_utc", "asked_by", "person", "tool", "access_route", "model",
                     "thread", "status", "request_first_words", "result_first_line", "what_came_of_it",
                     "commits", "kept_in", "next_comment_by_a_person", "next_comment_url", "pr_merged",
-                    "github_link", "permalink", "notes"])
+                    "github_link", "permalink", "drafted_by_local_claude_code", "quotes_reviewers",
+                    "output_withheld", "notes"])
         for s in sessions:
             fu = s["followup"] or {}
             w.writerow([s["sid"], s["start"], s["requester"], s["person"], s["tool"], s["route"],
@@ -1176,6 +1056,9 @@ def main():
                         (f'{fu.get("date")} {fu.get("user")}: ' + (f'next request {fu["next_sid"]}'
                          if fu.get("next_sid") else fu.get("text", ""))) if fu else "",
                         fu.get("url", ""), (s["merged"] or [""])[0], s["prompt_url"], s["permalink"],
+                        "yes" if s.get("local_draft") is not None else "",
+                        "yes" if s.get("quotes_reviewers") else "",
+                        "yes" if any(o.get("withheld") for o in s["outputs"]) else "",
                         "; ".join(s["notes"])])
     with open(os.path.join(HERE, "data", "prompts.jsonl"), "w", encoding="utf-8") as fh:
         for s in sessions:
@@ -1184,21 +1067,11 @@ def main():
                 "items": [{"kind": it["kind"], "id": it["id"], "source": it.get("source", "")}
                           for it in s["prompt_items"]],
                 "prompt": s["prompt_text"], "prompt_as_first_posted": s["prompt_first_text"],
-                **({"quoted_feedback_paraphrased": s["quotes_paraphrased"]} if s.get("quotes_paraphrased") else {}),
+                **({"sterling_prompt_quoted_in_footnote": s["local_draft"]} if s.get("local_draft") is not None else {}),
+                **({"quotes_reviewers": True} if s.get("quotes_reviewers") else {}),
                 "outputs": [{"kind": o.get("kind"), "id": o.get("id")} for o in s["outputs"]],
                 "work_events": [e["id"] for e in ([s["_work"]] if s.get("_work") else [])
                                 + s.get("_child_work", [])],
-            }, ensure_ascii=False) + "\n")
-    with open(os.path.join(HERE, "data", "discussion.jsonl"), "w", encoding="utf-8") as fh:
-        rows = [(e["item"], "entry", e["mode"], "", e) for e in disc["entries"].values()]
-        rows += [(x["item"], "left out", x["code"], x["reason"], None) for x in disc["left_out"]]
-        for r, st, code, why, e in sorted(rows, key=lambda x: (x[0]["number"], S.item_time(x[0]), x[0]["id"])):
-            fh.write(json.dumps({
-                "id": r["id"], "kind": r["kind"], "thread": r["number"], "user": r["user"],
-                "person": S.PERSON.get(r["user"], ""), "time": S.item_time(r), "url": S.item_url(r),
-                "permalink": permalink(r), "status": st, "mode": code, "reason": why,
-                "prompt_rows": (e or {}).get("prompt_sids", []), "tool_written": bool((e or {}).get("tool_written")),
-                "edited": bool((e or {}).get("edited")),
             }, ensure_ascii=False) + "\n")
     cj = {k: (dict(v) if isinstance(v, Counter) else v) for k, v in c.items()
           if k not in ("by_month_tool", "by_person_tool", "by_model", "by_status")}
@@ -1207,12 +1080,15 @@ def main():
     cj["by_model"] = [[t, m, n] for (t, m), n in c["by_model"].most_common()]
     cj["by_status"] = [[t, st, n] for (t, st), n in c["by_status"].most_common()]
     cj["values"] = {k: v for k, v in values.items() if not k.startswith("table_")}
-    cj["discussion_by_kind"] = dc["by_kind"]
+    cj["out_of_scope"] = [{"thread": x["thread"], "tool": x["tool"], "start": x["start"],
+                           "prompt_url": x.get("prompt_url", "")} for x in S.OUT_OF_SCOPE]
+    cj["local_commits_out_of_scope"] = [c["sha"][:7] for c in S.LOCAL_OUT]
     with open(os.path.join(HERE, "data", "counts.json"), "w", encoding="utf-8") as fh:
         json.dump(cj, fh, indent=1, ensure_ascii=False, sort_keys=True)
-    print(f"{len(sessions)} sessions; outputs {c['output_chars']:,} characters; technical discussion: "
-          f"{dc['n_disc_entries']} entries ({dc['n_disc_prompts']} prompts, {dc['n_disc_para']} paraphrased) "
-          f"in {dc['n_disc_threads']} threads, {dc['n_disc_left']} left out")
+    print(f"{len(sessions)} sessions in scope ({len(S.OUT_OF_SCOPE)} left out, {len(S.LOCAL_OUT)} local "
+          f"AI commits out of scope); outputs {c['output_chars']:,} characters; "
+          f"{values['n_local_drafts']} requests drafted by the local session; rows quoting the reviews: "
+          f"{values['reviewer_rows_plain'] or 'none'}")
 
 
 if __name__ == "__main__":

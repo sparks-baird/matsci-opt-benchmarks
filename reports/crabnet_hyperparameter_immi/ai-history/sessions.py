@@ -366,6 +366,15 @@ def build_sessions(rec, commits, edison_dir, cli_export, session_commits=None):
         who = m.group(2) if m else None
         # An @claude-orc run starts only once the operator approves the cluster login,
         # which can be hours after the request; its reply may then come up to a day later.
+        run = re.search(r"/actions/runs/(\d+)", b.get("body") or "")
+        if run and run.group(1) in RUN_REQUEST:
+            s = next(s for s in by_thread_trig.get(b["number"], [])
+                     if any(it["id"] == RUN_REQUEST[run.group(1)] for it in s["prompt_items"]))
+            s["outputs"].append(b)
+            s["notes"].append(f"the run waited {(tb - ts(s['start'])).seconds // 3600} h "
+                              f"{(tb - ts(s['start'])).seconds % 3600 // 60} min between the request "
+                              f"and its reply; GitHub Actions records it as started 3 s after the request")
+            continue
         cands = [s for s in by_thread_trig.get(b["number"], [])
                  if ts(s["start"]) <= tb + timedelta(seconds=5)
                  and (tb - ts(s["start"]) <= timedelta(minutes=90)
@@ -442,8 +451,14 @@ def build_sessions(rec, commits, edison_dir, cli_export, session_commits=None):
         elif any("Claude Code is working" in h for h in heads) or all(
                 "github/user-attachments/assets/5ac382c7" in h or "5ac382c7-e004-429b-8e35-7feb3e8f9c6f" in h
                 for h in heads):
-            # the spinner image marks a progress comment that was never finished
-            s["status"] = "stopped without a final reply"
+            # the spinner image marks a progress comment that was never finished, unless
+            # the comment was still being updated within two hours of the fetch
+            last = max((o for o in s["outputs"] if o.get("user") != "github-actions[bot]"),
+                       key=lambda o: o.get("updated_at") or o["created_at"])
+            live = (last.get("source") == "github-pending" and last.get("captured")
+                    and ts(last["captured"]) - ts(last.get("updated_at") or last["created_at"])
+                    <= timedelta(hours=2))
+            s["status"] = "in progress when fetched" if live else "stopped without a final reply"
         else:
             s["status"] = "reply posted"
 
@@ -837,6 +852,11 @@ def build_sessions(rec, commits, edison_dir, cli_export, session_commits=None):
 
 
 OUT_OF_SCOPE = []   # sessions in the record that are not in scope, filled by build_sessions
+
+# A run whose reply came hours after its request, matched by the GitHub Actions record of
+# the run (run 52821975096 was created at 2026-12-30T19:19:02Z, 3 s after the request, and
+# posted its reply at 23:07:57): run id -> id of the request comment.
+RUN_REQUEST = {"52821975096": 8231948194}
 
 
 def in_scope(s, commits):
