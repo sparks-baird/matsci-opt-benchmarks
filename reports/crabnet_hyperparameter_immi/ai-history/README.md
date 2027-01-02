@@ -31,6 +31,7 @@ version is `paper/si_part2/` of vertical-cloud-lab/powder-doser.
 | [`ai-history.pdf`](ai-history.pdf) | Part 2, A4, without page numbers (the combined `ESM_1.pdf` numbers its pages): introduction, summary and history (Section 1), session table (Section 2), every prompt word for word (Section 3), pointer to the companion file (Section 4), what is missing (Section 5) |
 | `build/part2_toc.json` | The page of each section (level 1) and subsection (level 2; level 3 for the period headings of Section 1.2) within Part 2, for the contents list and bookmarks of `ESM_1.pdf`; `in_contents` marks the entries for the contents list |
 | [`ai-history-outputs.html`](ai-history-outputs.html) | Companion file, searchable in a browser: every prompt and posted output in full, one section per row (`#S001` ...). It is not uploaded: Part 2 and the statements link to it at a fixed commit (`COMPANION_COMMIT`, below) |
+| [`ai-history-outputs-reviews-omitted.html`](ai-history-outputs-reviews-omitted.html) | The companion file as built with `REVIEWS=omit`, the one `../ESM_1_reviews_omitted.pdf` links to |
 | [`checks.md`](checks.md) | Result of `check_history.py` |
 | `statement-methods.tex` | Section 2.6 "Use of AI tools", to replace the subsection "Use of large language models" (keeps `\label{sec:methods-llm}`) |
 | `statement-declaration.tex` | "Declaration of AI use" for the back matter: each tool, maker, model, access route, dates and use |
@@ -108,9 +109,11 @@ lists them under `out_of_scope` and `local_commits_out_of_scope`.
   replaces them with a note pointing to the response letter, by the rules in
   `OMIT_RULES` of `build_history.py` (the quoted blocks of S015, the list of
   criticisms in the Edison query of S018 and in its answer file, and the quoted
-  phrase in S044 and in the reply of S057). The build stops if any row still
-  repeats 8 words of the comments, and check 9 confirms it for the printed
-  files.
+  phrase in S044 and in the reply of S057). It writes its companion as
+  `ai-history-outputs-reviews-omitted.html`, so that the PDF never links to
+  the copy with the comments. The build stops if any row still repeats 8
+  words of the comments, and check 9 confirms it for the printed files.
+  `../ESM_1_reviews_omitted.pdf` is the combined supplement built this way.
 - **Redactions**: the archive's own, plus the rules in `redactions.tsv` (a
   Tactiq transcript link, a private repository link, a Google Drive notebook
   link and claude.ai session links). Cluster user names and home paths do not
@@ -176,4 +179,9 @@ does not depend on `COMPANION_COMMIT`, so it stays identical to the committed
 copy, and only `build/`, the PDF and the statements change. Add `REVIEWS=omit`
 to both `build_history.py` runs for the version without the reviewers'
 comments (`make_pdf.sh` and `check_history.py` read the setting from
-`data/counts.json`).
+`data/counts.json`), and commit `ai-history-outputs-reviews-omitted.html`
+instead of `ai-history-outputs.html`. That build overwrites `build/`,
+`data/`, `figures/`, the statements and the PDF of the default build, so run
+it in a separate worktree (`git worktree add --detach /tmp/omit HEAD`). There,
+copy `manuscript.aux` from the main build, run `python3 make_esm.py`, and copy
+its `ESM_1.pdf` back as `../ESM_1_reviews_omitted.pdf`.

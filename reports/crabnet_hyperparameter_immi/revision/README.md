@@ -81,6 +81,7 @@ excludes 0 (`noise_effect.csv`, baseline `gauss`).
 | `../make_si.py`, `../si/` | Writes every table, figure and number of the Supplementary Information into `../si/` from committed and deposited files (usage in its header). |
 | `../ai-history/` | Part 2 of the supplementary PDF: the history of the AI prompts and posted outputs, built from HTML (its own README), and the AI-use statements of Section 2.6, the declaration, the acknowledgment and SI Section S-12. |
 | `../make_esm.py`, `../ESM_1.pdf` | Joins Part 1 (`../supplementary.pdf`) and Part 2 (`../ai-history/ai-history.pdf`) into the one supplementary PDF, with one contents list, continuous page numbers and working links. |
+| `../ESM_1_reviews_omitted.pdf` | The same supplementary PDF with Part 2 built with `REVIEWS=omit`: the editor's and reviewers' comments that prompts and outputs quote are replaced by notes that point to the response letter, and Part 2 and S-12 link to the companion file of that build. Not in `upload/` (see "Submitting the revision"). |
 | `analysis/heldout_cluster/` | Held-out error of the three candidate surrogates with near neighbors kept out of training (`scripts/crabnet_hyperparameter/heldout_by_cluster.py`): the 400 k-means clusters of the sets, per-run predictions, the buffer check and `summary.json`; the same model with scikit-learn's default tree size and 300 iterations, with and without the monotone constraints (`set/`, `cluster/`, `paired/`), the ten candidates of the original settings search scored by cluster (`search/mae.csv`), and the selection rule with the default models added (`selection_defaults.json`, from `paired_fidelity.py surrogates`). |
 | `manuscript_v0_submitted.tex` (+ `.pdf`) | Submitted version, latexdiff baseline. |
 | `manuscript_diff.tex`, `manuscript_diff.pdf` | Tracked changes, submitted vs revision (source and PDF). |
@@ -102,11 +103,15 @@ given under "Common tasks" (the SI and `ESM_1.pdf` first, then
 still need to confirm the two sentences of the AI statements marked as proposed wording
 (Section 2.6 and the declaration of AI use) and decide whether Part 2 keeps the reviewers'
 comments in rows S015, S018, S044 and S057 (the default) or points to the response letter instead
-(`REVIEWS=omit`, see `../ai-history/README.md`). IMMI limits Technical Articles, including Data
+(`REVIEWS=omit`, see `../ai-history/README.md`). Both versions are built: `upload/ESM_1.pdf`
+keeps the comments and `../ESM_1_reviews_omitted.pdf` leaves them out. The paper, the letter
+and the tracked changes are the same for both. To upload the version without the comments,
+run `cp ../ESM_1_reviews_omitted.pdf upload/ESM_1.pdf` from this folder before uploading.
+IMMI limits Technical Articles, including Data
 Descriptors, to 8,000 words and the abstract to 150 to 250 words, without saying what counts.
-Sections 1 to 6 with the figure and table captions have 7,878 words (TeXcount, `texcount
+Sections 1 to 6 with the figure and table captions have 7,905 words (TeXcount, `texcount
 -sub=section -nobib manuscript.tex`: text, headings and captions, without inline math), and the
-abstract has 230. Then, in Editorial Manager:
+abstract has 235. Then, in Editorial Manager:
 
 1. Open the submission under "Submissions Needing Revision" and choose "Revise Submission".
    Editorial Manager lists Xavier Zaitzeff as the corresponding author, while the manuscript
@@ -123,7 +128,7 @@ abstract has 230. Then, in Editorial Manager:
    | LaTeX source files | `upload/manuscript.bbl`, `upload/references.bib`, `upload/sn-jnl.cls`, `upload/sn-mathphys-num.bst` | needed to compile `manuscript.tex` |
    | Figure | `upload/Fig1.pdf` to `upload/Fig7.pdf` (Figures 1 to 7) | vector PDF drawn at the printed width with 7 to 8 pt lettering, named as IMMI asks; `make-upload-folder.sh` copies them from `../figures/` and renames them in `upload/manuscript.tex` and `upload/manuscript_diff.tex` |
    | Supplementary Material | `upload/manuscript_diff.pdf` | the tracked-changes version; the journal asks for it as Supplementary Material. Its source is `manuscript_diff.tex` with `manuscript_diff.bbl` |
-   | Supplementary Material | `upload/ESM_1.pdf` | the one supplementary PDF IMMI asks for (all supplementary text, figures and tables, first page "Supplementary Material for:"): Part 1, the technical Supplementary Information, and Part 2, the history of the AI prompts and posted outputs. The companion web page of Part 2 (`ai-history-outputs.html`) is not uploaded, since IMMI lists no HTML type; Part 2 and SI Section S-12 link it at a fixed commit of the repository |
+   | Supplementary Material | `upload/ESM_1.pdf` | the one supplementary PDF IMMI asks for (all supplementary text, figures and tables, first page "Supplementary Material for:"): Part 1, the technical Supplementary Information, and Part 2, the history of the AI prompts and posted outputs. The companion web page of Part 2 (`ai-history-outputs.html`) is not uploaded, since IMMI lists no HTML type; Part 2 and SI Section S-12 link it at a fixed commit of the repository. For the version without the reviewers' comments, copy `../ESM_1_reviews_omitted.pdf` over this file first (see above) |
 
    `response-to-reviewers.tex` (with `marginals.pdf` and `constraint_duck_test_scorecard.pdf`,
    which are not manuscript figures) is the source of the letter; upload it only if asked. The

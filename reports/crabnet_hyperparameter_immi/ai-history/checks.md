@@ -93,10 +93,10 @@ Run by `check_history.py` on the build of 2027-01-02. All checks passed.
 
 ## 8. No suggested reviewer's name is in a published file
 
-- Texts left out and read for names: 3; name-like word pairs in them that no other record has: 73; files searched: 31
+- Texts left out and read for names: 3; name-like word pairs in them that no other record has: 73; files searched: 32
 - Files that contain one of those names: none
 
 ## 9. The editor's and reviewers' comments
 
 - Build setting REVIEWS=keep. Rows whose prompt or outputs quote the comments: S015, S018, S044, S057
-- Runs of 8 words of the comments in the printed files: build/ai-history.html 1152; ai-history-outputs.html 1152; ai-history.pdf (text) 1152
+- Runs of 8 words of the comments in the printed files: build/ai-history.html 1136; ai-history-outputs.html 1136; ai-history.pdf (text) 1136
