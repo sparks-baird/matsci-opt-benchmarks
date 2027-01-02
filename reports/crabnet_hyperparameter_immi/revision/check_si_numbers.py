@@ -29,6 +29,9 @@ ROOT = HERE.parents[1]
 SIV = json.loads((HERE / "si/values.json").read_text())
 MS = (HERE / "manuscript.tex").read_text()
 LET = (HERE / "revision/response-to-reviewers.tex").read_text()
+SUP = (HERE / "supplementary.tex").read_text()
+SIT = re.sub(r"\\sival\{([^}]*)\}", lambda m_: SIV[m_.group(1)], SUP)
+TV = json.loads((HERE / "revision/optimizer_comparison/results/text_values.json").read_text())["values"]
 rows = []
 
 
@@ -39,6 +42,17 @@ def si(key):
 
 def agree(label, ours, key, tol):
     rows.append(("data", label, f"{ours:.6g}", SIV[key], abs(ours - si(key)) <= tol))
+
+
+def in_si(label, key):
+    """A number that moved from the manuscript to the SI: the SI must state it."""
+    rows.append(("SI", label, SIV[key], SIV[key], f"\\sival{{{key}}}" in SUP))
+
+
+def literal(label, text, source, *docs):
+    """A number written out in a document, taken from a results file (source)."""
+    for name, doc in docs:
+        rows.append((name, label, text, source, text in doc))
 
 
 def stated(label, key, fmt, *docs):
@@ -119,29 +133,28 @@ agree("A100 runs", len(a100), "v2_a100", 0)
 agree("version 2 runs", len(v2), "v2_runs", 0)
 
 # %% Part 2: the numbers the manuscript (ms) and the letter state
-ms, let = ("manuscript", MS), ("letter", LET)
+ms, let, sup = ("manuscript", MS), ("letter", LET), ("SI", SIT)
 stated("runs of version 1", "v1_all_runs", "{:,.0f}", ms)
 stated("scheduled points", "v1_D", "{:,.0f}", ms, let)
 stated("completed share of scheduled runs", "v1_done", "{:.1f}\\%", ms, let)
 stated("scheduled points without a run", "v1_unseen", "an estimated {:.0f}", ms)
 stated("generated points never scheduled", "v1_dropped", "{:,.0f}", ms)
-stated("Ax draw limit", "max_draws", "{:,.0f} draws", ms, let)
-stated("median KS, sets against Sobol", "mg_dr_median", "{:.3f}", ms, let)
+stated("Ax draw limit", "max_draws", "{:,.0f} draws", sup, let)
+stated("median KS, sets against Sobol", "mg_dr_median", "{:.3f}", sup, let)
 stated("median KS, regenerated chain against Sobol", "mg_cr_median", "{:.3f}", let)
 stated("largest |rho| between inputs", "inp_sets_max", "up to {:.2f}", ms, let)
 stated("largest |rho| between inputs, Sobol", "inp_sobol_max", "against {:.2f}", ms, let)
 stated("MP effective inputs, lowest", "ct_mp_neff_lo", "{:.0f} to", ms)
 stated("MP effective inputs, highest", "ct_mp_neff_hi", "to {:.0f} effective", ms)
 stated("effective inputs of MAE under the constraint", "ct_sum_mae_neff", "{:.1f} effective inputs", ms)
-stated("alpha share of MAE importance", "ct_sum_mae_top", "{:.0f}\\%", ms)
-stated("lowest runtime predicted on seconds", "sec_min_19", "${:.0f}$~s", ms)
+in_si("alpha share of MAE importance", "ct_sum_mae_top")
+in_si("lowest runtime predicted on seconds", "sec_min_19")
 stated("held-out runtime error, log model", "cv_runtime_mae", "{:.1f}~s", ms)
-stated("held-out runtime error, seconds model", "cv_runtime_seconds_mae", "against {:.1f}~s", ms)
-stated("criterion 6 after the refit", "crit6_4252_mono", "{:.3f}", ms)
-stated("rank sum, monotone, all runs", "ranksum_all_hgbr_mono", "({:.0f} for the monotone model", ms)
-stated("rank sum, gradient boosting, all runs", "ranksum_all_hgbr", "{:.0f} for the published gradient boosting", ms)
-stated("rank sum, random forest, all runs", "ranksum_all_rf", "{:.0f} for the random forest", ms)
-stated("failed BoFire campaigns", "mf_failed_n", "In {:.0f} of its 20 campaigns", ms)
+in_si("held-out runtime error, seconds model", "cv_runtime_seconds_mae")
+in_si("criterion 6 after the refit", "crit6_4252_mono")
+for k_ in ["ranksum_all_hgbr_mono", "ranksum_all_hgbr", "ranksum_all_rf"]:
+    in_si(f"rank sum, all runs ({k_[12:]})", k_)
+stated("failed BoFire campaigns", "mf_failed_n", "in {:.0f} of its 20 campaigns", ms)
 stated("BoFire proposals at 1/9", "bmf_share_19_proposals", "{:.0f}\\% of its proposals", ms)
 stated("hyperparameter sets", "v2_sets", "{:,.0f}", ms, let)
 
@@ -163,35 +176,32 @@ stated("SD against mean, runtime", "sd_runtime_rho", "$\\rho = {:.2f}$", ms)
 stated("skewness, MAE", "sd_mae_skew", "skewness {:.2f}", ms)
 stated("held-out sets of the noise ablation", "abl_test_sets", "{:,.0f} held-out sets", ms)
 stated("held-out runs of the noise ablation", "abl_test_runs", "{:,.0f} runs", ms)
-stated("single run at 1/9, random sets", "pf_mae_random_19_single", "$\\rho = {:.2f}$", ms)
+stated("single run at 1/9, random sets", "pf_mae_random_19_single", "as well ({:.2f} and", ms)
 stated("set means at 1/9, good sets", "pf_mae_good_19_rho", "$\\rho = {:.2f}$", ms)
-stated("cost ratio at 1/9, random sets", "pf_cost_random_19", "median {:.2f} of one at full fidelity", ms)
-stated("CPU minus A100 MAE", "cpu_mae_mean", "{:.4f}~eV higher", ms)
-stated("standard error of the CPU difference", "cpu_mae_se", "standard error {:.4f}~eV", ms)
-stated("SD of the CPU difference", "cpu_mae_sd", "({:.3f}~eV)", ms)
-stated("SD between repeats", "cpu_mae_rep_sd", "({:.3f}~eV)", ms)
-stated("runs done on both devices", "cpu_mae_n", "{:,.0f} runs done on both", ms)
+stated("cost ratio at 1/9, random sets", "pf_cost_random_19", "costs a median {:.2f} and", ms)
+for k_ in ["cpu_mae_mean", "cpu_mae_se", "cpu_mae_sd", "cpu_mae_rep_sd", "cpu_mae_n"]:
+    in_si(f"CPU against A100 ({k_})", k_)
 stated("held-out error of MAE", "cv_mae_mae", "{:.3f}~eV for MAE", ms)
 stated("held-out error of RMSE", "cv_rmse_mae", "{:.3f}~eV for RMSE", ms)
 stated("rank sum at selection, monotone", "ranksum_sel_hgbr_mono", "rank sum of {:.0f}", ms)
 stated("rank sum at selection, gradient boosting", "ranksum_sel_hgbr", "against {:.0f} for the published", ms)
 stated("noise ratio, random sets at 1", "noise_ratio_random_1", "{:.1f} times the measured", ms)
 stated("noise ratio, good sets at 1", "noise_ratio_good_1", "{:.1f} times for good sets", ms)
-stated("noise ratio, random sets at 1/9", "noise_ratio_random_19", "{:.1f} and", ms)
-stated("median runtime at full fidelity", "mf_median_rt", "({:.0f}~s for random", ms)
+in_si("noise ratio, random sets at 1/9", "noise_ratio_random_19")
+in_si("median runtime at full fidelity", "mf_median_rt")
 stated("budget of the multi-fidelity test", "mf_B_h", "{:.1f} GPU hours", ms)
 stated("CrabNet reference value", "ref_crabnet", "{:.3f}~eV", ms)
 
 # held-out error with near neighbors kept out (Sections 2.5 and 4, Table 1, Usage Notes, letter)
-stated("nearest training set, split by set", "hc_nn_set_median", "(median distance {:.3f} with", ms)
+stated("nearest training set, split by set", "hc_nn_set_median", "(median distance {:.3f};", ms)
 stated("nearest training set, split by cluster", "hc_nn_cluster_median", "nearest training set {:.2f})", ms)
-stated("paired random sets to nearest deposited set", "hc_nn_paired_random_median", "median distance of {:.2f} from the nearest deposited set", ms)
+in_si("paired random sets to nearest deposited set", "hc_nn_paired_random_median")
 stated("cluster split, MAE, monotone", "hc_cluster_hgbr_mono_mae", "gives {:.3f}~eV for MAE", ms)
 stated("cluster split, runtime, monotone", "hc_cluster_hgbr_mono_runtime", "{:.1f}~s for runtime ($R^2$", ms)
-stated("paired random sets, MAE, monotone", "hc_paired_hgbr_mono_mae", "deposited set: {:.3f}~eV for MAE", ms)
-stated("paired random sets, runtime, monotone", "hc_paired_hgbr_mono_runtime", "{:.1f}~s for runtime. About", ms)
-stated("cluster split, MAE, gradient boosting", "hc_cluster_hgbr_mae", "{:.3f}~eV for the version 2 gradient boosting model", ms)
-stated("cluster split, MAE, random forest", "hc_cluster_rf_mae", "and {:.3f}~eV for the random forest (supplementary", ms)
+stated("paired random sets, MAE, monotone", "hc_paired_hgbr_mono_mae", "design ({:.3f}~eV,", ms)
+stated("paired random sets, runtime, monotone", "hc_paired_hgbr_mono_runtime", "and {:.1f}~s). About", ms)
+stated("cluster split, MAE, gradient boosting", "hc_cluster_hgbr_mae", "have {:.3f} and", ms)
+stated("cluster split, MAE, random forest", "hc_cluster_rf_mae", "and {:.3f}~eV (supplementary", ms)
 stated("Usage Notes, MAE at new sets", "hc_cluster_hgbr_mono_mae", "about {:.3f}~eV, twice the error", ms)
 stated("Table 1, criterion 1 by cluster, RF", "hc_cluster_rf_mae", "are {:.4f} and", ms)
 stated("Table 1, criterion 2 by cluster, RF", "hc_cluster_rf_best10", "and {:.4f}~eV for the random forest,", ms)
@@ -204,16 +214,36 @@ stated("letter, split by set, monotone", "cv_mae_mae", "against {:.3f}~eV for MA
 stated("letter, cluster split, GB", "hc_cluster_hgbr_mae", "; {:.3f} and", let)
 stated("letter, cluster split, RF", "hc_cluster_rf_mae", "and {:.3f}~eV for the other two candidates", let)
 # noise models with the split by cluster (Section 4, letter)
-stated("noise, cluster split, held-out sets", "ablc_test_sets", "({:,.0f} held-out sets", ms, let)
-stated("noise, cluster split, held-out runs", "ablc_test_runs", "{:,.0f} runs)", ms)
-stated("noise, cluster split, MAE CRPS, M2", "ablc_mae_m2_crps", "({:.4f} and", ms)
-stated("noise, cluster split, MAE CRPS, M3", "ablc_mae_m3_crps", "and {:.4f}~eV for the constant-variance", ms)
-stated("noise, cluster split, MAE CRPS, M1", "ablc_mae_m1_crps", "against {:.4f}~eV for the rank-conditioned model), and", ms)
-stated("noise, cluster split, runtime CRPS, M3", "ablc_runtime_m3_crps", "still best ({:.2f}~s)", ms)
-stated("noise, cluster split, runtime CRPS, M1", "ablc_runtime_m1_crps", "({:.2f} against", ms, let)
-stated("noise, cluster split, runtime CRPS, M2", "ablc_runtime_m2_crps", "against {:.2f}~s", ms, let)
-stated("noise, cluster split, M1 coverage, MAE", "ablc_mae_m1_cov80", "({:.0f}\\% and", ms)
-stated("noise, cluster split, M1 coverage, runtime", "ablc_runtime_m1_cov80", "and {:.0f}\\% coverage)", ms)
+stated("noise, cluster split, held-out sets", "ablc_test_sets", "({:,.0f} held-out sets", let)
+stated("noise, cluster split, runtime CRPS, M1", "ablc_runtime_m1_crps", "({:.2f} against", let)
+stated("noise, cluster split, runtime CRPS, M2", "ablc_runtime_m2_crps", "against {:.2f}~s", let)
+for k_ in ["ablc_test_sets", "ablc_test_runs", "ablc_mae_m1_cov80", "ablc_runtime_m1_cov80"]:
+    in_si(f"noise, cluster split ({k_})", k_)
+# tuned against default gradient boosting settings (Section 4, Usage Notes, S-7.3, letter)
+stated("default settings, cluster split, MAE", "hd_cluster_hgbr_def_mae", "error of {:.3f}~eV with whole clusters held out", ms)
+stated("default settings, cluster split, MAE (letter)", "hd_cluster_hgbr_def_mae", "({:.3f}~eV with whole clusters held out)", let)
+stated("default settings against the chosen surrogate", "hd_gain_pct", "{:.0f}\\% below that of the chosen surrogate", ms)
+stated("default settings, split by set, MAE", "hd_set_hgbr_def_mae", "({:.3f} against", ms)
+for k_ in ["hd_cluster_hgbr_def_mae", "hd_cluster_hgbr_mono_mae", "hd_paired_hgbr_def_mae", "hd_rule_set_hgbr_mono", "hd_rule_set_hgbr_def", "hd_rule_cluster_hgbr_def"]:
+    in_si(f"default settings ({k_})", k_)
+# numbers written out in the SI (moved from Section 4), against the campaign results
+sup_tv = [("RMS_BEST10", "its root-mean-square is {}~eV among the best tenth"), ("RMS_ALL", "against {}~eV overall"),
+          ("PAIRED_SD_GOOD", "{}~eV for the good paired sets"), ("PAIRED_SD_RAND", "{}~eV for the random ones"),
+          ("DEP_SD_BEST", "it is {}~eV for the best tenth of sets"), ("DEP_SD_ALL", "{}~eV for all of them"),
+          ("RHO_RANK_GAUSS", "$\\rho = {}$ between the two rankings"), ("BO_GAUSS_DROP", "lost {} of gain on average with constant noise"),
+          ("BO_RANK_DROP_PHRASE", "and {} with the measured noise"), ("PICK_GAUSS", "lost {} against"), ("PICK_RANK", "against {}. Paired")]
+for k_, f_ in sup_tv:
+    literal(f"SI, noise near the optimum ({k_})", f_.format(TV[k_]), TV[k_], sup)
+m_ = re.search(r"costs a median (\d+)% or (\d+)% of the same set at 1 .*?for the random paired sets, (\d+)% and (\d+)%", TV["NEW_TESTS_MD"])
+literal("SI, surrogate cost ratios at 1/9 and 1/3", f"median {m_.group(1)}\\% or {m_.group(2)}\\% of the same set", f"{m_.group(1)}%, {m_.group(2)}%", sup)
+literal("SI, measured cost ratios at 1/9 and 1/3", f"against {m_.group(3)}\\% and {m_.group(4)}\\% measured", f"{m_.group(3)}%, {m_.group(4)}%", sup)
+m_ = re.search(r"\(([0-9.]+) against ([0-9.]+)~eV; difference ([0-9.]+)~eV, 95\\% interval (\$-\$[0-9.]+|[0-9.]+) to ([0-9.]+)\)", TV["NEW_TESTS_PARAGRAPH"])
+literal("SI, BoFire multi-fidelity, campaigns that spent the budget", m_.group(0), "text_values NEW_TESTS_PARAGRAPH", sup)
+imp_ = pd.read_csv(HERE / "revision/optimizer_comparison/results/importance.csv").sort_values("first_order", ascending=False)
+fo_ = imp_["first_order"].to_numpy()
+literal("SI, first-order shares of alpha and emb_scaler", f"first-order shares of {fo_[0]:.2f} and {fo_[1]:.2f} (together {100 * fo_[:2].sum():.0f}\\%)", "importance.csv", sup)
+literal("SI, first-order share of the four largest", f"the four explain {100 * fo_[:4].sum():.0f}\\%", "importance.csv", sup)
+literal("manuscript, first-order share of alpha and emb_scaler", f"alone explain {100 * fo_[:2].sum():.0f}\\% of its variance", "importance.csv", ms)
 
 # %% report
 w = max(len(r[1]) for r in rows)

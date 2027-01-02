@@ -1,0 +1,23 @@
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Settings & MAE (eV) & RMSE (eV) & Runtime (s) & Model size \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Grouped by set}} \\
+Tuned & 0.0193 & 0.0201 & 7.6 & 298,224 \\
+Tuned, monotone & 0.0171 & 0.0183 & 8.3 & 294,522 \\
+Default & 0.0208 & 0.0211 & 7.4 & 379,836 \\
+Default, monotone & 0.0223 & 0.0226 & 7.9 & 379,836 \\
+\addlinespace[2pt]
+\multicolumn{5}{@{}l}{\emph{Grouped by cluster}} \\
+Tuned & 0.0442 & 0.0396 & 9.5 & 452,806 \\
+Tuned, monotone & 0.0361 & 0.0340 & 10.5 & 452,806 \\
+Default & 0.0313 & 0.0305 & 9.4 & 459,852 \\
+Default, monotone & 0.0340 & 0.0332 & 11.0 & 459,852 \\
+\addlinespace[2pt]
+\multicolumn{5}{@{}l}{\emph{Paired random sets}} \\
+Tuned & 0.0460 & 0.0391 & 9.3 & 386,942 \\
+Tuned, monotone & 0.0363 & 0.0342 & 9.6 & 386,942 \\
+Default & 0.0316 & 0.0314 & 9.2 & 425,562 \\
+Default, monotone & 0.0336 & 0.0337 & 9.0 & 425,562 \\
+\bottomrule
+\end{tabular}
