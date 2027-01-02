@@ -5,7 +5,7 @@ Support artifacts for responding to the *Integrating Materials and Manufacturing
 Innovation* (IMMI) reviews of the CrabNet hyperparameter Data Descriptor. The revised
 manuscript is `../manuscript.tex`; every result in it comes from the version 2 data (a
 new CrabNet network for each Matbench fold). The optimizer comparison of Section 4
-(Figures 5 to 7, Table 3) is documented in
+(Figures 5 to 7, Table 4) is documented in
 [`optimizer_comparison/`](./optimizer_comparison/README.md).
 
 ## Start here
@@ -102,7 +102,10 @@ given under "Common tasks" (the SI and `ESM_1.pdf` first, then
 still need to confirm the two sentences of the AI statements marked as proposed wording
 (Section 2.6 and the declaration of AI use) and decide whether Part 2 keeps the reviewers'
 comments in rows S015, S018, S044 and S057 (the default) or points to the response letter instead
-(`REVIEWS=omit`, see `../ai-history/README.md`). Then, in Editorial Manager:
+(`REVIEWS=omit`, see `../ai-history/README.md`). They also need to decide what to shorten: IMMI
+limits Technical Articles, including Data Descriptors, to 8,000 words and the abstract to 150 to
+250 words, and the main text (Sections 1 to 6, without tables, figures, captions and references)
+has about 8,700 words and the abstract 289. Then, in Editorial Manager:
 
 1. Open the submission under "Submissions Needing Revision" and choose "Revise Submission".
    Editorial Manager lists Xavier Zaitzeff as the corresponding author, while the manuscript

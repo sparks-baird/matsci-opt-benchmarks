@@ -71,7 +71,10 @@ p2 = pymupdf.open(PART2)
 toc2 = p2.get_toc()
 doc.insert_pdf(p2, links=True, annots=True)
 
-# page numbers on Part 2 in the place and size of Part 1's (the number on page 2)
+# page numbers on Part 2 in the place and size of Part 1's (the number on page 2), in Latin Modern
+# Roman (embedded, as Part 1's Computer Modern)
+LMR_FILE = subprocess.run(["kpsewhich", "lmroman10-regular.otf"], capture_output=True, text=True, check=True).stdout.strip()
+LMR = pymupdf.Font(fontfile=LMR_FILE)
 words = doc[1].get_text("words")
 num = max((w for w in words if w[4] == "2"), key=lambda w: w[3])
 below, size = doc[1].rect.height - (num[3] - 1.6), (num[3] - num[1]) * 0.93  # baseline above the bottom edge
@@ -79,10 +82,10 @@ for i in range(n1, doc.page_count):
     page = doc[i]  # portrait or landscape: centered, at the same height above the bottom edge
     x_mid, y_base = page.rect.width / 2, page.rect.height - below
     label = str(i + 1)
-    width = pymupdf.get_text_length(label, fontname="tiro", fontsize=size)
+    width = LMR.text_length(label, fontsize=size)
     clip = pymupdf.Rect(x_mid - 40, y_base - size, x_mid + 40, y_base + 3)
     assert not page.get_text("text", clip=clip).strip(), f"page {i + 1}: footer area not empty"
-    page.insert_text((x_mid - width / 2, y_base), label, fontname="tiro", fontsize=size)
+    page.insert_text((x_mid - width / 2, y_base), label, fontname="lmr", fontfile=LMR_FILE, fontsize=size)
 
 # links from the contents entries of Part 2 to their pages
 toc_pages = [i for i in range(n1) if "Contents" in doc[i].get_text()][:1]
@@ -106,12 +109,9 @@ for i in range(doc.page_count):
         if link["kind"] in (pymupdf.LINK_GOTOR, pymupdf.LINK_LAUNCH):
             doc[i].delete_link(link)
 
-doc.set_toc(
-    [[1, PART1_TITLE, 1]]
-    + [[lvl + 1, t, p] for lvl, t, p in toc1]
-    + [[1, PART2_TITLE, n1 + 1]]
-    + [[lvl + 1, t, p + n1] for lvl, t, p in toc2]
-)
+# Part 1's bookmarks already start with its part entry (\addcontentsline in supplementary.tex)
+assert toc1[0][:2] == [1, PART1_TITLE], toc1[0]
+doc.set_toc(toc1 + [[1, PART2_TITLE, n1 + 1]] + [[lvl + 1, t, p + n1] for lvl, t, p in toc2])
 doc.set_metadata(
     {
         "title": "Supplementary Material for: Materials Science Optimization Benchmark Dataset for "

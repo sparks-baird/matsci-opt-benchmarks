@@ -403,7 +403,7 @@ if complete:
         f"against {hv('random')} for random search, {hv('sobol')} for Sobol and {hv('nsga2')} for NSGA-II."
     )
     v["NEW_TESTS_MF_RESPONSE"] = (
-        "\n\nWe also tested whether optimizers can exploit the fidelity parameter (Section 4, Table 4, Figure 7a), on the surrogate chosen with the paired runs. Every evaluation was charged the A100 runtime the surrogate predicts for it, and each campaign could spend "
+        "\n\nWe also tested whether optimizers can exploit the fidelity parameter (Section 4, Table 5, Figure 7a), on the surrogate chosen with the paired runs. Every evaluation was charged the A100 runtime the surrogate predicts for it, and each campaign could spend "
         f"{mi['budget_B_gpu_hours']:.1f} GPU hours, the cost of 50 typical full-fidelity runs (20 campaigns per strategy, measured noise, noise-free scoring of the set each campaign would recommend). "
         f"Against random search at full fidelity ({mae(smf, 'random')}~eV), a two-stage screening baseline (random sets at \\texttt{{train\\_frac}} = 1/9 for half the budget, then the best of them at full fidelity) reached {mae(smf, 'screen')}~eV, "
         f"Hyperband and TPE with Hyperband (Optuna), which also run at 1/9 and 1/3, reached {mae(smf, 'hyperband')} and {mae(smf, 'tpe_hyperband')}~eV, and Bayesian optimization at full fidelity {mae(smf, 'bofire')}~eV. {gain}"
