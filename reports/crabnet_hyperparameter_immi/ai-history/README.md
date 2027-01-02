@@ -134,7 +134,7 @@ or the Claude Code request of 2026-09-18, which never ran) and adds up their
 runtime: the "Run Claude Code" step of each workflow run, from the GitHub
 Actions API, so the wait for an ORC approval is left out; Copilot's
 `copilot_work_started` to `copilot_work_finished` events; and, for the local
-session of 2026-12-29 to 2027-01-02, S. G. Baird's count from its log (not
+session of 2026-12-29 to 2027-01-02, that session's own count from its log (not
 public), which leaves out idle gaps of 10 minutes or more. The log of the
 local session of 2026-09-26 no longer exists. A run still in progress is
 listed and not added.
