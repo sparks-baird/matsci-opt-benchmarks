@@ -1,0 +1,641 @@
+sha	author_date	author	committer	subject	coauthor_names	on_main	on_manuscript	paper_files
+7139f313f7dc3801c803f0fe25f712f1297849db	2027-01-02T05:51:19Z	claude[bot]	claude[bot]	AI history: checks adapted (scope-aware coverage, no exemptions, reviewer-name check); all pass without --live	Claude Opus 5.5;Sterling G. Baird	0	0	2
+5556f79f23ec341a9e0678604b23ae6cf287f1de	2027-01-02T05:50:51Z	claude[bot]	claude[bot]	SI sections S-1 to S-7: design (hit-and-run fallback, four-character arm keys), campaigns, version 1 run record, cross-validation error, noise, paired runs, surrogates with the selection rule and runtime refit	Sterling G. Baird;Claude Opus 5.5	0	1	16
+1fd46a8ff31547bf6e58da6a0e7b26a399e99404	2027-01-02T05:48:47Z	claude[bot]	claude[bot]	AI-use statements: Section 2.6, declaration, acknowledgment and SI section, filled from the counts (templates in text/)	Claude Opus 5.5;Sterling G. Baird	0	0	10
+30a5b96567025ab36870fd75d8aa528e4c9072ca	2027-01-02T05:44:15Z	claude[bot]	claude[bot]	AI history: layout and wording fixes after reading the PDF, Drive link redaction, year labels, excerpt cleanup	Claude Opus 5.5;Sterling G. Baird	0	0	17
+f53fb2bec51fc74bd50719919db8bc4581af5587	2027-01-02T05:44:03Z	claude[bot]	claude[bot]	make_si.py: search space, design, run record, cross-validation error, noise and paired-run numbers, tables and figures; regenerated version 1 design	Sterling G. Baird;Claude Opus 5.5	0	1	18
+8c8dab4cdadcc78c1d8fb7d48e72c27d0692fad8	2027-01-02T05:41:51Z	claude[bot]	claude[bot]	AI history: hand-written sections (front page, history by phase, who did what, errors, overrules, missing), redaction rules, file-level commit counts	Claude Opus 5.5;Sterling G. Baird	0	0	19
+eedbcab5da05dbe28c6f61d3210168fcee9eaf3e	2027-01-02T05:35:54Z	claude[bot]	claude[bot]	Supplementary Information: skeleton with IMMI front matter and S-numbering; make_si.py design and held-out modes	Sterling G. Baird;Claude Opus 5.5	0	1	4
+b9d788e2993dd5aac2c11ee378f3738102b75d75	2027-01-02T05:31:13Z	claude[bot]	claude[bot]	AI history: build adapted (no Part 2), local-draft rows, reviewer-quote rows, delayed-run pairing, in-progress status	Claude Opus 5.5;Sterling G. Baird	0	0	9
+96acd7208de48205cdb53df6b239d2c6a09172f4	2027-01-02T05:23:52Z	claude[bot]	claude[bot]	AI history (supplementary file 2): adapted tensegrity scripts and exported records	Claude Opus 5.5;Sterling G. Baird	0	0	17
+2cd4bdbb000a544798a711e1502b08bfee85205f	2027-01-02T03:16:50Z	claude[bot]	claude[bot]	Optimizer README: CrabNet noise ratio (0.091), surrogate type, and noise sizes from references.csv for the monotone surrogate	Sterling G. Baird;Claude Opus 5.5	0	1	1
+a970eaded2df7e3e24462acb213c00b9fd489cad	2027-01-02T03:13:50Z	claude[bot]	claude[bot]	Revision README: the upload folder is built from the final files; rebuild only after an edit	Sterling G. Baird;Claude Opus 5.5	0	1	1
+ed905c2b49a673715924005ede5bfe0d0724f72d	2027-01-02T03:09:56Z	claude[bot]	claude[bot]	Section 4 and Figures 5 and 7: the CrabNet reference value described as the lowest noise-free MAE the surrogate predicts at train_frac = 1 for any deposited set (fill.py and the filled text); PDFs and upload folder rebuilt	Sterling G. Baird;Claude Opus 5.5	0	1	11
+6b09b19b1573afd65dc699adf15a92de2c22e253	2027-01-02T03:04:41Z	claude[bot]	claude[bot]	Response letter: quoted comments numbered (E1, R1.1, R2.a, ...) so the cross-references resolve; revision README: submission steps with item types, original cover letter as is, version 3 DOI, MiKTeX toolchain	Sterling G. Baird;Claude Opus 5.5	0	1	7
+fe1408243404730fa183533132c47bd27f453865	2027-01-02T03:00:51Z	claude[bot]	claude[bot]	Tracked changes and upload folder rebuilt with the version 3 DOI (each document compiles on its own)	Sterling G. Baird;Claude Opus 5.5	0	1	12
+ed0055e788450236363b52c6d0cbbaf57040be0b	2027-01-02T02:59:33Z	claude[bot]	claude[bot]	Zenodo version 3 DOI in the paper; Data Records fixed (five added files, model size model takes train_frac); data availability statement, dataset references, LLM use in Methods	Sterling G. Baird;Claude Opus 5.5	0	1	7
+8a319ec5461bb35728d60c6ba998b5b1c67a98a8	2027-01-02T01:42:07Z	claude[bot]	claude[bot]	Response letter: subject made explicit in the fidelity answer; upload folder rebuilt (each document compiles on its own)	Sterling G. Baird;Claude Opus 5.5	0	1	10
+85ea37a77e1bd2d034c4655b9b48c745c60990d1	2027-01-02T01:40:16Z	claude[bot]	claude[bot]	Tracked changes rebuilt: cmidrule in Table 4 repaired, subsection numbers after deleted sections kept as in the manuscript; revision README paired-run numbers from the A100 runs	Sterling G. Baird;Claude Opus 5.5	0	1	4
+0f8985b71d06cb594b48667060ec1296bd8e790b	2027-01-02T01:37:19Z	claude[bot]	claude[bot]	Sensitivity check and Table 5 caption reworded; multi-fidelity test states which sets each cost ratio covers; long path wrapped; PDFs rebuilt	Sterling G. Baird;Claude Opus 5.5	0	1	7
+cb7d88e37548332a5487d44752c72a6061a5d5a8	2027-01-02T01:28:31Z	claude[bot]	claude[bot]	Paired-run analysis on the 4,500 A100 runs: measured correlations, cost ratios, CPU check, Figure 3, surrogate sensitivity check; manuscript and response updated	Sterling G. Baird	0	1	18
+5afb772085c1bafdeb42049778abb0cfddf4ebac	2027-01-02T01:18:25Z	claude[bot]	claude[bot]	fill.py run on the final results: manuscript and response unchanged; its filled copies and text_values.json updated	Sterling G. Baird	0	1	3
+a44c6053c16d1d6791e951e5f078291109f81b09	2027-01-01T18:15:03-07:00	Sterling G. Baird	GitHub	Merge pull request #76 from sparks-baird/claude/trust-copilot-prs		1	0	0
+d288857c7de36058fbc596457dd71f2d5632f58d	2027-01-01T18:14:31-07:00	Sterling G. Baird	Sterling G. Baird	claude.yml: let Claude run code on pull requests Copilot opened	Claude Opus 5.6	1	0	0
+12a17f00ebbff21c698556fb4460f514f0265df4	2027-01-01T22:33:32Z	claude[bot]	claude[bot]	references.bib: colons instead of em dashes in the comment lines	Sterling G. Baird;Claude Opus 5.5	0	1	1
+d9ae572c98570102812f58000c9a8d0bc0c93972	2027-01-01T22:32:01Z	claude[bot]	claude[bot]	fill.py and templates produce the reworded Section 4 and response text and the multi-fidelity table; README claims section updated	Sterling G. Baird;Claude Opus 5.5	0	1	7
+2ae3059593e750485e9559d40875bf4d921862a9	2027-01-01T22:24:26Z	claude[bot]	claude[bot]	Section 4 and response: reword the three flagged claims, the noise sentences and the ranking agreement; multi-fidelity differences in a new table	Sterling G. Baird	0	1	2
+671d035fd39f903abc0fc73455a171d63c8d16ee	2027-01-01T22:05:35Z	claude[bot]	claude[bot]	Revision README: the three claims fill.py flags on the final campaigns, with the numbers behind them	Sterling G. Baird;Claude Opus 5.5	0	1	1
+9f77bfe9567ee32adb982f09ad8114e279e4285b	2027-01-01T22:00:54Z	claude[bot]	claude[bot]	Final optimizer results from ORC: all campaigns complete (480, 200, 100); numbers filled in by fill.py, manuscript, response, tracked changes and upload folder rebuilt	Sterling G. Baird;Claude Opus 5.5	0	1	50
+510bcf9b9d7362a738f37859bc03b9ee88a262ab	2026-12-31T19:02:28Z	claude[bot]	claude[bot]	Interim rebuild: manuscript, response, tracked changes and upload folder	Sterling G. Baird;Claude Opus 5.5	0	1	9
+0412f0104d51fde06f4f3830a417987d50ce7d54	2026-12-31T19:00:51Z	claude[bot]	claude[bot]	Three times the budget: fill.py says which methods beat random search and which did best; introduction and Usage Notes cover both budgets, with checks in fill.py	Sterling G. Baird;Claude Opus 5.5	0	1	2
+acb284b40dc2973bb86cbba54cc63de2e13b85fa	2026-12-31T18:32:34Z	claude[bot]	claude[bot]	Interim rebuild with the BoFire result in the response; the tracked-changes header names its inputs without their folder	Sterling G. Baird;Claude Opus 5.5	0	1	10
+d0c58e736e10af601a55b3bd703b7ccf4077f075	2026-12-31T18:24:54Z	claude[bot]	claude[bot]	Response: BoFire at full fidelity in the interim multi-fidelity paragraph (its 20 campaigns are complete)	Sterling G. Baird;Claude Opus 5.5	0	1	1
+f1322f231fe8643d52785599ebfa2dd08181c54b	2026-12-31T18:23:22Z	claude[bot]	claude[bot]	Optimizer comparison README: monotone surrogate and where its campaigns are; make_readme.py labels the screening baseline and points to the paired runs instead of the surrogate-only fidelity table	Sterling G. Baird;Claude Opus 5.5	0	1	5
+f9b427213728ad15f32d7af63048f0169f07dd68	2026-12-31T18:19:26Z	claude[bot]	claude[bot]	fill.py: wording for a single failed campaign, minus signs, method list in the Figure 7 caption, importance check as rounded in the text	Sterling G. Baird;Claude Opus 5.5	0	1	1
+1ad9aaa39596470fb970837dab456297cfa139ea	2026-12-31T18:04:57Z	claude[bot]	claude[bot]	Interim build: manuscript, response, tracked changes and upload folder; no open challenge phrase left in the interim text	Sterling G. Baird;Claude Opus 5.5	0	1	15
+7d139b33ffe2921336412f323e7c35c20eeaa5c1	2026-12-31T17:55:50Z	claude[bot]	claude[bot]	fill.py states why BoFire's multi-fidelity strategy picks 1/9 and what the fitting error was; Figure 3 caption gives the runs finished	Sterling G. Baird;Claude Opus 5.5	0	1	2
+6850611634787e8143b440348c286204fd6b3a12	2026-12-31T17:49:26Z	claude[bot]	claude[bot]	Interim notes where the optimizer reruns are pending; fill.py reports the three-times-budget test	Sterling G. Baird;Claude Opus 5.5	0	1	3
+109b3a9ebdd17c6a272e2704716d35d7db3d6fd9	2026-12-31T17:44:28Z	claude[bot]	claude[bot]	Revision README: paired runs folder, Figure 3 file, surrogate for Figure 2, version 3 record	Sterling G. Baird;Claude Opus 5.5	0	1	1
+0026d43ffd97a6e9683ba283431f35ec64fbb5b5	2026-12-31T17:42:08Z	claude[bot]	claude[bot]	Constraint comparison with Materials Project data on the chosen surrogate	Sterling G. Baird;Claude Opus 5.5	0	1	8
+e5a3aea1326be4ba010ae36c5a4eaf12ee68b172	2026-12-31T17:41:27Z	claude[bot]	claude[bot]	Paired runs: final measurement (4,252 runs), surrogate comparison with the log-runtime model, Figure 3	Sterling G. Baird;Claude Opus 5.5	0	1	8
+1a94f4dbf613999d8bf5899c8ff161a2b65a50a5	2026-12-31T17:40:32Z	claude[bot]	claude[bot]	Manuscript and response: measured fidelity agreement, verdict by Sabanza-Gil et al., surrogate choice and table, version 3 files, abstract and introduction follow the new results	Sterling G. Baird;Claude Opus 5.5	0	1	2
+fc990a7cf32d4a95740a48dbfed4cddcfe1729b4	2026-12-31T17:31:08Z	claude[bot]	claude[bot]	fill.py: multi-fidelity text follows the results; measured paired-run agreement replaces the surrogate-based one	Sterling G. Baird;Claude Opus 5.5	0	1	1
+2048816c628be931f3d5cfc3595d4cf81fd43a37	2026-12-31T17:31:08Z	claude[bot]	claude[bot]	Monotone surrogate: runtime fit on log runtime; benchmark exports log-target models; Figure 2 on the chosen surrogate	Sterling G. Baird;Claude Opus 5.5	0	1	7
+037e79f7e9accbe585da22255031b3543e1c84b7	2026-12-31T17:16:08Z	claude[bot]	claude[bot]	Surrogate selection: result of the rule applied at 17:00 UTC (3,996 paired runs)	Sterling G. Baird;Claude Opus 5.5	0	1	1
+88a3d1479c3f57352582661c41ac27cae2d0dade	2026-12-31T16:28:42Z	claude[bot]	claude[bot]	fill.py: screening baseline in the multi-fidelity setup; read the measured fidelity agreement	Sterling G. Baird;Claude Opus 5.5	0	1	1
+21cf7fc60abb5d82ccf3c69df03e38f3d7f2531c	2026-12-31T16:28:20Z	claude[bot]	claude[bot]	Paired fidelity figure: --chosen option	Sterling G. Baird;Claude Opus 5.5	0	1	1
+16ab989e9ed61ec1abded37b543a6b634be9198c	2026-12-31T16:06:15Z	claude[bot]	claude[bot]	Manuscript: measured fidelity paragraph and Figure 3 caption (numbers to fill)	Sterling G. Baird;Claude Opus 5.5	0	1	1
+5bba237f2978944cc42cae9b7914018ecff81645	2026-12-31T16:05:32Z	claude[bot]	claude[bot]	Paired fidelity: overlap of the best sets by position, so bootstrap duplicates count	Sterling G. Baird;Claude Opus 5.5	0	1	1
+ffb07934358a0ce5fa436c05348dca188899ffbc	2026-12-31T15:18:13Z	claude[bot]	claude[bot]	fill.py: CrabNet reference, noise and spread from references.csv; any input name in the importance sentence	Sterling G. Baird;Claude Opus 5.5	0	1	2
+7385125bd0550d3cb33c56622087c1a094e29dc7	2026-12-31T15:14:59Z	claude[bot]	claude[bot]	Manuscript: methods of the paired fidelity runs and surrogate choice; PseudoCrab and Space use the v1 surrogate	Sterling G. Baird;Claude Opus 5.5	0	1	3
+c030975408434385e4b11206eb56331b5d745f90	2026-12-31T15:11:28Z	claude[bot]	claude[bot]	Paired fidelity figure: shorter labels	Sterling G. Baird;Claude Opus 5.5	0	1	1
+1cbafa179c34cebc2f181b11ad3de6e4fae5c8b1	2026-12-31T15:07:14Z	claude[bot]	claude[bot]	Paired fidelity: noise-matched surrogate curves, single-run correlation, figure mode	Sterling G. Baird;Claude Opus 5.5	0	1	1
+07c88092d9f4f734220b1232096068ae8d0d2200	2026-12-31T14:59:22Z	claude[bot]	claude[bot]	Optimizer benchmark: export gradient boosting surrogates, two-stage screening baseline	Sterling G. Baird;Claude Opus 5.5	0	1	1
+b73f86ed66855b16483010f93ec72f6b1c72a7e6	2026-12-31T14:52:33Z	claude[bot]	claude[bot]	Paired fidelity: score candidate surrogates by the selection rule	Sterling G. Baird;Claude Opus 5.5	0	1	1
+8bf78355d80d9e79213f3d5b72617c2a0925e196	2026-12-31T14:48:09Z	claude[bot]	claude[bot]	Paired fidelity: collect and measure modes (measured runs only)	Sterling G. Baird;Claude Opus 5.5	0	1	1
+0ab70da660918cc1b4f8a3ea58dcafe07a9e0cba	2026-12-31T14:36:52Z	claude[bot]	claude[bot]	Surrogate selection rule, written before the paired results; monotone gradient boosting candidate	Sterling G. Baird;Claude Opus 5.5	0	1	2
+a593554b89d78b3e6a6d0d84b0cd48e56f73af62	2026-12-31T14:32:55Z	claude[bot]	claude[bot]	rerun: CPU variant of the paired design (same code and environment)	Sterling G. Baird;Claude Opus 5.5	0	1	2
+d16846ce33aece7d32394631ad175eb043f8d8ab	2026-12-31T14:26:07Z	claude[bot]	claude[bot]	Paired design: tasks of repeat 0 first	Sterling G. Baird;Claude Opus 5.5	0	1	1
+6fa908ca5b137306a0b85ec2f3bc66ec7e2e0088	2026-12-31T14:24:27Z	claude[bot]	claude[bot]	Paired train_frac design: 500 sets at 1/9, 1/3 and 1, three repeats each	Sterling G. Baird;Claude Opus 5.5	0	1	2
+95b9e904cfde996bded813a4700cb5cd3bc3794e	2026-12-30T17:11:32-07:00	Sterling G. Baird	GitHub	Merge pull request #74 from sparks-baird/claude/issue-73-20261229-1952		0	1	0
+413bcce4849e79098b7c773f9cd4ca9780bdacfd	2026-12-31T00:09:20Z	claude[bot]	claude[bot]	Rebuild the tracked changes and upload folder	Sterling G. Baird;Claude Opus 5.5	0	1	8
+791c38202d99df5b52c835fe2ea31ac9b16a5d11	2026-12-31T00:07:40Z	claude[bot]	claude[bot]	Tracked changes: align the cells of Table 2	Sterling G. Baird;Claude Opus 5.5	0	1	1
+ea98cf1f0c6b667ce0ed8355a93e2751c257d650	2026-12-31T00:05:40Z	claude[bot]	claude[bot]	Tracked changes: keep Table 2 on its page	Sterling G. Baird;Claude Opus 5.5	0	1	1
+136112b96fc5426de374a74098d0d0d1b6ca4d50	2026-12-31T00:02:41Z	claude[bot]	claude[bot]	Submission steps: name the eight manuscript figure files	Sterling G. Baird;Claude Opus 5.5	0	1	1
+5d0734b5bedfcf411cf52d5ba358a814014d9036	2026-12-31T00:00:36Z	claude[bot]	claude[bot]	Rebuild the manuscript, tracked changes, response letter and upload folder	Sterling G. Baird;Claude Opus 5.5	0	1	13
+613c5981445387e7d3fdada2c951df5d0462143b	2026-12-30T23:55:45Z	claude[bot]	claude[bot]	Tracked changes: baseline numbers for figures cited only in deleted text; letter rule and line fixes	Sterling G. Baird;Claude Opus 5.5	0	1	2
+be523131747f9687de9cfafa50b83ebcbecf7167	2026-12-30T23:48:40Z	claude[bot]	claude[bot]	Merge main (PR 61: the corrected fold loop and the version 2 rerun scripts) into the optimizer comparison branch	Claude Opus 5.5	0	1	0
+4216d7c9950ff3711f1326b2f878ea61b498d60e	2026-12-30T23:48:06Z	claude[bot]	claude[bot]	Multi-fidelity framing in the abstract, introduction and usage notes; version 2 DOI; letter title and funding	Claude Opus 5.5	0	1	11
+c82dff56acbda135a4d3ab7b9b9480ebbea05940	2026-12-30T23:42:48Z	claude[bot]	claude[bot]	BoFire's multi-fidelity strategy at 20 of 20 campaigns; why the cheap runs did not help	Claude Opus 5.5	0	1	18
+8a15f331130f267bacb21d2033685701440cff83	2026-12-30T21:16:29Z	claude[bot]	claude[bot]	Multi-fidelity tables with 19 of 20 campaigns of BoFire's multi-fidelity strategy	Sterling G. Baird;Claude Opus 5.5	0	1	6
+e72d964ac0e5bbe98b30dc0d3ae49f7904a16e5e	2026-12-30T20:52:49Z	claude[bot]	claude[bot]	Rebuild the manuscript, tracked changes, response letter and upload folder	Sterling G. Baird;Claude Opus 5.5	0	1	5
+aa6f7fd21a840fa0e20a9d9c47c045c7f6b5ce81	2026-12-30T20:36:00Z	claude[bot]	claude[bot]	pack: archive named after the study folder, with the budget of the multi-fidelity test	Sterling G. Baird;Claude Opus 5.5	0	1	1
+7e657a2ace3e82eaed8892304c482e91261be0f5	2026-12-30T20:35:44Z	claude[bot]	claude[bot]	Section 4: the multi-fidelity and multi-objective tests in two paragraphs	Sterling G. Baird;Claude Opus 5.5	0	1	4
+d71233652e0bbc414a777f879b37142d8cfad4a0	2026-12-30T20:35:06Z	claude[bot]	claude[bot]	fill.py: the letter and the Figure 7 caption also describe BoFire's multi-fidelity strategy once it is complete	Sterling G. Baird;Claude Opus 5.5	0	1	1
+9e64ba59142bf46ba632416b5e5afc7ee65f7b2f	2026-12-30T20:33:44Z	claude[bot]	claude[bot]	Rebuild the manuscript, tracked changes, response letter and upload folder with Figure 7	Sterling G. Baird;Claude Opus 5.5	0	1	11
+49b1c9191b8e7340a59d5e2692a975ab7af63d1c	2026-12-30T20:32:18Z	claude[bot]	claude[bot]	Multi-fidelity and multi-objective tests in Section 4 (Figure 7) and the Reviewer 2 answers	Sterling G. Baird;Claude Opus 5.5	0	1	21
+6ad851587b76eadf511d66bbe513d7c13d47f08e	2026-12-30T20:30:00Z	claude[bot]	claude[bot]	Fronts panel: the lower-median campaign, so ties do not depend on rounding	Sterling G. Baird;Claude Opus 5.5	0	1	1
+108e8ae1756ca2ebdcf46821e403b094524d0b66	2026-12-30T20:27:33Z	claude[bot]	claude[bot]	Multi-fidelity panel: y range for the late differences; legend background in the fronts panel	Sterling G. Baird;Claude Opus 5.5	0	1	1
+c899d5c0bf0f1f7f047c547c7a6b3c8498cf2f02	2026-12-30T20:11:48Z	claude[bot]	claude[bot]	Same bootstrap resamples for every strategy; wording that follows the intervals	Sterling G. Baird;Claude Opus 5.5	0	1	3
+87c8dcec63cfde0d491f46868edf0cb25fc154d7	2026-12-30T19:23:47Z	claude[bot]	claude[bot]	Text, tables and references for the multi-fidelity and multi-objective tests	Sterling G. Baird;Claude Opus 5.5	0	1	5
+7436d2aa7a7bc34a833c4f99793b655161dd8506	2026-12-30T19:14:26Z	claude[bot]	claude[bot]	Multi-fidelity and multi-objective tests on the v2 surrogates	Sterling G. Baird;Claude Opus 5.5	0	1	0
+9ebbeeaee6e198594f674ae591dbf2378947f6d9	2026-12-30T18:56:01Z	claude[bot]	claude[bot]	collect_mfmo: front step lines in order of increasing runtime, plain runtime ticks	Claude Opus 5.5	0	1	1
+7c942e7b7a4b061855f7dcc0a67782e20dc7e43a	2026-12-30T18:52:20Z	claude[bot]	claude[bot]	CrabNet v2 multi-fidelity and multi-objective tests on the MAE and runtime surrogates	Claude Opus 5.5	0	1	2
+3d34728732d2369599d5a3ef1747abc900591144	2026-12-30T18:47:52Z	claude[bot]	claude[bot]	Response to R2's last point: MAE and RMSE act as one objective	Sterling G. Baird;Claude Opus 5.5	0	1	1
+d129092c23e7ae250d3d08aed3156a5c189aaa67	2026-12-30T18:46:26Z	claude[bot]	claude[bot]	Rebuild the manuscript, tracked changes, response letter and upload folder	Sterling G. Baird;Claude Opus 5.5	0	1	10
+25a59fcb145df2e536201521dbb9f591af956cd2	2026-12-30T18:44:22Z	claude[bot]	claude[bot]	SAASBO check and input importance of the v2 surrogate's MAE	Sterling G. Baird;Claude Opus 5.5	0	1	13
+6d60efe498be824db1af54c800d16d7b4f29e1a4	2026-12-30T18:41:42Z	claude[bot]	claude[bot]	Section 4 and the Reviewer 2 answer lead with what sets the benchmark apart	Sterling G. Baird;Claude Opus 5.5	0	1	11
+cee2b790169f15b608fb417a14f6eff2edcbbc86	2026-12-30T18:34:16Z	claude[bot]	claude[bot]	Resolve the WAITING FOR #73 places with the final optimizer comparison	Sterling G. Baird;Claude Opus 5.5	0	1	3
+e82bc3b0bbebea50aec0ad4746834d07a80395ee	2026-12-30T11:30:00-07:00	Sterling G. Baird	GitHub	Merge pull request #61 from sparks-baird/claude/byu-rc-rerun		1	1	0
+ba527f88aeb6495d0f2e94718f51df218c773405	2026-12-30T18:27:40Z	claude[bot]	claude[bot]	Optimizer comparison: final collect, 3,040 of 3,040 campaigns	Sterling G. Baird;Claude Opus 5.5	0	1	17
+be747cb3124f0a401ddc41e8e01cdd780450bb09	2026-12-30T18:25:32Z	claude[bot]	claude[bot]	Merge PR 54 head (7d691f6) into the optimizer comparison	Sterling G. Baird;Claude Opus 5.5	0	1	0
+3cc097c7d36955a00b4b80c29254f2d44d36babc	2026-12-30T01:32:46Z	claude[bot]	claude[bot]	Optimizer comparison: final collect from the branch head	Sterling G. Baird;Claude Opus 5.5	0	1	1
+da3c5b2144f3a0f90bed023cb5f88ddbc76624d6	2026-12-30T01:31:39Z	claude[bot]	claude[bot]	Optimizer comparison: interim results at 3,020 of 3,040 campaigns; shorter legend title	Sterling G. Baird;Claude Opus 5.5	0	1	18
+8aff1b11fc3203b89395e5ab85e6d32e1a8c4b04	2026-12-30T00:47:49Z	claude[bot]	claude[bot]	Optimizer comparison: interim results at 3,006 of 3,040 campaigns	Sterling G. Baird;Claude Opus 5.5	0	1	22
+cef04f727b4719f3b152a10e977bd8d9fc909699	2026-12-29T23:03:44Z	claude[bot]	claude[bot]	Optimizer comparison: fill the summary from the numbers and check the claims	Sterling G. Baird;Claude Opus 5.5	0	1	5
+42ab214094d3b9ff2521d6c6a6fda20a1e1121c3	2026-12-29T23:01:31Z	claude[bot]	claude[bot]	Optimizer comparison: CrabNet's measured noise is smallest near the best MAE	Sterling G. Baird;Claude Opus 5.5	0	1	7
+5879e161c41994158017524dda4150e0df7b2f51	2026-12-29T22:59:36Z	claude[bot]	claude[bot]	Optimizer comparison: state the point sets behind the noise ratios; watch interval in usage	Sterling G. Baird;Claude Opus 5.5	0	1	2
+c6d90488bce6a9503387ff7216d434873e46c76f	2026-12-29T22:37:07Z	claude[bot]	claude[bot]	Optimizer comparison: pack action, separation among the model-based strategies	Sterling G. Baird;Claude Opus 5.5	0	1	4
+a307b3ab0ad481f2ab44a444d623328e9f4025bd	2026-12-29T22:35:40Z	claude[bot]	claude[bot]	Optimizer comparison: interim results, figures and drop-in text	Sterling G. Baird;Claude Opus 5.5	0	1	25
+f725fc5613c1de688214242213ce024241e0d065	2026-12-29T22:27:31Z	claude[bot]	claude[bot]	Optimizer comparison: optional node exclusion for submit; figure titles	Sterling G. Baird;Claude Opus 5.5	0	1	2
+1b2e0010db535ef4174f016614c6136b87ecc4b3	2026-12-29T22:18:38Z	claude[bot]	claude[bot]	Optimizer comparison: resend paused tasks as new jobs instead of requeueing	Sterling G. Baird;Claude Opus 5.5	0	1	1
+0c55a4c85734eb29903ed79145f6e198eba9f191	2026-12-29T22:17:21Z	claude[bot]	claude[bot]	Optimizer comparison: submit lock, detached watch loop, no exit when nothing is held	Sterling G. Baird;Claude Opus 5.5	0	1	1
+99cdb6bdded2a4204d79d1a56a077583167ec6f4	2026-12-29T22:02:02Z	claude[bot]	claude[bot]	Optimizer comparison: submit releases requeued tasks that Slurm held	Sterling G. Baird;Claude Opus 5.5	0	1	1
+1cf371907c143420ec7997cd4075a5d3b45f6a3b	2026-12-29T22:00:35Z	claude[bot]	claude[bot]	Optimizer comparison: record method failures per campaign	Sterling G. Baird;Claude Opus 5.5	0	1	1
+7d691f67c1678275a9fe284b5680b272ff701771	2026-12-29T21:31:53Z	claude[bot]	claude[bot]	Number the letter's figures in order of appearance	Sterling G. Baird;Claude Opus 5.5	0	1	3
+79c72fea37a384cd06367246065250f1b659b98a	2026-12-29T21:31:34Z	claude[bot]	claude[bot]	Optimizer comparison: rank-based separation, per-campaign CrabNet panel	Sterling G. Baird;Claude Opus 5.5	0	1	1
+c47ba6e00df686639445f13b91d0f050dd8994bd	2026-12-29T21:27:14Z	claude[bot]	claude[bot]	Move the marker key of Figure 4 into the top legend	Sterling G. Baird;Claude Opus 5.5	0	1	6
+7ea6fdb5798f9aeb865a464bf65230238fd53ae1	2026-12-29T21:22:26Z	claude[bot]	claude[bot]	Leave the submitted version's figures out of the upload folder	Sterling G. Baird;Claude Opus 5.5	0	1	10
+1cd88ba07d9fd5928bddf4ff8440f6a700668a1e	2026-12-29T21:21:52Z	claude[bot]	claude[bot]	Optimizer comparison: CrabNet reference from the deposited v2 sets	Sterling G. Baird;Claude Opus 5.5	0	1	2
+23bb964c62e90fe2e02a42f5b9a27586a9a1f64a	2026-12-29T21:19:05Z	claude[bot]	claude[bot]	Update the manuscript and response letter to v2, and add the upload folder	Sterling G. Baird;Claude Opus 5.5	0	1	36
+7399cb3190235cb3ebb23d31564014f380217502	2026-12-29T21:17:31Z	claude[bot]	claude[bot]	Optimizer comparison: figures, paired noise effect, export14 image	Sterling G. Baird;Claude Opus 5.5	0	1	2
+41c7eeacb6b539e102b979aeb373b14fc459340c	2026-12-29T21:15:05Z	claude[bot]	claude[bot]	Redo the Materials Project comparison on the v2 surrogate for the paper's sum constraint	Sterling G. Baird;Claude Opus 5.5	0	1	7
+a48808c0943e4e66163276f734d05da9c588ac60	2026-12-29T21:05:20Z	claude[bot]	claude[bot]	Optimizer comparison: collect step (gain over random, rankings, agreement, noise effect) and self-requeue	Sterling G. Baird	0	1	2
+5325d99b51233fd42c1263a35aedfbfd527f2553	2026-12-29T20:59:58Z	claude[bot]	claude[bot]	Optimizer comparison: v2 CrabNet inputs, Olympus scratch dir, timing step, torch 2.14	Sterling G. Baird	0	1	3
+78e7972bc2cdc34ba87c53f8778c84c56e36ade6	2026-12-29T20:58:41Z	claude[bot]	claude[bot]	Redo Figures 1 to 4 and their numbers from the v2 table and refit surrogate	Sterling G. Baird;Claude Opus 5.5	0	1	24
+eaac31d6962d11953bc64da0f61605bcca9a231e	2026-12-29T20:35:57Z	claude[bot]	claude[bot]	Add held-out accuracy of the surrogates refit on v2, next to v1	Sterling G. Baird;Claude Opus 5.5	0	1	1
+7dc954a0eef9ec1b415d98513fa69236559c94a0	2026-12-29T20:34:27Z	claude[bot]	claude[bot]	Extend the optimizer comparison to particle packing and Olympus benchmarks on ORC	Sterling G. Baird	0	1	3
+9633a48e3f4bebedf4caa0dabb9882be716e5b94	2026-12-29T20:13:28Z	claude[bot]	claude[bot]	Add the v2 CrabNet table (new network per fold) as parquet, with its data dictionary	Sterling G. Baird;Claude Opus 5.5	0	1	5
+f8638973915aa3767abd2782daf579e4f515dd68	2026-12-29T18:53:48Z	claude[bot]	claude[bot]	Add summary statistics of the full v2 CrabNet rerun	Sterling G. Baird;Claude Opus 5.5	1	1	1
+c8696fecbb1bc924a9dffa9cbfe5720a613e4a4d	2026-12-12T01:49:04-07:00	Sterling G. Baird	GitHub	CLAUDE.md: post ORC pings on the issue while another run pushes to the PR (#72)	Claude Opus 5.5	1	1	0
+545569b56001f1f937e9209486b1e5dbe9e602db	2026-12-11T22:32:56-07:00	Sterling G. Baird	GitHub	ORC sessions: one per thread instead of one per repo (#71)	Claude Opus 5.5	1	1	0
+51eb0f64f9afe5ce25c6fd37b776db8cf250dc1a	2026-12-11T22:25:56-07:00	Sterling G. Baird	GitHub	ORC login: try a verification code from the byu-rc approval comment first (#70)	Claude Opus 5.5	1	1	0
+4cad0df4bec36072db41a96b0689e339da5d534e	2026-12-07T16:55:06-07:00	Sterling G. Baird	GitHub	Encrypt Claude transcript artifacts unless the repo is private (#69)	Claude Opus 5.5	1	1	0
+ee7f57371efee6d1f7b0e31c7738fbe994db4300	2026-11-24T15:35:01-07:00	Sterling G. Baird	GitHub	Merge pull request #68 from sparks-baird/claude/push-new-branch		1	1	0
+693422336cdd6b04f2f3ceed7ebf9430bf2b8ac6	2026-11-24T14:38:37-07:00	Sterling G. Baird	Sterling G. Baird	Let a run started on a PR open a new PR on a new claude/* branch	Claude Opus 5.5	1	1	0
+2ab7090ca4ffff87f05a9d42bfdd85f971c5c751	2026-11-20T10:17:22-07:00	Sterling G. Baird	GitHub	Raise @claude job timeout to 6 hours (#67)	Claude Opus 5.5	1	1	0
+f3fb59199cad7d689cb82aa443a7b187701c0109	2026-11-17T15:25:02-07:00	Sterling G. Baird	GitHub	Let @claude run Python on PRs the Claude app opened (#66)	Claude Opus 5.5	1	1	0
+4cd384c007a1a890ff789f53539122d636007891	2026-10-29T10:43:23-06:00	Sterling G. Baird	GitHub	claude.yml: tailscale/github-action v2 -> v4 (#65)	Claude Opus 5.5	1	1	0
+2c220379f0a9ca3e4371d1e0b58398ab3d9a0bdf	2026-09-27T07:58:53Z	claude[bot]	claude[bot]	Add the forest and Ax per-run traces (capped elemental mixing)	Sterling G. Baird;Claude Opus 5.5	0	0	1
+b7857ca6503193d4e8255b487ecc307446101078	2026-09-27T07:41:45Z	claude[bot]	claude[bot]	Add per-run traces for SAASBO seeds 2 and 3 (capped elemental mixing)	Sterling G. Baird;Claude Opus 5.5	0	0	1
+d216a7547bb3185f9888104029b3f3860a9ababa	2026-09-27T06:16:16Z	claude[bot]	claude[bot]	Save per-run traces in the capped elemental-mixing comparison	Sterling G. Baird;Claude Opus 5.5	0	0	1
+bde90edabfa74268c320d54dd59301d066f321b2	2026-09-27T04:52:58Z	claude[bot]	claude[bot]	Regenerate the capped elemental-mixing results with SAASBO (2 runs per setting)	Sterling G. Baird;Claude Opus 5.5	0	0	2
+3a12f0c6aa491256c7ec1014a496ed3826e0c5a5	2026-09-27T01:51:47Z	claude[bot]	claude[bot]	Note the excluded A100 nodes in the README	Sterling G. Baird;Claude Opus 5.5	1	1	1
+4e9fbee71a610e9db26be383ef1ac4388c1d68c4	2026-09-27T01:50:24Z	claude[bot]	claude[bot]	Keep jobs off the 7-GPU A100 nodes	Sterling G. Baird;Claude Opus 5.5	1	1	1
+ca973c1f9330b4e071ba5d1a34110312351f8e10	2026-09-27T01:43:47Z	claude[bot]	claude[bot]	Skip the results scan in orc.sh submit when the queue is full	Sterling G. Baird;Claude Opus 5.5	1	1	1
+442c073f5e29a17fd3de1cf39cfae720bc97496d	2026-09-27T01:40:59Z	claude[bot]	claude[bot]	Keep at most MAX_QUEUED tasks in the queue (default 1,000)	Sterling G. Baird;Claude Opus 5.5	1	1	3
+c745bf49e64a38fcb8341f615220696665e1b524	2026-09-27T01:38:09Z	claude[bot]	claude[bot]	Split more than 5,000 array tasks over several arrays; size full-design tasks by --hours	Sterling G. Baird;Claude Opus 5.5	1	1	4
+4ac091a04a57d3d2b365394f69e973dec7b03399	2026-09-27T01:35:30Z	claude[bot]	claude[bot]	Add SAASBO to the capped elemental-mixing comparison	Sterling G. Baird;Claude Opus 5.5	0	0	1
+1738fb28990094a580a6fc271b5247eb0acd962b	2026-09-27T00:11:29Z	claude[bot]	claude[bot]	Add the dummy v2 CrabNet run from BYU ORC	Sterling G. Baird;Claude Opus 5.5	1	1	0
+43c9b16d13e47109f3ab2cc6ef90fe14f640bb8c	2026-09-26T22:54:04Z	claude[bot]	claude[bot]	Keep orc.sh submit going when no tasks are queued	Sterling G. Baird;Claude Opus 5.5	1	1	1
+b56d6c95d3dd769c27bc5649d98afcfc56750b2c	2026-09-26T16:29:07-06:00	Sterling Baird	Sterling Baird	Add a dummy design: new Sobol points plus points on the simplex	Claude Opus 5.5 (1M context)	1	1	2
+c92e07bd93afa35819fc6acfd818f1c27f7d4c76	2026-09-26T11:15:00-06:00	Sterling G. Baird	GitHub	Merge pull request #63 from sparks-baird/claude-orc		1	1	0
+d0a64badcd627fedc57e46241df7da228fed40f4	2026-09-26T11:14:50-06:00	Sterling Baird	Sterling Baird	Merge main into claude-orc	Claude Opus 5.5 (1M context)	1	1	0
+f349ee5157d7291d5dc5ed53c48b7c2a6285b512	2026-09-26T11:12:31-06:00	Sterling G. Baird	GitHub	Merge pull request #64 from sparks-baird/claude/fix-bare-claude-model		1	1	0
+36e700ce13d7287402cb6dd05b4ec1608418f989	2026-09-26T11:12:25-06:00	Sterling Baird	Sterling Baird	claude.yml: resolve PRIMARY_MODEL for a bare @claude	Claude Opus 5.5	1	1	0
+0d57361ecf8c207f9a6c31df7979ae3d2ecc12ee	2026-09-26T11:01:22-06:00	Sterling Baird	Sterling Baird	Add @claude-orc: a Claude session with an SSH connection to BYU ORC	Claude Opus 5.5 (1M context)	1	1	0
+7f13f7a08efab330d154baf63aa8936c9b24ccd1	2026-09-26T10:58:04-06:00	Sterling Baird	Sterling Baird	Remove the duplicated fallback steps from claude.yml	Claude Opus 5.5 (1M context)	1	1	0
+a43d2e5ce4c918b0b600dda17e1c92285a45ce57	2026-09-26T10:56:28-06:00	Sterling Baird	Sterling Baird	Make sgbaird the code owner of .github/	Claude Opus 5.5 (1M context)	1	1	0
+10c91d83065981957a6c0b152cdc30dff2ff56d2	2026-09-26T10:53:21-06:00	Sterling Baird	Sterling Baird	Default the v2 rerun to preemptable nodes and resubmit preempted tasks	Claude Opus 5.5 (1M context)	1	1	4
+a8006c560176b18a53e953583228882bff12af7c	2026-09-26T09:00:02-06:00	Sterling G. Baird	GitHub	Claude workflow: claude.yml on claude-opus + GitHub token re-mint (#62)	Claude Opus 5.5	1	1	0
+efad897c8ad76d5a31322211be7541dad285d03b	2026-09-26T11:15:41Z	claude[bot]	claude[bot]	Add Ax with a sparse start and the capped elemental-mixing results	Sterling G. Baird;Claude Opus 5.5	0	0	4
+7aa031691f62fdf5a3a849650cfec7c720fbaeed	2026-09-26T11:05:35Z	claude[bot]	claude[bot]	Clean up local scratch on TERM as in the ORC example; add the conda hook to the README	Sterling G. Baird;Claude Opus 5.5	1	1	2
+0c379ae03bc643cd0f14116dd59c674b525869eb	2026-09-26T11:03:57Z	claude[bot]	claude[bot]	Note what CrabNet writes to the job's working directory	Sterling G. Baird;Claude Opus 5.5	1	1	1
+261a04053374147aeb2ecaf6c1c5ce3afb92d3d3	2026-09-26T11:03:32Z	claude[bot]	claude[bot]	Remove smoke-test artifacts written by CrabNet	Sterling G. Baird;Claude Opus 5.5	1	1	2
+c9680f1a904a4b347e97c6858f892f6a14c1abd9	2026-09-26T11:03:20Z	claude[bot]	claude[bot]	Add BYU RC Slurm array script, environment setup and README for the v2 rerun	Sterling G. Baird;Claude Opus 5.5	1	1	6
+b4920d16281cb92277b6c37827ff9f45bb44fd49	2026-09-26T10:50:37Z	claude[bot]	claude[bot]	Add rerun manifest, worker and collector for the v2 CrabNet rerun	Sterling G. Baird;Claude Opus 5.5	1	1	1
+455babdfdedff59aca321156744f542994683af8	2026-09-26T10:50:37Z	claude[bot]	claude[bot]	Build a new CrabNet for every Matbench fold and return per-fold scores	Sterling G. Baird;Claude Opus 5.5	1	1	1
+ce69e5c41a8ec2de0b0330ee488c903c3917765b	2026-09-26T10:49:51Z	claude[bot]	claude[bot]	Add capped elemental-mixing variant (MAE with runtime <= 157 s) and an Ax try	Sterling G. Baird;Claude Opus 5.5	0	0	1
+17dfe925efcd19b21a4194ca5d62c4d4b15e75cf	2026-09-26T10:25:51Z	claude[bot]	claude[bot]	Add capped walk test (MAE with a runtime or model-size cap) with a real-MP-composition reference	Sterling G. Baird;Claude Opus 5.5	0	1	3
+2dcdcb803c38b3f10b063e5b2881bcc7773dc64f	2026-09-25T23:17:00Z	claude[bot]	claude[bot]	Compare composition mappings for the sum-to-one duck test (scorecard and optimizer walk test)	Sterling G. Baird;Claude Opus 5.5	0	1	5
+768efe1f447ca1e729bdaad4e86810e63895629a	2026-09-25T22:39:13Z	claude[bot]	claude[bot]	Add input-inversion check (neg_alpha, neg_emb_scaler) for the sum-to-one duck test	Sterling G. Baird;Claude Opus 5.5	0	1	4
+bead867d982539d49a04c364d8b7f002c036dbe6	2026-09-25T21:28:46Z	claude[bot]	claude[bot]	Add log-scale alpha check for the sum-to-one duck test	Sterling G. Baird;Claude Opus 5.5	0	1	3
+7180450cc20eb493b7630ee01a556459528d91e4	2026-09-25T21:26:15Z	claude[bot]	claude[bot]	Regenerate duck-test input figure from a clean end-to-end run	Sterling G. Baird;Claude Opus 5.5	0	1	1
+01677ff569e9c12f3a2bf1dc104f2f176ab915ca	2026-09-25T21:24:36Z	claude[bot]	claude[bot]	Update optimizer comparison with final campaigns (BO methods at 22 to 38 evaluations)	Sterling G. Baird;Claude Opus 5.5	0	1	9
+f8cad7308c6875b33ddfa241e454f4dfeb282095	2026-09-25T21:20:35Z	claude[bot]	claude[bot]	Describe the optimizer comparison accurately (partial BO campaigns); wording fixes	Sterling G. Baird;Claude Opus 5.5	0	1	4
+287bd845445e5a990039fbc79b3437344fddf573	2026-09-25T21:19:16Z	claude[bot]	claude[bot]	Fix bibliography location and page-range rendering	Sterling G. Baird;Claude Opus 5.5	0	1	3
+e27d9e1ff0ec98087fb03add7f42532cb77c5c88	2026-09-25T21:16:48Z	claude[bot]	claude[bot]	Fill in the point-by-point response; correct the dataset license (CC0)	Sterling G. Baird;Claude Opus 5.5	0	1	6
+f3263cd6151ac783082693cd36e1dcb7965615df	2026-09-25T21:13:43Z	claude[bot]	claude[bot]	Revise IMMI manuscript: splice Xavier's edits, apply author decisions, add validation analyses	Sterling G. Baird;Claude Opus 5.5	0	1	22
+9f312927c568fb176fb49afee6abb2bd7afe18ce	2026-09-25T21:11:01Z	claude[bot]	claude[bot]	Redo the composition-constraint duck test on the HuggingFace Space surrogate	Sterling G. Baird;Claude Opus 5.5	0	1	7
+1049d960bc7b94acf52b43282dae3150a96ba519	2026-09-25T21:09:51Z	claude[bot]	claude[bot]	Add zoomed MAE vs RMSE Pareto figure for the low-error corner	Sterling G. Baird;Claude Opus 5.5	0	1	3
+01eb4c5b001c872e3e0b28a89e502e0c5d6789ba	2026-09-25T21:05:26Z	claude[bot]	claude[bot]	Add duck-test figures and metrics for the sum-to-one constraint	Sterling G. Baird;Claude Opus 5.5	0	1	4
+bb8b4f887eb5118eb50b9f3820c4fa0056f5e755	2026-09-25T21:03:17Z	claude[bot]	claude[bot]	Add IMMI submission as latexdiff baseline, Edison fidelity reference, train_frac fidelity check	Sterling G. Baird;Claude Opus 5.5	0	1	23
+c45a920c10a5c082b0cf1cdaab5985620b54d109	2026-09-25T20:47:20Z	claude[bot]	claude[bot]	Add duck test of the sum-to-one constraint against Materials Project data	Sterling G. Baird;Claude Opus 5.5	0	1	1
+cd9f991276d75aadaba81717b0680b7cb0d3f075	2026-09-25T14:42:23-06:00	Xavier Zaitzeff	GitHub	Add files via upload		0	1	0
+b1947e966beb6c4a267a7c3b9798e93d46c57d65	2026-09-25T14:35:49-06:00	Sterling G. Baird	GitHub	Update author questions and responses in markdown		0	1	1
+79e44be920b75fc1b2111ec7ecd2843d5329083c	2026-09-25T14:23:40-06:00	Xavier Zaitzeff	GitHub	Add files via upload		0	1	0
+c00d94987bfd4e7121d019787fa4cf206d2590db	2026-09-25T18:15:57Z	copilot-swe-agent[bot]	GitHub	Add IMMI review-response deliverables (plan, questions, Edison critique, tracked-changes tooling)	sgbaird	0	1	11
+2889c5e080feb3d1b489ee5b30f4603821f71ff9	2026-09-25T17:56:21Z	copilot-swe-agent[bot]	GitHub	Add reproducible Pareto-front panel figures (raw data + surrogate) for CrabNet HP benchmark	sgbaird	0	1	5
+ba965e7f1ad00c19b7754a07efd9917c834df484	2026-09-25T11:37:21-06:00	Sterling G. Baird	GitHub	Merge pull request #57 from sparks-baird/add-claude-github-actions-1787780658779		1	1	0
+0ea0f0531f5971be4bb39930f4908d5a7a844d61	2026-09-25T11:36:47-06:00	Sterling G. Baird	GitHub	Update primary and fallback model versions in workflow		1	1	0
+9efe39402aea0f932b3231d84940457ba3277800	2026-08-26T16:01:22-06:00	Sterling G. Baird	GitHub	Create CLAUDE.md with development guidelines		1	1	0
+fcc37d0f12b8caf079364aa9b98b85ce12be721a	2026-08-26T15:56:31-06:00	Sterling G. Baird	GitHub	Add Zenodo API keys to workflow environment		1	1	0
+74fac3fc1b1ea16cc8125cca4a661071333487c9	2026-08-26T15:54:07-06:00	Sterling G. Baird	GitHub	Enhance Claude workflow with model configurations		1	1	0
+37e5016428259a7a67a0d14d71164537a8e072f1	2026-08-26T15:44:19-06:00	Sterling G. Baird	Sterling G. Baird	"Claude PR Assistant workflow"		1	1	0
+aa6f78fdd105e718daa74b9e617a217619fe7f9b	2026-06-01T20:35:25Z	copilot-swe-agent[bot]	GitHub	Refocus suggested reviewers on prior IMMI authors (Edison query)	sgbaird	0	0	2
+ae31548bfc8b578a5bbc88896d0b4c3df1d49547	2026-06-01T20:03:10Z	copilot-swe-agent[bot]	GitHub	Add suggested reviewers for CrabNet hyperparameter paper (IMMI)	sgbaird	0	0	1
+9ec40835400334b94f82e113eec4714b7f17f7bf	2026-06-01T19:58:13Z	copilot-swe-agent[bot]	GitHub	Initial plan		0	0	0
+42654003df8a9b29c3066dfddd40e19c6c99a012	2026-05-08T15:21:54Z	copilot-swe-agent[bot]	GitHub	Restructure manuscript into Springer Nature Data Descriptor format	sgbaird	0	1	2
+7e14eef2da8c419606c6d9422d80965b304e57a8	2026-05-07T06:13:19Z	copilot-swe-agent[bot]	GitHub	Insert all 12 new references into IMMI manuscript per recommendations	sgbaird	0	1	2
+3c4f4f098bdb71d58a07171656341b78b1273f1f	2026-05-07T01:29:21Z	copilot-swe-agent[bot]	GitHub	Scaffold IMMI Data Descriptor manuscript with sn-jnl + compiled PDF	sgbaird	0	1	14
+41de88bc22bef1ef20fd09ead2746f8d5f86417d	2026-05-06T22:15:28Z	copilot-swe-agent[bot]	GitHub	Add references.bib + Edison-sourced recommendations for IMMI submission	sgbaird	0	1	2
+095d8f2282ba08d3e408f69fe68caa564ce26166	2026-05-06T15:16:07-06:00	Sterling G. Baird	GitHub	Add Edison Scientific API usage instructions		0	1	0
+85a14b59304f34e6ed859bfb236227617bfe79fa	2026-05-06T21:10:24Z	copilot-swe-agent[bot]	GitHub	Initial plan		0	1	0
+1e1c5766578e15a83bb526bd2344e26b49a96cec	2026-05-06T15:05:53-06:00	Sterling G. Baird	GitHub	crabnet hyperparameter and particle packing		1	1	0
+db285d288ff943115a7e2f6a2846250fd3872da2	2026-05-06T15:05:36-06:00	Sterling G. Baird	GitHub	Create .gitignore		1	1	0
+3d79b08a7c490d29f388da23c8329a437fc10606	2025-06-05T00:22:02Z	copilot-swe-agent[bot]	copilot-swe-agent[bot]	Optimize notebook for performance constraints and investigate strange behavior from original code	sgbaird	0	0	1
+41542efe276a76fe54eebb1d42eba2a9d649eac9	2025-06-04T22:18:41Z	copilot-swe-agent[bot]	copilot-swe-agent[bot]	Fix CrabNet dataset analysis notebook - correct feature names and encoding	sgbaird	0	0	1
+65012a6af2238b894893458dff3e681f08f49eb5	2025-06-04T20:50:36Z	copilot-swe-agent[bot]	copilot-swe-agent[bot]	Update notebook to use real CrabNet dataset from Zenodo	sgbaird	0	0	1
+99453d5402a8b018134bc9a5f43fa6639dee5aa9	2025-06-04T20:14:08Z	copilot-swe-agent[bot]	copilot-swe-agent[bot]	Create CrabNet hyperparameter dataset analysis notebook	sgbaird	0	0	1
+a911d71ded92b2d666151e88a86cdb92a6f7f6b9	2025-06-04T20:06:39Z	copilot-swe-agent[bot]	copilot-swe-agent[bot]	Initial plan for issue		0	0	0
+2ff4e2d06ad6c29bae28cbaffa8478763f5198c1	2025-06-04T19:57:02Z	copilot-swe-agent[bot]	copilot-swe-agent[bot]	Fix __version__ namespace issue by adding version imports to missing __init__.py files	sgbaird	0	0	0
+71d35a5ece0cd3f1f42ef5197b845d00f86f681a	2025-06-04T19:50:20Z	copilot-swe-agent[bot]	copilot-swe-agent[bot]	Initial plan for issue		0	0	0
+de832801ba1d7660cc363c6ceb2ad9a44fa195de	2025-06-04T15:44:02-04:00	Sterling G. Baird	GitHub	Merge pull request #48 from sparks-baird/sgbaird-patch-9		1	1	0
+615f7dcb458933a802908ec217e268d9963161a9	2025-06-04T15:43:53-04:00	Sterling G. Baird	GitHub	Update README.md crabnet zenodo link		1	1	0
+1d513fc84bc88b04ad2759651ce02e8adca5aa9c	2025-06-04T15:41:01-04:00	Sterling G. Baird	GitHub	Merge pull request #47 from sparks-baird/sgbaird-patch-8		1	1	0
+4e44cc442919383d5ac9581f2da46c2fb72e64fa	2025-06-04T15:40:53-04:00	Sterling G. Baird	GitHub	Update ci.yml upload-artifact v4		1	1	0
+768491887c8e0d2ffb6e5f34103312ded137a7c8	2025-06-04T15:39:43-04:00	Sterling G. Baird	GitHub	Merge pull request #46 from sparks-baird/sgbaird-patch-7		1	1	0
+f663ee4fce776888864826ea16772c73a38264b6	2025-06-04T15:18:31-04:00	Sterling G. Baird	GitHub	Update copilot-setup-steps.yml python 3.9		1	1	0
+f15071c4a960f9e44084e88c63907b4d592b16c4	2025-06-04T14:26:34-04:00	Sterling G. Baird	GitHub	Merge pull request #45 from sparks-baird/sgbaird-patch-7		1	1	0
+36fa50a27b1b82a6a2f3efa4df3784581b26550b	2025-06-04T14:26:11-04:00	Sterling G. Baird	GitHub	Create copilot-setup-steps.yml		1	1	0
+e97ead5aab3f4749fc5928d12a2ea8d994b502b4	2024-04-16T16:39:56-04:00	Sterling G. Baird	Sterling G. Baird	Update conf.py		1	1	0
+05fbdfca6260d0cf945ff7f4b0b30ac58a4e5b09	2024-04-16T16:33:55-04:00	Sterling G. Baird	Sterling G. Baird	try with all reqs		1	1	0
+63a7bb5dded2060e3f7f3df87f817a81647fdc22	2024-04-16T16:22:55-04:00	Sterling G. Baird	Sterling G. Baird	Update requirements.txt		1	1	0
+e5ff7b1b0b036a7ff94a2576cedc901d64b08881	2024-04-16T15:56:05-04:00	Sterling G. Baird	Sterling G. Baird	Update environment.yml		1	1	0
+f63f7ce033dab2d7fdf284311307ddaccd28a84f	2024-04-16T15:55:26-04:00	Sterling G. Baird	Sterling G. Baird	Update requirements.txt		1	1	0
+bb2630ee0a3b2f6033b20e1377bf4081bf62192f	2024-04-16T15:51:35-04:00	Sterling G. Baird	Sterling G. Baird	Update requirements.txt		1	1	0
+153794e10754dc106762abfa10c07900e8e69d10	2024-04-16T15:51:32-04:00	Sterling G. Baird	Sterling G. Baird	Update setup.cfg		1	1	0
+3588e19bb6489c302e76223be9afc86a6a7b6194	2024-04-16T15:51:28-04:00	Sterling G. Baird	Sterling G. Baird	Update 1.4-jp-model-usage.ipynb		1	1	1
+909bc8b064d5d11fc8b4d9b3b3eee6ebdb3d8b9e	2024-04-16T15:51:24-04:00	Sterling G. Baird	Sterling G. Baird	Update 1.2-jp-surrogate.ipynb		1	1	1
+1c4f4e50f03658aefee5a3982ac64533cac0e4fd	2024-01-03T20:23:45-05:00	Sterling G. Baird	GitHub	Update README.md		1	1	0
+45c6a3582e92ac5e0ff9e82d48cfe6e52fbcf64f	2024-01-03T20:22:22-05:00	Sterling G. Baird	GitHub	Merge pull request #44 from sparks-baird/sgbaird-patch-6		1	1	0
+192dacfd890ac58d8cc842f30b2ee5d610af9dac	2024-01-03T20:22:12-05:00	Sterling G. Baird	GitHub	shorten readme		1	1	0
+bba4dd0c30d65d1f0be42d8ccd605a05540a35f6	2023-07-08T17:41:42-04:00	sgbaird	sgbaird	Update particle_packing.py		1	1	0
+db67f6dff97528698bdc64977f24411d83e71d66	2023-07-08T17:41:24-04:00	sgbaird	sgbaird	raise error if compatibility issue		1	1	0
+cef3cc0ac0ef2e7acdcb60551a950b3ebb680ed3	2023-07-08T16:08:24-04:00	sgbaird	sgbaird	data in brief revisions for particle packing		1	1	0
+cdcedb3744f9ea9f440f0d169f7406797e5b8a82	2023-07-08T16:06:19-04:00	sgbaird	sgbaird	create _particle_packing_simulation intermediate function		1	1	0
+1742d2090a9d1d296a37a3ba4d62bbffb120d82e	2023-06-22T21:45:41-06:00	Sterling G. Baird	GitHub	Merge pull request #41 from sparks-baird/sgbaird-patch-5		1	1	0
+96becf67d2413df3d529ddf2d29025d15ccd51e5	2023-06-22T21:45:33-06:00	Sterling G. Baird	GitHub	mention pseudocrab		1	1	0
+bba355341de453c26b744075439c76b53b374fdb	2023-06-22T19:15:10-06:00	Sterling G. Baird	GitHub	Merge pull request #40 from sparks-baird/sgbaird-patch-3		1	1	0
+80ae79f3dbb4fdc71a36359d82c2fc7063099e36	2023-06-22T19:15:02-06:00	Sterling G. Baird	GitHub	note about non-gaussianity		1	1	0
+7403d08779a4d85d5faa371b38bbea1b833106f5	2023-06-17T16:31:20-04:00	Sterling G. Baird	GitHub	Merge pull request #39 from sparks-baird/jeet		1	1	0
+b87c704c0116740be58a10e6738a3f62d3e4f094	2023-06-17T14:31:03-06:00	sgbaird	sgbaird	update to new readthedocs format		1	1	0
+08233978f2c9c0e09ab3630b691948dd550f2c09	2023-06-06T19:27:15-06:00	Sterling G. Baird	GitHub	Merge pull request #34 from sparks-baird/sgbaird-patch-3		1	1	0
+368f1580e99485238d8ecdf8faf179867148ba2c	2023-06-06T19:26:58-06:00	Sterling G. Baird	GitHub	Merge pull request #35 from sparks-baird/jeet		1	1	0
+b859385c187a718f9bf66d7e91651babffd32b97	2023-06-06T19:14:18-06:00	sgbaird	sgbaird	torch should be less than 2.0		1	1	0
+b0466a8ebe08f30d0bab6051aa7124679b0853f7	2023-06-06T19:14:03-06:00	sgbaird	sgbaird	fixup **kwargs		1	1	1
+3925307796973bcb800524ae8f84370c05ee8f10	2023-06-06T14:32:14-06:00	sgbaird	sgbaird	dummy in class rather than method		1	1	1
+03a1c3fe3d1ef813cdc799704f5d13424b085807	2023-06-06T14:32:04-06:00	sgbaird	sgbaird	Update crabnet_hyperparameter_test.py		1	1	0
+30dff512ffc6f80330c83112eff6921359907dbc	2023-06-06T14:30:36-06:00	sgbaird	sgbaird	Update crabnet_hyperparameter_test.py		1	1	0
+52fca721168e5266956d3a00e21273ae1e0b28f9	2023-06-06T13:39:44-06:00	sgbaird	sgbaird	Update crabnet_hyperparameter_test.py		1	1	0
+fa29476e36c7019ef2a832f9c6dd0f6e5481fe08	2023-06-06T13:25:24-06:00	sgbaird	sgbaird	Update README.md		1	1	0
+502991847e3467fe85f4de010cf154b1761dc2c4	2023-06-06T13:23:33-06:00	sgbaird	sgbaird	Merge branch 'main' into jeet		1	1	0
+a3faadd215a342624f47ca6ee9ae91a27e4fd7b0	2023-06-06T13:23:24-06:00	sgbaird	sgbaird	Create plotting.py		1	1	1
+15b6560ab804e223444e1a661d94314576209a28	2023-06-06T13:23:14-06:00	sgbaird	sgbaird	Update core.py		1	1	1
+c9f98bff0d2b2c0df77c67a7d3b86cb62f0052ae	2023-06-06T13:23:07-06:00	sgbaird	sgbaird	Update Datainbrief.docx		1	1	0
+4d7705745c44089b8e7dc9aa464f03347de9b7c2	2023-06-06T13:22:59-06:00	sgbaird	sgbaird	Create 1.5.1-scikit-optimize-bayesian-optimization.ipynb		1	1	1
+db5670ac49e4ec0407dc8a4e7f6ae5be223f5761	2023-06-06T13:22:48-06:00	sgbaird	sgbaird	Create 1.5.0-sgb-pseudocrab-basic.py		1	1	1
+10a4bf01597426e72fedbd4169a64a1d68e4ef6a	2023-06-06T13:21:04-06:00	sgbaird	sgbaird	Update 1.2-jp-surrogate.ipynb		1	1	1
+dbd621c664cdca7c83c9c6cc2a6514f2ee0424de	2023-06-03T22:39:39-06:00	Sterling G. Baird	GitHub	Merge pull request #37 from sparks-baird/sgbaird-patch-4		1	1	0
+7d10bc3f6d1a3a16fc1f355105eb19a580d03422	2023-06-03T22:39:17-06:00	Sterling G. Baird	GitHub	add desired example of how the benchmark generation from existing data should look		1	1	0
+0484ac751e0655ac96b85746015110c256952637	2023-06-03T22:27:05-06:00	Sterling G. Baird	GitHub	Merge pull request #36 from sparks-baird/sgbaird-patch-4		1	1	0
+4a771a182887fbbc48fe17e04edffe17f0386d1b	2023-06-03T22:26:29-06:00	Sterling G. Baird	GitHub	Update README.md		1	1	0
+17f9b1e06a19ae39e56804efd809e8ea6e8ac2b9	2023-03-23T06:57:40-07:00	sgbaird	sgbaird	Update 1.5.0-sgb-pseudocrab-basic.ipynb		1	1	1
+17d640f07ed3322ce6b235d66915a61132520213	2023-03-22T16:12:32-07:00	sgbaird	sgbaird	Update 1.5.0-sgb-pseudocrab-basic.ipynb		1	1	1
+1b6605006d834469b9ab69a646ffc7424969ab12	2023-03-22T16:12:20-07:00	sgbaird	sgbaird	Update environment.yml		1	1	0
+573f4be9b0c8ae57f30c9a9796ab772c35bbd77d	2023-03-22T15:52:49-07:00	sgbaird	sgbaird	constraint_fn for basic is None		1	1	1
+cab37aa4fcdedeb337f73a2d897217a97a40d8dc	2023-03-22T15:52:31-07:00	sgbaird	sgbaird	Update 1.5.0-sgb-pseudocrab-basic.ipynb		1	1	1
+115b993708a02bbc622f57e7b9ccef14d0c8d291	2023-03-22T15:51:57-07:00	sgbaird	sgbaird	pseudocrab-notebooks		1	1	2
+d8ffc276fdc5e461966190121ee344b5447c2a53	2023-03-22T01:27:42-06:00	Sterling G. Baird	GitHub	Update conf.py		1	1	0
+b5af6399c8362f3e73732daf7a963f3eb98df3c8	2023-03-22T00:25:29-07:00	Jeet	Jeet	Update core.py		1	1	1
+c353367a26ef3d2eb64a6b7ec6ee16398f83ccd2	2023-03-22T00:25:23-07:00	Jeet	Jeet	Update 1.5-sgb-pseudocrab.ipynb		1	1	1
+8e4f469b0f63f177c5e722728ced28ca9df1fb36	2023-03-21T23:02:04-07:00	sgbaird	sgbaird	implementing the crabnet surrogate model		1	1	2
+e420dc371b7c99e2158fbb156347ebae4925754c	2023-03-21T23:00:54-07:00	sgbaird	sgbaird	Create 1.5-sgb-pseudocrab.ipynb		1	1	1
+daedd8a7751f102eee438f77b4ce42ebd0e9344f	2023-03-21T23:00:44-07:00	sgbaird	sgbaird	Update 1.4-jp-model-usage.ipynb		1	1	1
+e968615aa715a665304583baed2aa4a8dc3c2695	2023-03-21T23:00:33-07:00	sgbaird	sgbaird	Update 1.2-jp-surrogate.ipynb		1	1	1
+74f800f0a5ca7aa4944f84be244431862980f57d	2023-03-16T18:16:40-07:00	Jeet	Jeet	Merge branch 'jeet' of https://github.com/sparks-baird/matsci-opt-benchmarks into jeet		1	1	0
+22ea34f7cc32f1c2b2249a338d0c5bfcb1e1bcee	2023-03-16T18:16:33-07:00	Jeet	Jeet	Update 1.4-jp-model-usage.ipynb		1	1	1
+bc651036753f2e340743ab6d364d9f6c73e9f94d	2023-03-15T23:04:33-06:00	sgbaird	sgbaird	Update .gitignore		1	1	0
+ab51df75bbd3db016fbe11862370f34aa8a298e8	2023-03-15T23:04:00-06:00	sgbaird	sgbaird	Update crabnet_hyperparameter_test.py		1	1	0
+017e8a900e0a2a4dc317d9ef0ec7e65a35ed12b3	2023-03-15T23:03:28-06:00	sgbaird	sgbaird	Update validation.py		1	1	1
+1598d20070447c7693679b6a50e6bae02d2b2f4b	2023-03-15T23:03:16-06:00	sgbaird	sgbaird	Update parameters.py		1	1	1
+47087315c88a92a3060546a7f23b858b156f312a	2023-03-15T23:03:02-06:00	sgbaird	sgbaird	Update core.py		1	1	1
+c2d70e1fed10e1b39d25202719d6b701def8a6ad	2023-03-15T23:01:32-06:00	sgbaird	sgbaird	ax-platform		1	1	0
+e8f0d7caff6f94ea1524a314fb08f405da9deff9	2023-03-15T22:26:34-06:00	Sterling G. Baird	GitHub	Merge pull request #33 from sparks-baird/sgbaird-patch-2		1	1	0
+935165836f46634f539fa290597dccee964e75e5	2023-03-15T22:26:27-06:00	Sterling G. Baird	GitHub	Update README.md		1	1	0
+360a2f1159d656876e9007cd773331382ae15958	2023-03-15T22:24:24-06:00	Sterling G. Baird	GitHub	Merge pull request #32 from sparks-baird/sgbaird-patch-1		1	1	0
+e8fbf4fb92ba914e545906b499db7f997f2f72a4	2023-03-15T22:24:15-06:00	Sterling G. Baird	GitHub	Update README.md		1	1	0
+5b11bd963812616219a9869c19b2504bbb3d2a5c	2023-03-15T20:28:41-06:00	sgbaird	sgbaird	Update crabnet_hyperparameter_test.py		1	1	0
+4803d81ce7774447feb5ac036dc11998d67c0569	2023-03-15T20:27:52-06:00	sgbaird	sgbaird	rename evaluate function		1	1	1
+4abd03146c78cf40b01c08021afefc22b04d04be	2023-03-15T20:27:25-06:00	sgbaird	sgbaird	refactor into other files		1	1	1
+7476bb50c863f1699f48232ce2e67a6ca577b29d	2023-03-15T20:26:14-06:00	sgbaird	sgbaird	Merge branch 'jeet' of https://github.com/sparks-baird/matsci-opt-benchmarks into jeet		1	1	0
+be51ce20b9a0bfd3b0452dc14c6f5a9a89be45df	2023-03-15T20:24:59-06:00	sgbaird	sgbaird	Create validation.py		1	1	1
+056c25d142bc222e784e234e2ce50c34a27ce329	2023-03-15T20:22:33-06:00	sgbaird	sgbaird	Create parameters.py		1	1	1
+39ecdd743e6f5aa609efa6b5e69e769d72ec41d7	2023-03-15T19:19:51-07:00	Jeet	Jeet	Create 1.4-jp-model-usage.ipynb		1	1	1
+d3ed84cfbae1d614c72c075571dec8cc1bb06e91	2023-03-15T20:19:43-06:00	sgbaird	sgbaird	add xtal2png		1	1	0
+e25cf273556be5b6f446de223590af0f139ddc81	2023-03-15T19:21:18-06:00	sgbaird	sgbaird	include feature names in RFR		1	1	1
+0e84cbd9a6ba77e6d07c16c99196d3a33c30c9a1	2023-03-15T18:53:52-06:00	Sterling G. Baird	GitHub	Merge pull request #31 from sparks-baird/ramseys_branch		1	1	0
+aeeebde21b94ca1bfc635ae3f5e997fa185affde	2023-03-15T18:53:35-06:00	sgbaird	sgbaird	Update .gitignore		1	1	0
+85eda0d76609ec70e0524340018512c6a09de77e	2023-03-15T18:53:25-06:00	sgbaird	sgbaird	Update .gitignore		1	1	0
+c58cd80b6d89b16771cd34e355faada096b3732c	2023-03-15T18:53:14-06:00	sgbaird	sgbaird	Update 1.3-sgb-zenodo-upload.ipynb		1	1	0
+c23fc5c62272179fff75de336f83d3d2d733babb	2023-03-15T18:51:01-06:00	sgbaird	sgbaird	Update Datainbrief.pdf		1	1	0
+50b88afa8e1ceece9a68701c8b8bb6ed8e45c54a	2023-03-15T18:50:56-06:00	sgbaird	sgbaird	Update Datainbrief.docx		1	1	0
+e3b12a3fadb37ef5031952bb9b9933490ae6cf25	2023-03-15T18:50:40-06:00	sgbaird	sgbaird	Update cover-letter.docx		1	1	0
+5bd4978236a59cdb9ab5751ee3e323fd226ca29b	2023-03-15T18:50:34-06:00	sgbaird	sgbaird	Update Datainbrief.pdf		1	1	1
+6f3417cf2d5d28ef7ab71021f6c875031673c8da	2023-03-15T18:50:27-06:00	sgbaird	sgbaird	Update Datainbrief.docx		1	1	1
+469a03174359d8f4f3cfb3e53fff5c077a7f68ae	2023-03-03T13:50:16-07:00	Sterling G. Baird	GitHub	Merge pull request #30 from sparks-baird/ramseys_branch		1	1	0
+7def29b5e66ef44fbfeaddfab27a787e30b6596a	2023-03-03T13:47:59-07:00	sgbaird	sgbaird	Update Datainbrief.docx		1	1	0
+f0072ea5731101a86e68fae482b94b3f7d8c2dfc	2023-03-03T13:44:14-07:00	sgbaird	sgbaird	Update .gitignore		1	1	0
+85106d7502910fd3c228a6f954c94ee25c097e25	2023-03-03T13:43:56-07:00	sgbaird	sgbaird	Update Datainbrief.docx		1	1	0
+728f411f6729ee9e48c4217c8616d9ca9983c2f1	2023-03-03T13:41:02-07:00	Sterling G. Baird	GitHub	Merge pull request #29 from sparks-baird/ramseys_branch		1	1	0
+0899a60846f0ed32258e56594d5ef742088ab75b	2023-03-03T13:40:44-07:00	Sterling G. Baird	GitHub	Merge pull request #28 from sparks-baird/jeet		1	1	0
+87156126927d47cd375e693d0c7a5c83de615496	2023-03-03T13:40:09-07:00	sgbaird	sgbaird	Create DIB-S-23-00504.pdf		1	1	1
+c128822015b2b887173dcc440700c23e3a556715	2023-03-03T13:40:01-07:00	sgbaird	sgbaird	Update Datainbrief.pdf		1	1	1
+e5c46289395508aaab42d0767cd2b585f33537e0	2023-03-03T13:39:56-07:00	sgbaird	sgbaird	Update cover-letter.docx		1	1	1
+50c3b0aa8bce41aed13b984743aa2ccfc617872c	2023-03-03T13:39:41-07:00	sgbaird	sgbaird	trying to figure out the upload issues via using the new API directly		1	1	0
+fa416808fd19c3e56c673da3a209e38c4ea34c1a	2023-03-03T13:39:00-07:00	sgbaird	sgbaird	running with dummy=False		1	1	0
+018ea2c7c166c21a9764fa6881dd0e0537dc55bb	2023-03-03T12:54:54-07:00	Sterling G. Baird	GitHub	Merge pull request #27 from sparks-baird/ramseys_branch		1	1	0
+718e4b5cdb92d363db0daac07a1b14a89e0d2ced	2023-03-03T00:09:38-07:00	sgbaird	sgbaird	Merge branch 'main' into ramseys_branch		1	1	0
+6b90fcf663852990bf6a7b5265c8c9451a0aa188	2023-03-03T00:08:39-07:00	sgbaird	sgbaird	Update 1.1-sgb-data-preparation.ipynb		1	1	0
+861daa3c0b5bedfd16ac74fc11cc3f7dd3a29469	2023-03-03T00:08:22-07:00	sgbaird	sgbaird	Update 1.0-sgb-collect-from-mongodb.ipynb		1	1	0
+7b079787c8e5cf5fb961325988a0bb3049e02223	2023-03-03T00:08:00-07:00	Sterling G. Baird	GitHub	Merge pull request #26 from sparks-baird/jeet		1	1	0
+9b217b0b29fcd01b284d33f1dd0582ac8b521445	2023-03-03T00:07:25-07:00	sgbaird	sgbaird	Update Datainbrief.docx		1	1	1
+6fb168516e06eb10b46b4965d4fb73c57079cce2	2023-03-03T00:07:12-07:00	sgbaird	sgbaird	Update Datainbrief.pdf		1	1	1
+230abc87d9d45cf2351e1bc0ac6bf473ee107a12	2023-03-03T00:06:53-07:00	sgbaird	sgbaird	Update 1.3-sgb-zenodo-upload.ipynb		1	1	1
+13b32e0b19dd728fe5fea862bd3a6ff76b29dbe9	2023-03-02T21:39:39-07:00	Sterling G. Baird	GitHub	Merge pull request #23 from sparks-baird/jeet		1	1	0
+8f9716aa9e8387e4ded7651bb8da4cf0ee333d7e	2023-03-02T21:39:23-07:00	sgbaird	sgbaird	Update 1.3-sgb-zenodo-upload.ipynb		1	1	1
+5884b37ab7e4c81534d37131dbdaf2639d96f338	2023-03-02T21:39:08-07:00	sgbaird	sgbaird	Update 1.2-jp-surrogate.ipynb		1	1	1
+d60ad8af3752954e66a5664eb8802e06b096894b	2023-03-02T16:34:33-07:00	sgbaird	sgbaird	Merge branch 'main' into jeet		1	1	0
+01a6c8db10bc46f355d1f188a245a74fe55378da	2023-03-02T16:31:47-07:00	Sterling G. Baird	GitHub	Merge pull request #25 from sparks-baird/ramseys_branch		1	1	0
+b1de96d83c19304a89bb017f0bf800afe2164b29	2023-03-02T16:31:03-07:00	Sterling G. Baird	GitHub	Merge branch 'main' into ramseys_branch		1	1	0
+47a2fdc07f4a9b9afa5cf01e1bfda376e2426089	2023-03-02T16:27:34-07:00	sgbaird	sgbaird	update figures		1	1	0
+82e371f4d04338f2a1210b16cee367db5dcab681	2023-03-02T16:27:02-07:00	sgbaird	sgbaird	fix paths		1	1	0
+a84c2cfeb2c11d717ad613d672f2b273aa3979e9	2023-03-02T16:26:33-07:00	sgbaird	sgbaird	fix paths, update features to reflect changes, condense group generation		1	1	0
+ec9121138e81c174ddb16b98abc2384169876e84	2023-03-02T16:25:49-07:00	sgbaird	sgbaird	Update 1.1-sgb-data-preparation.ipynb		1	1	0
+d97db9b36decf71fe8cd6d77d62ec1b627504639	2023-03-02T16:25:17-07:00	sgbaird	sgbaird	bring cluster_uri out, rerun		1	1	0
+9660cd69ae4d46c2b6bee735f03da2596f495778	2023-03-02T16:22:34-07:00	sgbaird	sgbaird	fix paths, comment out `touch`		1	1	1
+d65eae9a1484fa2f158a294a565aca8225f1819b	2023-03-02T16:21:36-07:00	sgbaird	sgbaird	fixup model directories, fix bug in groups, higher compression		1	1	1
+7ecc23396b17caeecfc850648a2b03acea409e8b	2023-03-02T16:20:08-07:00	sgbaird	sgbaird	bring cluster_uri out		1	1	1
+345d2136710e1ec2e3fce33c8453ab268df60b3a	2023-03-02T16:19:21-07:00	sgbaird	sgbaird	.gitignore-s for folder structure		1	1	0
+2e33d42dbc16e199d97b58ac7290c72f0a9f393c	2023-03-02T11:17:52-07:00	sgbaird	sgbaird	Merge branch 'main' into jeet		1	1	0
+35d9366a417f94975fa1171d28e6cdca8a710df9	2023-03-01T20:08:05-07:00	Sterling G. Baird	GitHub	Merge pull request #24 from sparks-baird/dib		1	1	0
+e5ad7652dbfd55ac0babe9a850be714b937c75c6	2023-03-01T20:07:48-07:00	sgbaird	sgbaird	Create Datainbrief.pdf		1	1	1
+5e1d782cae834fcc2bb5a4420ace3521dc135d29	2023-03-01T18:12:19-08:00	Jeet	Jeet	Update 1.2-jp-surrogate.ipynb		1	1	1
+006af32a287fe9f7e8c55cf37c96a1bbc34f1a1d	2023-03-01T10:03:38-07:00	sgbaird	sgbaird	Update 1.3-sgb-zenodo-upload.ipynb		1	1	1
+7e93bc7e06634d41e5b9d91a8e49d28ce9c59f57	2023-03-01T10:03:27-07:00	sgbaird	sgbaird	joblib compress		1	1	1
+a5d60bb6d5d53c5fcfe2e75b594ab38c14e717e2	2023-02-28T22:13:34-07:00	Sterling G. Baird	GitHub	Merge pull request #21 from sparks-baird/jeet		1	1	0
+27bc4dca2041a25db5695d7279bd6c3afc0f46b5	2023-02-28T21:57:27-07:00	sgbaird	sgbaird	update figures and data-prep notebook with new gpu runtime figure		1	1	7
+9df479f74e6af69c252e4f1426a63312f40939d1	2023-02-28T20:53:33-08:00	Jeet	Jeet	Merge branch 'jeet' of https://github.com/sparks-baird/matsci-opt-benchmarks into jeet		1	1	0
+ede3640dfd01baf9ed91dffe733a6cc4dcdeb83b	2023-02-28T20:52:31-08:00	Jeet	Jeet	Merge branch 'jeet' of https://github.com/sparks-baird/matsci-opt-benchmarks into jeet		1	1	0
+e78e8c3aa2859ee7803431b74b03f7d1d0ab3a7c	2023-02-28T21:51:26-07:00	sgbaird	sgbaird	Revert "Update 1.1-sgb-data-preparation.ipynb"		1	1	1
+9dae21253a32a826526578a519cc1178bcaa0cfd	2023-02-28T20:46:48-08:00	Jeet	Jeet	Update 1.2-jp-surrogate.ipynb		1	1	1
+41ad5b3fb0f7cdacde83ac2070aecb475993efb9	2023-02-28T20:46:40-08:00	Jeet	Jeet	Update 1.1-sgb-data-preparation.ipynb		1	1	1
+056fccbd601521e4b5d8345672b2035dfb87717e	2023-02-28T21:42:54-07:00	sgbaird	sgbaird	Update 1.1-sgb-data-preparation.ipynb		1	1	1
+374fd9d0bec84ad6bc21491d5a7b4810b9752d49	2023-02-28T21:42:41-07:00	sgbaird	sgbaird	update figures		1	1	6
+62a888e335ac522bbab6cc5d15236c48e9d766f2	2023-02-28T21:21:39-07:00	sgbaird	sgbaird	Merge branch 'jeet' of https://github.com/sparks-baird/matsci-opt-benchmarks into jeet		1	1	0
+ae59b365454b032c008b30597574409937819769	2023-02-28T21:21:27-07:00	sgbaird	sgbaird	notebook and dib		1	1	2
+98629bbaaa3505c3fb4d3ff401ba2467e08626c6	2023-02-28T20:18:02-08:00	Jeet	Jeet	Update 1.2-jp-surrogate.ipynb		1	1	1
+7c4346624895a7826ada07ff5e44c2f49eb42b9d	2023-02-28T18:23:23-08:00	Jeet	Jeet	Merge branch 'jeet' of https://github.com/sparks-baird/matsci-opt-benchmarks into jeet		1	1	0
+75ac180f3bd47975f77b5701af0040cf52681244	2023-02-28T18:23:17-08:00	Jeet	Jeet	Update 1.2-ri-surrogate.ipynb		1	1	1
+6899c180aafbab58a1b8d08a2b26eb2bb7edfe93	2023-02-27T17:34:49-07:00	sgbaird	sgbaird	Update 1.2-jp-surrogate.ipynb		1	1	1
+4e7d329730cc67f532f9010dd0799fda5fc5923c	2023-02-27T17:15:09-07:00	Sterling G. Baird	GitHub	Merge pull request #22 from sparks-baird/ramseys_branch		1	1	0
+99ca7b506d5f0839c24e0d9f6ba6049f35dd75e6	2023-02-27T17:09:15-07:00	sgbaird	sgbaird	Update 1.1-sgb-data-preparation.ipynb		1	1	1
+618e3256f1cca5fc4402e7b003c1ca0a0ce8decb	2023-02-27T17:09:07-07:00	sgbaird	sgbaird	Update 1.0-sgb-collect-from-mongodb.ipynb		1	1	1
+9d8e804d9ac2b6714568094049192fbaa6f0cb09	2023-02-27T17:08:57-07:00	sgbaird	sgbaird	histograms		1	1	10
+9d9c7f73b2d0eda0ad1664f3628fd4537a4409c8	2023-02-27T17:04:03-07:00	sgbaird	sgbaird	rename surrogate notebook		1	1	1
+28142651f21c1bb3e570ddebedfd7567b12e87a6	2023-02-27T17:01:33-07:00	sgbaird	sgbaird	mostly formatting and torch manual seed		1	1	0
+7e8e18d638a77247bf2fb394d519f0593bd6baed	2023-02-22T10:59:26-07:00	Sterling G. Baird	GitHub	Merge branch 'main' into ramseys_branch		1	1	0
+1ac958f5ac42aad4cd28918e2ae0bd46b11a1758	2023-02-22T10:56:37-07:00	Sterling Baird	Sterling Baird	fix the random seed, increase max_rs_draws to enable Sobol to complete successfully		1	1	0
+8f42827b7c5aaba5559451e5fdb4e349d594718d	2023-02-21T13:55:14-07:00	Sterling Baird	Sterling Baird	Merge branch 'ramseys_branch' of https://github.com/sparks-baird/matsci-opt-benchmarks into ramseys_branch		1	1	0
+2e0bf6df330228bfa7772382d6df8e1f524d32c2	2023-02-21T13:55:12-07:00	Sterling Baird	Sterling Baird	WIP setdiff		1	1	0
+638cad4b482a352fbade74a669e2938ed2c285cf	2023-02-21T13:54:45-07:00	Sterling Baird	Sterling Baird	change the parameters		1	1	0
+65e080f8dc3eacca3ae81e9f3fe7f3d1b770cd30	2023-02-21T13:54:29-07:00	Sterling Baird	Sterling Baird	fixup imports		1	1	0
+622c40bb57745093a68e7ea57c67ebceca92dc21	2023-02-21T13:54:22-07:00	Sterling Baird	Sterling Baird	fixup imports		1	1	0
+275ecfc3ebcb9982816eaaa01f6ed06d464ea16f	2023-02-21T13:53:39-07:00	Sterling Baird	Sterling Baird	add raytune		1	1	0
+651d68c1cbf2d1f21a9753fecf6ec3c7214ecdbe	2023-02-19T18:34:34-08:00	Jeet	Jeet	Update sobol_repeats_histogram.png		1	1	1
+a0deb5e37ed2567de839fd39305a62b1db211d84	2023-02-19T18:34:25-08:00	Jeet	Jeet	Update sobol_repeats_histogram.html		1	1	1
+4c3e5b1b153bb3e3eab149f3d1af34271937a0ab	2023-02-19T18:34:20-08:00	Jeet	Jeet	Update crabnet_rmse_histogram.html		1	1	1
+5e0457ccab1a1cb0092e1024b0196a69a4ebaca5	2023-02-19T18:34:15-08:00	Jeet	Jeet	Update crabnet_model_size_histogram.html		1	1	1
+e393da850c90eaf024a2eeeadec5df84c1992058	2023-02-19T18:34:06-08:00	Jeet	Jeet	Update crabnet_mae_histogram.html		1	1	1
+4893744a07938ed8bee5d8bbb448486021fd030f	2023-02-19T18:33:58-08:00	Jeet	Jeet	Update crabnet_gpu_runtime_histogram.html		1	1	1
+ce13fc1a455b45c48b5a66732ba424fa89b1f639	2023-02-19T18:32:59-08:00	Jeet	Jeet	Update 1.2-ri-surrogate.ipynb		1	1	1
+6d8c4d57d68db96d1488f0b0c154287fec26ce3c	2023-02-19T18:32:43-08:00	Jeet	Jeet	Create .gitignore		1	1	0
+9416870614ced543b3f9e2090efcaf2de2c63224	2023-02-19T18:32:34-08:00	Jeet	Jeet	Create .gitignore		1	1	0
+16b7e58baa760401a0eacad16284c7a922f32057	2023-02-19T18:32:28-08:00	Jeet	Jeet	Update .gitignore		1	1	0
+181eee52973a8da9e9efa439f4e0278f73267abf	2023-02-18T21:41:35-07:00	sgbaird	sgbaird	Merge branch 'main' into ramseys_branch		1	1	0
+7e3095eb1286712839a11395aa5c2c82a9041cad	2023-02-18T21:14:41-07:00	Sterling G. Baird	GitHub	Merge pull request #19 from sparks-baird/jeet		1	1	0
+f79de80a8a8eb0937f6d348caa240f1f6c0953fe	2023-02-18T21:12:23-07:00	sgbaird	sgbaird	Merge branch 'ramseys_branch' of https://github.com/sparks-baird/matsci-opt-benchmarks into ramseys_branch		1	1	0
+895ee7e9cf654a4818abae6f09a5b4d21e3b3582	2023-02-18T21:12:11-07:00	sgbaird	sgbaird	Update packing_generation_submitit.py		1	1	0
+38a1ec04b49c10749815b4baa130e0c7770bfb0a	2023-02-18T21:11:24-07:00	Sterling Baird	Sterling Baird	Merge branch 'ramseys_branch' of https://github.com/sparks-baird/matsci-opt-benchmarks into ramseys_branch		1	1	0
+327248d0e4d8f6ce67d3a06da0299f5878c3e39f	2023-02-18T21:10:15-07:00	Sterling Baird	Sterling Baird	change dataSource, account, partition		1	1	0
+df183629d5286d7af78f6b4336d2084ebf038516	2023-02-18T20:05:47-07:00	sgbaird	sgbaird	Update 1.0-sgb-collect-from-mongodb.ipynb		1	1	0
+8612058d453035284f77c7018b7da7b983c3c814	2023-02-18T20:05:38-07:00	sgbaird	sgbaird	Update Datainbrief.docx		1	1	0
+9783b70728063aa1ab540269b0718b91935efeff	2023-02-18T19:32:38-07:00	Sterling G. Baird	GitHub	Merge pull request #17 from sparks-baird/ramseys_branch		1	1	0
+7a1df7c8468dd508badb89b184b93570c2b1ca8d	2023-02-18T13:05:38-07:00	sgbaird	sgbaird	Merge branch 'sterling' into ramseys_branch		1	1	0
+c1af43788255d386e397b5d696073f87e8d17deb	2023-02-18T13:05:27-07:00	sgbaird	sgbaird	Update 1.2-ri-surrogate.ipynb		1	1	0
+371460863ca9d2a54f64a509ccfc7bce9d791449	2023-02-18T13:02:12-07:00	sgbaird	sgbaird	Update Datainbrief.docx		1	1	0
+18ca5d6bbe7916ac89e2ebfe0c7eebcf129cc0d4	2023-02-18T12:45:51-07:00	sgbaird	sgbaird	remove the rank variables from the GroupKFold kwargs		1	1	0
+ed0d6735c784c85307627b4bfbffdb52fe1a0752	2023-02-17T23:17:32-08:00	Jeet	Jeet	Update 1.1-sgb-data-preparation.ipynb		1	1	1
+1c6d3597f51126d18d7d2d5991860287d973ba8e	2023-02-17T23:17:28-08:00	Jeet	Jeet	Create crabnet_gpu_runtime_histogram.html		1	1	1
+d851bd1b9e0ed17d72dcac4c9777deb5539fdc92	2023-02-17T23:17:23-08:00	Jeet	Jeet	Create crabnet_gpu_runtime_histogram.png		1	1	1
+bbd93ef41007e6ea3a96aaceba4df21bb6d6aaf2	2023-02-17T23:17:20-08:00	Jeet	Jeet	Create crabnet_mae_histogram.html		1	1	1
+18b323d8ceb7d0668e4971f05760e5b78d01fc0d	2023-02-17T23:17:16-08:00	Jeet	Jeet	Create crabnet_mae_histogram.png		1	1	1
+c62548db9bf983c6b598427bc9f605623554ee36	2023-02-17T23:17:12-08:00	Jeet	Jeet	Create crabnet_model_size_histogram.html		1	1	1
+ab0c8d6ec07de45dbe6ab1dd17d25537909448e0	2023-02-17T23:17:10-08:00	Jeet	Jeet	Create crabnet_model_size_histogram.png		1	1	1
+0f12e1a38e3edb4e8180e6df19da9aa1f9259e46	2023-02-17T23:17:06-08:00	Jeet	Jeet	Create crabnet_rmse_histogram.html		1	1	1
+610003f5e4d2c679986e1ca6eb4f950210084074	2023-02-17T23:16:46-08:00	Jeet	Jeet	Create crabnet_rmse_histogram.png		1	1	1
+6360e6ee4d0d235f77cc4c239fdea9b12a1b2201	2023-02-17T19:22:36-07:00	i-ramsey	i-ramsey	applied black formatting		1	1	0
+56f5a14314484ad4cadf94d59918309610c8abaf	2023-02-17T19:19:37-07:00	i-ramsey	i-ramsey	removed target values from GroupKF		1	1	0
+2844839101ec4b325f0a17e47f0b68ea8838c689	2023-02-16T22:53:10-07:00	i-ramsey	i-ramsey	notebook cleaning		1	1	0
+adac9722880595a50872103cf04bce1c06129e04	2023-02-16T22:49:42-07:00	i-ramsey	i-ramsey	created GroupKFold to address data leakage		1	1	0
+1644c06310f4e838860abb81488e0fd383caaba1	2023-02-16T21:07:40-07:00	i-ramsey	i-ramsey	Merge branch 'ramseys_branch' of https://github.com/sparks-baird/matsci-opt-benchmarks into ramseys_branch		1	1	0
+b29a3b734d1b97cfede54a771096ccb2c876a25a	2023-02-16T21:02:12-07:00	i-ramsey	i-ramsey	ri_notebook		1	1	0
+19ad517748616f4386bc7091d3dc38b438aa52af	2023-02-15T19:39:49-08:00	Jeet	Jeet	Merge branch 'jeet' of https://github.com/sparks-baird/matsci-opt-benchmarks into jeet		1	1	0
+705a4a258ef5d8d4ccb48a28de5630bb9026e46d	2023-02-15T19:39:45-08:00	Jeet	Jeet	Update sobol_repeats_histogram.html		1	1	1
+721d46d6d45303f114ae0726527a7b779b0dc573	2023-02-15T19:39:35-08:00	Jeet	Jeet	Update 1.1-sgb-data-preparation.ipynb		1	1	1
+d9cdfb58cd2a878167bba5ad20d1cb354c1a0a70	2023-02-15T19:39:31-08:00	Jeet	Jeet	Update 1.0-sgb-collect-from-mongodb.ipynb		1	1	1
+875bbe25131c9f58f5bb1bcc337fbcc4d2b42aca	2023-02-15T19:39:27-08:00	Jeet	Jeet	Create .gitignore		1	1	1
+71d23b2d6fab34dbcdfdbffdcf1488224f9d67e6	2023-02-15T19:39:24-08:00	Jeet	Jeet	Update .gitignore		1	1	0
+9fa9767ae6ebac951b5f00210fa3f60073fb8f99	2023-02-15T20:13:02-07:00	sgbaird	sgbaird	Update setup.cfg		1	1	0
+a0d441d34548525cc66aa1d2222379b31b5d0de0	2023-02-15T19:09:55-08:00	Jeet	Jeet	Create sobol_repeats_histogram.html		1	1	1
+e0e7523d9361acde45efbe3a25cf626a10e757a1	2023-02-15T19:08:53-08:00	Jeet	Jeet	Create sobol_repeats_histogram.png		1	1	1
+88e6afccc02a0c2ff99cc9e8d7da524cc31ed382	2023-02-15T19:08:34-08:00	Jeet	Jeet	Update 1.1-sgb-data-preparation.ipynb		1	1	1
+d075a0f946b706180227c37ac7dfdeb9e95bba39	2023-02-15T19:21:41-07:00	sgbaird	sgbaird	begin refactoring		1	1	1
+e8b61ae219bbfd1085a54a4c5e1653725911b1b8	2023-02-15T19:21:26-07:00	sgbaird	sgbaird	Update 1.0-sgb-collect-from-mongodb.ipynb		1	1	1
+86dd69980571599d053ba12b16a99786ce8a06de	2023-02-15T18:56:24-07:00	sgbaird	sgbaird	Update 1.0-sgb-collect-from-mongodb.ipynb		1	1	1
+d0223271a0cd503e881a556af8baa44b9b83f86d	2023-02-15T18:54:20-07:00	sgbaird	sgbaird	Merge branch 'ramseys_branch' into jeet		1	1	0
+f4beae39236dc2d375543ee5308310001cede6c6	2023-02-14T00:20:48-08:00	Jeet	Jeet	Merge branch 'jeet' of https://github.com/sparks-baird/matsci-opt-benchmarks into jeet		1	1	0
+072af4a9e70c28ebd2651cb0bcfcf753cc89b4fb	2023-02-14T00:20:37-08:00	Jeet	Jeet	Update crabnet_hyperparameter_submitit.py		1	1	1
+3abf8f0eec95f4669f02ad7bd3a5193a0eadc851	2023-02-14T00:18:55-08:00	Jeet	Jeet	Update core.py		1	1	1
+094c7a1bb84f8d1164985ad3c83c6316d7cd2f25	2023-02-14T00:14:48-08:00	Jeet	Jeet	Update core.py		1	1	1
+e794a81cc7aabc30dc026b30bd6e994bdbbf966a	2023-02-13T23:12:11-07:00	Sterling Baird	Sterling Baird	Merge branch 'jeet' of https://github.com/sparks-baird/matsci-opt-benchmarks into jeet		1	1	0
+2cd002bf3df5643ecc185bb776d9b308d2a8c95d	2023-02-13T23:12:09-07:00	Sterling Baird	Sterling Baird	increase number of repeats		1	1	1
+0c98d7c65807bf0d523dbfd1ebd32b8910d48ec1	2023-02-13T23:08:12-07:00	sgbaird	sgbaird	run again with more data		1	1	1
+6445e38a19962c71c89f2a8da729a2abf9638589	2023-02-13T23:00:32-07:00	sgbaird	sgbaird	Create 1.4-sgb-model-usage.ipynb		1	1	0
+bef49c229890dcde767e01407165b709701e20ed	2023-02-13T23:00:26-07:00	sgbaird	sgbaird	refactor		1	1	0
+5cfea945a5553bcaa675c41323fc63771ad04b6a	2023-02-11T21:39:24-07:00	sgbaird	sgbaird	Update Datainbrief.docx		1	1	0
+88e22af35db31fb142688e3a27697a43a58a8f97	2023-02-11T21:37:03-07:00	sgbaird	sgbaird	Update 1.2-ri-surrogate.ipynb		1	1	0
+a7cfd77cb8c6c26b98c0844cec152ad453733a6c	2023-02-11T16:29:10-07:00	sgbaird	sgbaird	Update 1.2-ri-surrogate.ipynb		1	1	0
+bdfc97a03743f7284d688934cd7c9414db22a253	2023-02-11T16:29:03-07:00	sgbaird	sgbaird	gitignore files		1	1	0
+b89d5b3d538420ec0a91db29c3aaef8877e29265	2023-02-11T16:01:37-07:00	sgbaird	sgbaird	Merge branch 'ramseys_branch' of https://github.com/sparks-baird/matsci-opt-benchmarks into ramseys_branch		1	1	0
+707a10615ea2035583d0a88b2e6ec4006b7b9308	2023-02-11T16:01:34-07:00	sgbaird	sgbaird	pre-commit		1	1	0
+518891039745b48898c8ccf4ecbbc87b1b2c0fa0	2023-02-11T16:00:49-07:00	i-ramsey	i-ramsey	Merge branch 'ramseys_branch' of https://github.com/sparks-baird/matsci-opt-benchmarks into ramseys_branch		1	1	0
+5345af5d9530418eb0dac4b2d81f8f51766bd5ff	2023-02-11T15:55:23-07:00	sgbaird	sgbaird	Merge branch 'main' into ramseys_branch		1	1	0
+a92b883d7ef160b920742d16470e055a577651b2	2023-02-11T15:54:34-07:00	sgbaird	sgbaird	Merge branch 'main' of https://github.com/sparks-baird/matsci-opt-benchmarks		1	1	0
+1e4f0391d9fb89a93a5e47d843f0c615fb7bfda1	2023-02-11T15:53:14-07:00	sgbaird	sgbaird	initial notebooks (requires further refactoring)		1	1	4
+e78e6f04d6989490e29ded13e3768fa05056acdd	2023-02-11T15:53:01-07:00	sgbaird	sgbaird	initial notebooks (still requires refactoring / adaptation to crabnet-hyperparameter)		1	1	0
+9f9a4353bd184d7ca34a31a09d5f1943acb151b9	2023-02-11T15:37:47-07:00	i-ramsey	i-ramsey	finalized training the full model		1	1	0
+6f4e690a5bd220e1bdb34249151008334bb9c8e1	2023-02-11T15:15:32-07:00	Sterling G. Baird	GitHub	Merge pull request #18 from sparks-baird/jeet		1	1	0
+978f27ccc338091fe5918e1759cd4c954460ff34	2023-02-11T12:41:51-07:00	i-ramsey	i-ramsey	added trained_models folder to model/p_p		1	1	0
+b3b583989af0f153bcdcdc7348d85527e6e83dea	2023-02-11T11:34:42-07:00	sgbaird	sgbaird	pre-commit		1	1	1
+aa12e22baf8443df713d41cbd7b2632fc0c7136b	2023-02-11T11:32:50-07:00	sgbaird	sgbaird	rename		1	1	0
+d012991a461ee312d954c70d85e1fa6282b0d070	2023-02-11T11:27:18-07:00	sgbaird	sgbaird	add zenodo-client as dep		1	1	0
+b5b118450322fc17637268475720582b214913d5	2023-02-11T10:42:33-07:00	Sterling Baird	Sterling Baird	cleanup		1	1	1
+a62be8287e92364bc5f74caaad62d2d584cdcf85	2023-02-11T10:40:55-07:00	Sterling Baird	Sterling Baird	generate sample seeds randomly, higher mem_per_gpu		1	1	2
+5c6c49a26ddd39cb5adafc6e7aa5d0bb9b9ebe1d	2023-02-11T01:25:56-07:00	i-ramsey	i-ramsey	finalized f(x) to train all data. Clean notebook.		1	1	0
+8939d20ab1c79221818bc6b0e87c82fe5525ef71	2023-02-10T23:00:24-07:00	Sterling Baird	Sterling Baird	Merge branch 'jeet' of https://github.com/sparks-baird/matsci-opt-benchmarks into jeet		1	1	0
+2416b5db660ab71e4daf2ada8c94edf4d4d9cab7	2023-02-10T23:00:21-07:00	Sterling Baird	Sterling Baird	refactor function		1	1	1
+d1bff034735e8254d7bd9e9c76b7dc72281c3f23	2023-02-10T22:59:34-07:00	sgbaird	sgbaird	production parameters		1	1	2
+4f7f3dc6068516791070bb768c0246a4807655d0	2023-02-10T21:16:33-07:00	Sterling Baird	Sterling Baird	runtime checks, track hardware, rename to sample_seed		1	1	2
+cdbe6848b968eb5015b7e202c11b859405bbae71	2023-02-10T21:16:11-07:00	Sterling Baird	Sterling Baird	pin crabnet		1	1	0
+1c5e8fd49e58ffdb351ec8af4eb213e612e0e8c5	2023-02-10T20:17:41-07:00	Sterling G. Baird	GitHub	Merge pull request #14 from sparks-baird/jeet		1	1	0
+c7b29fb1cb517e6ad97b8229424b1e454fa306ce	2023-02-10T16:47:40-07:00	Sterling Baird	Sterling Baird	Merge branch 'jeet' of https://github.com/sparks-baird/matsci-opt-benchmarks into jeet		1	1	0
+12e0ea82c3cdf138bbd4d89addf1b0c02ef13ad8	2023-02-10T16:47:37-07:00	Sterling Baird	Sterling Baird	track seeds properly		1	1	1
+e639f056dc35209ae0c1a06fca4c0c4906a0356b	2023-02-10T16:45:32-07:00	sgbaird	sgbaird	pre-commit		1	1	2
+2c5d55c3b24500e2dec60712d561a8ed86185286	2023-02-10T16:40:54-07:00	Sterling Baird	Sterling Baird	implement seeds for sampling training data		1	1	2
+6adef35d2e6ada374c98818193b4d5de5cef669c	2023-02-10T16:18:41-07:00	sgbaird	sgbaird	add torch		1	1	0
+8482453fa66ada9015b6759b13dd2c105ec68093	2023-02-10T16:16:18-07:00	sgbaird	sgbaird	Update crabnet_hyperparameter_submitit.py		1	1	1
+7bd018ed1dc292ef6664e9862f1d871f9cf195ca	2023-02-10T16:14:35-07:00	sgbaird	sgbaird	copy to avoid unintended errors with missing keys		1	1	1
+4240a0ca4e3a7a00a7fca99beed2fb7036453566	2023-02-10T16:07:54-07:00	sgbaird	sgbaird	Update crabnet_hyperparameter_submitit.py		1	1	1
+566cff56797ad432d59127eb3301b455563f1c05	2023-02-10T15:54:34-07:00	sgbaird	sgbaird	leftover dummy arg		1	1	1
+0092f71699e011286fd6e1358d7540b29837d390	2023-02-10T15:53:31-07:00	sgbaird	sgbaird	use pop with train_frac		1	1	1
+cbdbab6b7e7056c234d7f32b60f912092c02d0a4	2023-02-10T15:53:14-07:00	sgbaird	sgbaird	crabnet and matbench to python package		1	1	0
+2117d5b16c7e3b1aa7a6488eb9a61cc6819fc369	2023-02-10T15:44:28-07:00	sgbaird	sgbaird	dummy sets train_frac to 0.003		1	1	1
+3ffd59e03ee07b8af57ed216ff054032d4b65d3e	2023-02-10T15:44:05-07:00	sgbaird	sgbaird	remove dummy, fix bounds		1	1	1
+0850c50b7765e9726a1427fb6195410383db462c	2023-02-10T15:29:59-07:00	sgbaird	sgbaird	store parameters in mongodb		1	1	1
+76c66b8d7a412cb08f8d288c273961dd8343cc3c	2023-02-10T15:26:33-07:00	sgbaird	sgbaird	Update crabnet_hyperparameter_submitit.py		1	1	1
+ec3dcf6e36f0b15c18827b325951187abbf0f72d	2023-02-10T15:25:42-07:00	Sterling Baird	Sterling Baird	Merge branch 'jeet' of https://github.com/sparks-baird/matsci-opt-benchmarks into jeet		1	1	0
+aee4975a586278f141abac1d57d2b379b769f536	2023-02-10T15:23:56-07:00	Sterling Baird	Sterling Baird	fix leftover data_dir		1	1	1
+355c4b903d5421826aa2cdf8522e91a88b96923d	2023-02-10T15:23:07-07:00	Sterling Baird	Sterling Baird	fix fudge upper bound and add onehot		1	1	1
+92e612a10a69a0bc0f577ed872e0bf9400866fc9	2023-02-10T14:37:59-07:00	sgbaird	sgbaird	Update crabnet_hyperparameter_submitit.py		1	1	1
+701761833a607e1a6afbb7669cac98945941f4b2	2023-02-10T14:29:23-07:00	sgbaird	sgbaird	pytorch matbench		1	1	0
+df949bf16dbcce871b505411207595c769b98ad0	2023-02-10T14:21:41-07:00	i-ramsey	i-ramsey	Merge branch 'ramseys_branch' of https://github.com/sparks-baird/matsci-opt-benchmarks into ramseys_branch		1	1	0
+8bc1f640063bb209ea7fdae0713c5cf9c59475c5	2023-02-10T00:15:33-07:00	i-ramsey	i-ramsey	Trained dummy model and stored to pkl file		1	1	0
+bf58fb1589b85b466f445ed60c349b77db556b9c	2023-02-08T19:18:35-07:00	sgbaird	sgbaird	Merge branch 'jeet' of https://github.com/sparks-baird/matsci-opt-benchmarks into jeet		1	1	0
+0dee972101b880ad6e4567f2bcd0cf553e9ddf1c	2023-02-08T19:18:31-07:00	sgbaird	sgbaird	Delete README.md		1	1	0
+e48092d810b938ac68f7963310020104b0016daf	2023-02-08T19:18:24-07:00	sgbaird	sgbaird	Merge branch 'sterling' into jeet		1	1	0
+b2743dd40cac14178f3e9cb2ca3eae9268d63c6f	2023-02-08T18:17:38-08:00	Jeet	Jeet	Update crabnet_hyperparameter_submitit.py		1	1	1
+9e00d902c60a30b25b4e51b82d31e3fac318370d	2023-02-08T18:17:18-08:00	Jeet	Jeet	Update core.py		1	1	1
+6253d2420ae62eeeaa6087e60d87241608e36bc3	2023-02-08T19:01:45-07:00	sgbaird	sgbaird	Create Datainbrief-template.docx		1	1	0
+6877b6295718f7cb57c4bb91bec51c5516fd1bca	2023-02-08T19:01:16-07:00	sgbaird	sgbaird	Update crabnet_hyperparameter_submitit.py		1	1	1
+79920c2ba9d6b87fea9fcab1eedde8e71217c677	2023-02-08T19:00:41-07:00	sgbaird	sgbaird	Create ri-datainbrief.docx		1	1	0
+7e5d6c9943892df9e1f3e62cfa5e136be7f8ffc6	2023-02-08T19:00:32-07:00	sgbaird	sgbaird	Create hms-datainbrief.docx		1	1	0
+90c6a283cec043205f5abca84200c42fec570391	2023-02-08T19:00:21-07:00	sgbaird	sgbaird	Create DIB-D-23-00033.pdf		1	1	0
+2aec7bb8f91c3afe699dc5dd275fe4cf0b74ea72	2023-02-08T19:00:10-07:00	sgbaird	sgbaird	Update .pre-commit-config.yaml		1	1	0
+51de4145e2b56e9203c2d6293dd29b3979513014	2023-02-08T17:58:29-08:00	Jeet	Jeet	Update .gitignore		1	1	0
+2af273ab1ec471a5d3ce641e221baeabb9116f10	2023-02-08T17:56:16-08:00	Jeet	Jeet	Revert "Create UnnamedModel_lc.csv"		1	1	0
+aa5c35892bd98d0ddbb670b546e1d2e93a6b2189	2023-02-08T18:52:04-07:00	sgbaird	sgbaird	Update Datainbrief.docx		1	1	0
+9d7bd54970d500ce0b18dd26e4c88ac59f6291af	2023-02-08T17:51:38-08:00	Jeet	Jeet	Create UnnamedModel_lc.csv		1	1	0
+5b1fc32f608ae502a3aa634b5aabbedf543c3483	2023-02-08T17:51:33-08:00	Jeet	Jeet	Update crabnet_hyperparameter_submitit.py		1	1	1
+22282e0cfe352b9f1a57404f116a9dbbab6e86d0	2023-02-08T17:51:30-08:00	Jeet	Jeet	Update core.py		1	1	1
+77b4127d165f915ce96e2bd8c901f07dcc289dab	2023-02-06T23:40:48-08:00	Jeet	Jeet	Update core.py		1	1	0
+860cc57be52b847ca43009a461d2dad8b7366b42	2023-02-07T18:33:19-08:00	Jeet	Jeet	Update core.py		1	1	1
+f90cfaf5d549e6bd1e9025f0e3e7716e7f021f73	2023-02-07T18:33:16-08:00	Jeet	Jeet	Update crabnet_hyperparameter_submitit.py		1	1	1
+7c22c38ffec03d228ced3d2197b21aa09554b8f9	2023-02-06T23:54:55-08:00	Jeet	Jeet	Update crabnet_hyperparameter_submitit.py		1	1	1
+db70fe5446e30c16805d473d88082c5883904fea	2023-02-06T23:47:41-08:00	Jeet	Jeet	Revert "Delete ~$tainbrief.docx"		1	1	0
+23ac9287a5d746adac7625a0207c8f701c616c3b	2023-02-06T23:47:38-08:00	Jeet	Jeet	Revert "Delete Datainbrief.docx"		1	1	0
+57cec643728150b35ea01702b8120b02477dd34f	2023-02-06T23:43:01-08:00	Jeet	Jeet	Merge branch 'main' of https://github.com/sparks-baird/matsci-opt-benchmarks		1	1	0
+a4b7f01e879789b7d76406334c6e70eff94eb273	2023-02-06T23:41:01-08:00	Jeet	Jeet	Delete ~$tainbrief.docx		1	1	0
+4eb928f8e6159bf3ec13c9ab93bd16b3cdf85b27	2023-02-06T23:40:58-08:00	Jeet	Jeet	Delete Datainbrief.docx		1	1	0
+1e7f298f2bafe87f62e82f8f353e21a815570f97	2023-02-06T23:40:48-08:00	Jeet	Jeet	Update core.py		1	1	1
+333b34cd34de2c3c58613d86893c5a58ba8486a5	2023-02-06T16:31:38-07:00	sgbaird	sgbaird	Update 1.3-sgb-zenodo-upload.ipynb		1	1	0
+382a055627b1e502e15494048095f2a739e04b2d	2023-02-06T16:30:35-07:00	sgbaird	sgbaird	Update 1.3-sgb-zenodo-upload.ipynb		1	1	0
+d0a65f97155a874f1efb4b273abc3645df846bb5	2023-02-06T16:29:31-07:00	sgbaird	sgbaird	parallelize particle packing submitit via ray		1	1	0
+2a29aa47865fcec81e94c4b24c434c6b1bf51ecf	2023-02-04T13:51:04-07:00	sgbaird	sgbaird	particle packing data directory		1	1	0
+47720d8c779401a945a0de58f6be0c982f4704fb	2023-02-04T13:43:14-07:00	sgbaird	sgbaird	.gitignore		1	1	0
+26d88c5853f53cebe7ec7cdfe37f431bc1faa450	2023-02-04T13:40:53-07:00	sgbaird	sgbaird	Update .gitignore		1	1	0
+b99eab06c04f839f2c64cd20ad0512b10dbf9d59	2023-02-04T13:36:24-07:00	sgbaird	sgbaird	Merge branch 'sterling' into ramseys_branch		1	1	0
+38eb3be052c1096c9ad3de51bed47c8df5c98ecb	2023-02-04T13:36:05-07:00	sgbaird	sgbaird	Update 1.2-ri-surrogate.ipynb		1	1	0
+842e1bef0dc997ea14fefa5404c32b3abfac6ad7	2023-02-04T13:29:35-07:00	sgbaird	sgbaird	Update 1.2-ri-surrogate.ipynb		1	1	0
+a0a764556241021fb3246e02fdeb1a2ad070a096	2023-02-04T13:29:21-07:00	Sterling G. Baird	GitHub	Merge pull request #13 from sparks-baird/sterling		1	1	0
+4eac570c18b9ff42cef9c6d108ff02b67ebdc900	2023-02-04T13:13:12-07:00	sgbaird	sgbaird	rename		1	1	0
+60dda825c12ece4097f49b62d9fa0f118bf1c49c	2023-02-04T13:12:49-07:00	sgbaird	sgbaird	Update 1.2-sgb-zenodo-upload.ipynb		1	1	0
+2315851cf23f8f2e6fc18d129e47a64b81a2e777	2023-02-04T13:12:23-07:00	sgbaird	sgbaird	Update 1.3-ri-surrogate.ipynb		1	1	0
+1f09a648061aaf45dcf37f697b7a1968ab63a935	2023-02-04T11:32:25-07:00	sgbaird	sgbaird	Update .gitignore		1	1	0
+2baec37574c3c2e8a476ce81552e729c69d83cd6	2023-02-04T11:26:21-07:00	Sterling G. Baird	GitHub	Merge pull request #12 from sparks-baird/sterling		1	1	0
+aa5e4c84a6dfc25b137414757db53dc39039aa3b	2023-02-04T11:19:02-07:00	sgbaird	sgbaird	Revert "Update Datainbrief.docx"		1	1	0
+beb5c6c0792f33baaac13559973478b78638e82c	2023-02-04T11:18:00-07:00	sgbaird	sgbaird	Revert "Create ~$tainbrief.docx"		1	1	0
+d29edd63b58462a513408b162cee337984658c22	2023-02-04T11:20:36-07:00	sgbaird	sgbaird	crabnet hyperparameter reports		1	1	3
+e158c064566036c1555fece9c8dcf93927d4fd1b	2023-02-04T11:20:21-07:00	sgbaird	sgbaird	Create Datainbrief.docx		1	1	1
+08418f1f7d6ace5231e40d3eb51a042e64d0cfc1	2023-02-04T11:19:56-07:00	sgbaird	sgbaird	Update 1.3-ri-surrogate.ipynb		1	1	0
+1e07dcaccf74a863eb66f11b572e7876662dc479	2023-02-04T11:19:02-07:00	sgbaird	sgbaird	Revert "Update Datainbrief.docx"		1	1	0
+7d1e6cdb950bf47e7f4f5665c9302e53eca92472	2023-02-04T11:18:00-07:00	sgbaird	sgbaird	Revert "Create ~$tainbrief.docx"		1	1	0
+6f5d29bae0debefd7987508122d848433ec5ff55	2023-02-04T10:36:00-07:00	Sterling G. Baird	GitHub	Merge pull request #11 from sparks-baird/sterling		1	1	0
+19a6e4cd1504e19009f1706887c4eabe264afb30	2023-02-04T10:28:58-07:00	sgbaird	sgbaird	Update .gitignore		1	1	0
+35c372fe69e937b9bf359f6dcb3eb63daf6cf5df	2023-02-04T10:28:43-07:00	sgbaird	sgbaird	correct the input features for the regression models		1	1	0
+39ea9bbe9ae4dd0c0525039cd9b4a8c61eb81e3f	2023-02-04T10:28:10-07:00	sgbaird	sgbaird	Update 1.0-collect-from-mongodb.ipynb		1	1	0
+23c46a325d28590bc775a930c91e95c8f237fb81	2023-02-04T09:41:31-07:00	sgbaird	sgbaird	rename		1	1	0
+d1e8f75724545c0a9785cebbacba0ab1561e1a18	2023-02-04T09:40:56-07:00	sgbaird	sgbaird	Update RFR.ipynb		1	1	0
+e512e90632a190cb01de1fb7446575a885ba8923	2023-02-04T09:38:10-07:00	Sterling G. Baird	GitHub	Update README.md		1	1	0
+280e124a3d269ca1fe7d2e10a6741c3db8f827ee	2023-02-04T09:37:37-07:00	sgbaird	sgbaird	Revert "Update README.md"		1	1	0
+5dd3396f6493d57070068c2c4df5333c03a3a2ed	2023-02-04T09:36:08-07:00	Sterling G. Baird	GitHub	Update README.md		1	1	0
+5b8b545358387b97fce043bc1d1252907e3acc32	2023-02-04T09:32:19-07:00	Sterling G. Baird	GitHub	Merge pull request #10 from sparks-baird/pre-commit		1	1	0
+ac5d1e0830cb33337c5bce72865de82d6726cb45	2023-02-04T09:31:29-07:00	sgbaird	sgbaird	Update .pre-commit-config.yaml		1	1	0
+8aac4c4b7db9381a612c6e61b4f60fcb99447872	2023-02-04T09:28:42-07:00	Sterling G. Baird	GitHub	Merge pull request #9 from sparks-baird/ramseys_branch		1	1	0
+d9d52483668914b51cf90687a66cc3e3052d3833	2023-02-04T09:25:24-07:00	Sterling G. Baird	GitHub	python 3.8 instead of python 3.7		1	1	0
+a9fd7f225900dc11d151409ae52d12c373d82457	2023-02-03T20:03:15-07:00	sgbaird	sgbaird	Update .gitignore		1	1	0
+eb98f0628a15ede11ca2e9b40bb64a03a69b57d5	2023-02-03T20:02:41-07:00	sgbaird	sgbaird	Update .gitignore		1	1	0
+2ba2a1a87c738d42eece634ad0ab1c64627aa974	2023-02-03T20:03:15-07:00	sgbaird	sgbaird	Update .gitignore		1	1	0
+51fe3746517b86e1972398955d3552839c5ca361	2023-02-03T20:02:41-07:00	sgbaird	sgbaird	Update .gitignore		1	1	0
+bc01b80b23bd09bc6e3d0afe53d5091459fc6720	2023-02-03T08:49:46-07:00	sgbaird	sgbaird	Update crabnet_hyperparameter_submitit.py		1	1	1
+891660cab359afc2287f1c0d99f8fff753086a26	2023-02-03T00:26:40-07:00	i-ramsey	i-ramsey	RFR train/validation notebook		1	1	0
+456aa1c9b468a35d1072582a7a2fbb4b3f725374	2023-01-31T19:36:10-07:00	sgbaird	sgbaird	Update .gitignore		1	1	0
+857b19bd91be3775814ffd3b9427a8c4ecad194f	2023-01-31T19:35:55-07:00	sgbaird	sgbaird	Update crabnet_hyperparameter_submitit.py		1	1	1
+0b2f4736407811a4eba8783ac1d2f39ef1d96abf	2023-01-30T22:19:02-08:00	Jeet	Jeet	Create ~$tainbrief.docx		1	1	0
+d0e326de7619f0a7645e676010950d49079551fe	2023-01-30T22:18:52-08:00	Jeet	Jeet	Update Datainbrief.docx		1	1	0
+8a658eaecd29991eb9fa51dc1aa645bfbab1cc3a	2023-01-24T20:59:19-07:00	sgbaird	sgbaird	Merge branch 'main' of https://github.com/sparks-baird/matsci-opt-benchmarks		1	1	0
+50bbf096e370c8931da535037c667d7daaed4037	2023-01-24T20:59:14-07:00	sgbaird	sgbaird	Update .coveragerc		1	1	0
+f8e9922fcdae98bf41ce38b4d1e22826744aa237	2023-01-24T20:55:42-07:00	sgbaird	sgbaird	Create crabnet_hyperparameter_test.py		1	1	0
+24d2a31a039c27986daf85d8c5c1e076141eeaba	2023-01-24T20:54:36-07:00	sgbaird	sgbaird	Create core.py		1	1	1
+3b7f4aa8f70643d31d2faf4a0249eed48abe49db	2023-01-24T20:54:26-07:00	sgbaird	sgbaird	Create __init__.py		1	1	1
+2179e6aad4ba65161fd40ff860b8bc0a28a37851	2023-01-24T19:41:59-08:00	Jeet	Jeet	Create crabnet_hyperparameter_submitit.py		1	1	1
+6d807d86c9dbf6f0f29188c8bbd4cd851bd07cb5	2023-01-24T20:33:05-07:00	sgbaird	sgbaird	move figures		1	1	0
+c6395eaf6083fde906571adb8c0e4f7d5c968650	2023-01-24T20:32:04-07:00	sgbaird	sgbaird	change figures location		1	1	0
+f063fe666c1771c0771ff1a16ba5ac8d1337352b	2023-01-24T20:30:17-07:00	sgbaird	sgbaird	Update conf.py		1	1	0
+60d42b0fa3dcd09591b03ceceaa9e159cbe43088	2023-01-24T20:25:22-07:00	sgbaird	sgbaird	Merge branch 'main' of https://github.com/sparks-baird/matsci-opt-benchmarks		1	1	0
+ec2bffd954a2e264c5fc34a5b0991a7b8e655550	2023-01-24T20:25:17-07:00	sgbaird	sgbaird	move reports content to subfolder		1	1	0
+21b740a9ecc33d0081210bb99ae97472cffcb67d	2023-01-16T16:38:41-07:00	i-ramsey	i-ramsey	working to save model in f(x)		1	1	0
+9fdf6eba454b43e58905fc5acb4624959b5fcabc	2023-01-16T15:02:21-07:00	i-ramsey	i-ramsey	template notebook commit		1	1	0
+98abe9a375ca8795797515a0c79f90bac4fb2893	2023-01-16T15:01:44-07:00	i-ramsey	i-ramsey	initial commit RFR notebook		1	1	0
+4ca62dd9fe3d36a78cfc1ec2415527fcc7f711c4	2023-01-12T23:35:11-07:00	Sterling G. Baird	GitHub	add chemrxiv link		1	1	0
+9bf944a72aaf3e1618b8804840ab43880b482260	2023-01-12T21:22:12-07:00	sgbaird	sgbaird	Update index.md		1	1	0
+34d96e48ae440819d3702aa395f7cc0325ec1a69	2023-01-12T20:46:17-07:00	Sterling G. Baird	GitHub	Update index.md		1	1	0
+a2e5a1f272a38091705f5c438a1dc6751f7597ed	2023-01-09T21:39:40-07:00	Sterling G. Baird	GitHub	Merge pull request #8 from sparks-baird/zenodo		1	1	0
+3927ef6878af98ed8c9c2c079ea20dfee013a0de	2023-01-09T20:56:08-07:00	sgbaird	sgbaird	rename		1	1	0
+091412d404c90a709e4bf45a63a9c3e752747cee	2023-01-09T20:55:10-07:00	sgbaird	sgbaird	Update setup.cfg		1	1	0
+add22518b99a7ffd3779092c5eb9c15e140d8786	2023-01-09T20:51:19-07:00	sgbaird	sgbaird	rename source to match src folder		1	1	0
+c7977f9ed2d87959a401cb2dacc308e45c26bdd5	2023-01-09T20:38:32-07:00	sgbaird	sgbaird	Create __init__.py		1	1	0
+e5732cf4c7d0f4edeea6ed033bda7f9c0e99047a	2023-01-09T20:37:07-07:00	sgbaird	sgbaird	no mac or windows, only linux		1	1	0
+f606216be97ca6245f384d03e0117275578cf51d	2023-01-09T20:35:56-07:00	Sterling G. Baird	GitHub	Merge pull request #7 from sparks-baird/zenodo		1	1	0
+ff4eb0586b7606409eaa2dde385dcc416ece8c26	2023-01-09T20:31:59-07:00	sgbaird	sgbaird	Update particle_packing_test.py		1	1	0
+bb8ad953d76109f231b24c6bfca4d13a8c1de95b	2023-01-09T20:31:49-07:00	sgbaird	sgbaird	Update plotting.py		1	1	0
+ca5e7be3975f377903c58ca8040f6ce7197575ab	2023-01-09T20:30:59-07:00	sgbaird	sgbaird	Update particle_packing.py		1	1	0
+225af797a6a095a441a6dd851b9494a93ec2c8bf	2023-01-09T20:30:23-07:00	sgbaird	sgbaird	Update packing_generation.py		1	1	0
+4fde2845c7ccf43c7791a0c7cbd9b717c8267331	2023-01-09T20:28:52-07:00	sgbaird	sgbaird	Update data.py		1	1	0
+8230e4b7b11f4c5ecafe0fbe8a99e7db91e3fec9	2023-01-09T20:28:21-07:00	sgbaird	sgbaird	Update ax.py		1	1	0
+1d90c2f18e210b31ce444e09fe84479a771e5a89	2023-01-09T20:26:28-07:00	sgbaird	sgbaird	Update core.py		1	1	0
+9b601ac14fde1f136808deb747e59f7e38e574df	2023-01-09T20:25:31-07:00	sgbaird	sgbaird	Delete zenodo_upload.py		1	1	0
+9c7cc2668719a8cf24c125cc3e970c23d16095a3	2023-01-09T20:25:24-07:00	sgbaird	sgbaird	Update run_executable.py		1	1	0
+af90be02f2a7284b4cd5a9037cc5610059a84146	2023-01-09T20:25:17-07:00	sgbaird	sgbaird	Update packing_generation_submitit.py		1	1	0
+a81b5bc1f34adb45d2ebfb67a883e21a8a4550a3	2023-01-09T20:23:51-07:00	sgbaird	sgbaird	figures		1	1	0
+825d886abc62bffa68d4b2268a3c51fb3216f756	2023-01-09T20:23:33-07:00	sgbaird	sgbaird	Update 1.2-sgb-zenodo-upload.ipynb		1	1	0
+3cac9855406b073b1f9e98a03021317075a0f3be	2023-01-09T20:23:15-07:00	sgbaird	sgbaird	dev packages		1	1	0
+bade54b7624b7e06f4f6f58ddcae0c82a181029c	2023-01-09T20:23:00-07:00	sgbaird	sgbaird	refreshed env, fixed autoupdate issue		1	1	0
+b21e829bb391c6214b5083aff9ff2e0ac6581b01	2023-01-09T19:51:19-07:00	sgbaird	sgbaird	Update credit-statement.nb		1	1	0
+82f3d3b7fe4b5ab1a874feb91a050dc8887d344d	2023-01-09T19:51:07-07:00	sgbaird	sgbaird	Update README.md		1	1	0
+b64da5990a4993d6d7ce7f74db2a0f785e3da40a	2023-01-09T19:50:37-07:00	sgbaird	sgbaird	eof		1	1	0
+681d8fc0bdf35e869c6e051d0000d5418e661067	2023-01-09T19:50:21-07:00	sgbaird	sgbaird	downgrade to avoid ssl error		1	1	0
+b6f449d0bc3c18001e08e356ca177983296228ce	2023-01-09T19:37:38-07:00	sgbaird	sgbaird	with commented code, points to notebook		1	1	0
+d29eb50b0cac62e8aac2b066d331d1d01c06bf30	2023-01-09T19:37:18-07:00	sgbaird	sgbaird	clarify key, mention zenodo.ini		1	1	0
+f005a08f98847cad36e51c66bce0033e1da87d42	2023-01-07T23:31:50-07:00	sgbaird	sgbaird	Create 1.2-sgb-zenodo-upload.ipynb		1	1	0
+4951b7d664570ce54a8be332d02b27298dfee486	2023-01-07T23:31:37-07:00	sgbaird	sgbaird	Create zenodo_upload.py		1	1	0
+819b0f142308c0556d0d5663967f3a2ed64ef868	2023-01-07T23:31:34-07:00	sgbaird	sgbaird	Create DIB-S-23-00054.pdf		1	1	0
+22cf14e16ed5e26acd136d0e3e81b1157b5b85b8	2023-01-07T23:31:32-07:00	sgbaird	sgbaird	Create Datainbrief.pdf		1	1	0
+767f4608370ba1be2c14ccc3009d65156cf83e1e	2023-01-07T23:31:30-07:00	sgbaird	sgbaird	Update Datainbrief.docx		1	1	0
+4944ba37cdb7a3cf4685a994295c21061e22ba52	2023-01-07T23:31:27-07:00	sgbaird	sgbaird	Create credit-statement.tex		1	1	0
+098e9f4a5897cf2952f53fddc3b35b7c5ed8bc46	2023-01-07T23:31:24-07:00	sgbaird	sgbaird	Create credit-statement.nb		1	1	0
+b56a394318d7f891533110e4624ae923595f8052	2023-01-07T23:31:22-07:00	sgbaird	sgbaird	Create cover-letter.docx		1	1	0
+5143c26dbe3f2f87cdbab3c84ada61797a27993d	2023-01-07T22:46:12-07:00	Sterling G. Baird	GitHub	add data in brief link		1	1	0
+a1c2e3beeda24e8c8a7dfab7afc1dc1286e8831c	2023-01-07T22:31:40-07:00	Sterling G. Baird	GitHub	add brackets		1	1	0
+cc1a03fcc6ad035ba4fe47a3cf6c413a645a2c2c	2023-01-07T22:29:49-07:00	Sterling G. Baird	GitHub	add "data" text		1	1	0
+2e24b3063560d5744048fe88fa4506c670e71af8	2023-01-07T20:17:02-07:00	Sterling G. Baird	GitHub	Update README.md		1	1	0
+aac59bf4639edd232508e25f84f47d466e199fb0	2023-01-07T20:16:42-07:00	Sterling G. Baird	GitHub	add doi badge for particle packing		1	1	0
+a6fc56f20c2ae3216b6db0b9e91a5aaabc078572	2022-12-31T07:32:22-07:00	sgbaird	sgbaird	rename datainbrief		1	1	0
+a87ee9a6a5e7bd2feb02a91cc9f3ecdcaf54ade5	2022-12-31T00:00:03-07:00	sgbaird	sgbaird	Update .gitignore		1	1	0
+fe9ecfe8cb386069d180ae1f9606aca9e0065c9c	2022-12-30T23:59:56-07:00	sgbaird	sgbaird	Update 1.1-sgb-data-preparation.ipynb		1	1	0
+d0f43e6d8e0620fc060019cb498c31ced46cfa35	2022-12-30T23:59:45-07:00	sgbaird	sgbaird	Update sobol_repeats_histogram.html		1	1	0
+9dc0bd34637ee120fd2ad425f011df008b3d8769	2022-12-30T23:59:43-07:00	sgbaird	sgbaird	Update sobol_repeats_histogram.png		1	1	0
+be890e414e9b8d1bcf7612a23b1aa21f5bbbc509	2022-12-30T23:59:38-07:00	sgbaird	sgbaird	Create Datainbrief-template.docx		1	1	0
+3c0a74b1a594d5628bde232062e55804590c4e1f	2022-12-30T00:52:21-07:00	sgbaird	sgbaird	figures		1	1	0
+8048b9c96bbd1ee41d419e907b9523415a0aebfa	2022-12-30T00:52:16-07:00	sgbaird	sgbaird	Create sobol_probability_filter.html		1	1	0
+f5e06075917262318a360688439f09c2eee1697e	2022-12-30T00:52:12-07:00	sgbaird	sgbaird	Create sobol_packing_fraction_histogram.png		1	1	0
+3f1116d32742b5b645be84a4898a2b87309fa4e0	2022-12-30T00:52:09-07:00	sgbaird	sgbaird	Create sobol_packing_fraction_histogram.html		1	1	0
+9ef768db1ebbab2482f235dbc5dd5f9d067374d3	2022-12-30T00:52:04-07:00	sgbaird	sgbaird	Update .gitignore		1	1	0
+d8f53deae3611684d6a9fa1b7decc3c21ae08e16	2022-12-30T00:51:52-07:00	sgbaird	sgbaird	Create 1.1-sgb-data-preparation.ipynb		1	1	0
+9104fbc5a51b5587af9694b13d18b54df0bb6e44	2022-12-30T00:51:48-07:00	sgbaird	sgbaird	Create 1.0-collect-from-mongodb.ipynb		1	1	0
+c365414c46126765e67a8ff176e18b71c37b3296	2022-12-30T00:51:44-07:00	sgbaird	sgbaird	plotting		1	1	0
+9409439eba9361b2d3851ebce8a0816fb495d7c9	2022-12-16T12:27:42-07:00	Sterling Baird	Sterling Baird	record additional info for mongodb		1	1	0
+abd86b092532960e1567261ce3fc4dfa6db9e8f7	2022-12-16T12:27:02-07:00	Sterling Baird	Sterling Baird	record times for each simulation step		1	1	0
+482485ffcba0a41948d9f04b3d97e9e84e634f3f	2022-12-16T12:21:34-07:00	Sterling Baird	Sterling Baird	compiled on CHPC		1	1	0
+67fbbe0a4b84a248cd1ccd0c6f625203d0a7dcee	2022-12-15T23:18:52-07:00	Sterling Baird	Sterling Baird	change account/partition		1	1	0
+9bf94b3442d0fb0e455c092cc462946d4283f502	2022-12-15T22:57:50-07:00	sgbaird	sgbaird	Create particle_packing_test.py		1	1	0
+b26458214cfe8b5bee5a48336b1522fbf5a788a4	2022-12-15T22:57:47-07:00	sgbaird	sgbaird	exe file for WSL Ubuntu		1	1	0
+adec4ca2de220f49681687db2609771611d30bab	2022-12-15T22:57:26-07:00	sgbaird	sgbaird	Update run_executable.py		1	1	0
+f68095e50ac72fb261af8690df259b2a2072854a	2022-12-15T22:57:22-07:00	sgbaird	sgbaird	Create my_sample_secrets.py		1	1	0
+fa45a5918dc42ad959991fe07ee451aaf45813ff	2022-12-15T22:57:18-07:00	sgbaird	sgbaird	Update .gitignore		1	1	0
+020c4cabda3be82544d95ffdede9c7dda702b4b1	2022-12-15T22:56:01-07:00	sgbaird	sgbaird	add submitit and requests		1	1	0
+4c09672e6d900e9c854a123e6b4e0c5c9003478b	2022-12-15T22:55:22-07:00	sgbaird	sgbaird	Log to MongoDB and return intermediate packing fractions		1	1	0
+e510b56f309a067105eff3cfa70f18ac475afb2e	2022-12-13T22:28:37-07:00	Sterling Baird	Sterling Baird	Import boppf, rename package, update readme, deps		1	1	0
+36f903200a00a2d9181511f47dfe4fcae86fe83a	2022-12-13T21:04:11-07:00	Sterling G. Baird	GitHub	Update README.md		1	1	0
+1d7f5fc98d60093ed5c94e775b4e99343d4af727	2022-12-13T21:02:44-07:00	Sterling Baird	Sterling Baird	Add README.md		1	1	0
+f1272479d9ecc11594907d94251c883b6f2ab16f	2022-12-13T21:02:17-07:00	Sterling Baird	Sterling Baird	Update README.md		1	1	0
+cda6c2e6d535bb905b83cf8d828278eb8a083995	2022-12-13T20:57:17-07:00	Sterling G. Baird	GitHub	Update README.md		1	1	0
+f1d772c0109f2aedf102e9331a759cb471973fc4	2022-12-13T20:56:19-07:00	Sterling G. Baird	GitHub	Update README.md		1	1	0
+b872733762ea01bc7c046bc489bdba04476f427d	2022-12-13T20:53:29-07:00	Sterling Baird	Sterling Baird	Merge branch 'main' of https://github.com/sparks-baird/matsci-opt-benchmarks into main		1	1	0
+444d7cd15c6309b0d2e930ed585d4e7aecd34b76	2022-12-13T20:53:05-07:00	Sterling Baird	Sterling Baird	Move __init__.py to the new location		1	1	0
+8439388174d7fb147ab6ae8d5a9e355249bee332	2022-12-13T20:48:07-07:00	Sterling G. Baird	GitHub	Merge pull request #1 from sparks-baird/main		1	1	0
+c30cc67c500d6f5659599a57d2dda7bc1e78bbf3	2022-12-13T20:47:37-07:00	Sterling Baird	Sterling Baird	Update README.md		1	1	0
+c2aaaf9eae7cf7bca213f2ef8619b04b46579f7c	2022-12-13T20:43:33-07:00	Sterling Baird	Sterling Baird	Update README.md		1	1	0
+85cf2332ec43c943a3ecfeff426c49bcb89f5923	2022-12-13T18:50:52-07:00	Sterling Baird	Sterling Baird	Update README.md and setup.cfg		1	1	0
+799c64fcfc82bfff7256bb5f6544842d62c09071	2022-12-13T18:50:27-07:00	Sterling Baird	Sterling Baird	Update pre-commit hooks		1	1	0
+d39d74ea02906b5b463bf7fbda2d01cc6339a7ab	2022-12-13T16:31:39-07:00	Sterling Baird	Sterling Baird	Initial commit		1	1	0
