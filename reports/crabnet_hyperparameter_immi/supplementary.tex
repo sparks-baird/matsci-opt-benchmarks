@@ -1,0 +1,95 @@
+%% supplementary.tex
+%% Supplementary Information (IMMI electronic supplementary material) for manuscript.tex.
+%% Numbers, tables and figures come from make_si.py (si/numbers.tex, si/tab_*.tex, si/fig_*.pdf).
+%% Build after manuscript.tex, so that the references to it resolve: latexmk -pdf supplementary.tex
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{placeins}
+\usepackage{titlesec}
+\usepackage{url}
+\usepackage{xr-hyper}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+\externaldocument[ms-]{manuscript}
+
+\graphicspath{{figures/}{si/}}
+\emergencystretch=2em
+\raggedbottom
+
+%% IMMI numbering of supplementary material: Fig. S-1, Table S-I
+\renewcommand{\thesection}{S-\arabic{section}}
+\renewcommand{\thefigure}{S-\arabic{figure}}
+\renewcommand{\thetable}{S-\Roman{table}}
+\renewcommand{\theequation}{S-\arabic{equation}}
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\captionsetup[figure]{name=Fig.}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.8em}{}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+
+%% values written by make_si.py
+\makeatletter
+\newcommand{\sivaldef}[2]{\@namedef{siv@#1}{#2}}
+\newcommand{\sival}[1]{\@ifundefined{siv@#1}{\textbf{??#1}\PackageWarning{si}{undefined value #1}}{\@nameuse{siv@#1}}}
+\makeatother
+\input{si/numbers.tex}
+
+%% details that are not recorded anywhere we could check
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\newcommand{\ms}[1]{Section~\ref{ms-#1} of the main text}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries Supplementary Material for:}\\[10pt]
+{\Large\bfseries Materials Science Optimization Benchmark Dataset for High-dimensional, Multi-objective, Multi-fidelity Optimization of CrabNet Hyperparameters}\\[10pt]
+{\itshape Integrating Materials and Manufacturing Innovation}\\[12pt]
+Sterling G. Baird$^{1,2,*}$, Xavier Zaitzeff$^{2}$, Jeet N. Parikh$^{3}$, Taylor D. Sparks$^{1}$\\[8pt]
+{\small
+$^{1}$Materials Science \& Engineering, University of Utah, 122 S. Central Campus Drive, \#304, Salt Lake City, Utah 84112, USA\\
+$^{2}$Mechanical Engineering, Brigham Young University, 701 E University Parkway, 350 EB, Provo, Utah 84602, USA\\
+$^{3}$Northwood High School, 4515 Portola Pkwy, Irvine, California 92620, USA\\[4pt]
+$^{*}$Corresponding author: \href{mailto:sterling.baird@byu.edu}{sterling.baird@byu.edu}}
+\end{center}
+
+
+\bigskip
+\noindent This file supplements the article named above. Sections, figures, tables and equations are numbered S-1, S-2, \dots\ (tables S-I, S-II, \dots); references without the prefix point to the main text. Every number, table and figure in this file is written by \path{reports/crabnet_hyperparameter_immi/make_si.py} in the \texttt{matsci-opt-benchmarks} repository from files committed there or deposited on Zenodo (Section~\ref{sec:si-map}). Details that are not recorded in any file we could check are marked in red, with the person who can supply them.
+
+\tableofcontents
+
+\section{Search space and design}\label{sec:si-space}
+
+\section{Training runs}\label{sec:si-runs}
+
+\section{Run record of version 1}\label{sec:si-record}
+
+\section{The cross-validation error of version 1}\label{sec:si-cverror}
+
+\section{Repeats and noise}\label{sec:si-noise}
+
+\section{Paired runs at three fidelities}\label{sec:si-paired}
+
+\section{Surrogates}\label{sec:si-surrogates}
+
+\section{Optimizer comparison}\label{sec:si-optimizers}
+
+\section{Multi-fidelity and multi-objective tests}\label{sec:si-mfmo}
+
+\section{Marginals, correlations and Pareto fronts}\label{sec:si-marginals}
+
+\section{Data and code map}\label{sec:si-map}
+
+\section{Use of AI tools}\label{sec:si-ai}
+
+\todo{Placeholder for the history of the AI sessions, prepared separately (\path{ai-history/}).}
+
+\end{document}
