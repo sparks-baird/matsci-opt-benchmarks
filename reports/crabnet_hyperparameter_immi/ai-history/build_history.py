@@ -663,6 +663,7 @@ pre { font-size: 7.4pt; line-height: 1.28; white-space: pre-wrap; overflow-wrap:
 .local-note { background: #eef4fb; border-left: 1.5pt solid #7fa7d6; padding: 2pt 5pt; margin: 2pt 0 3pt;
               break-after: avoid; break-inside: avoid; }
 table.counts { break-inside: avoid; }
+p.small { break-after: avoid; }
 .supp { font-size: 10pt; font-weight: bold; margin: 0 0 4pt; }
 .box { border: 0.6pt solid #999; padding: 5pt 8pt; margin: 6pt 0 10pt; font-size: 9.5pt; break-inside: avoid; }
 ul { margin: 0 0 7pt 0; padding-left: 16pt; } li { margin: 0 0 3pt; text-align: justify; }
@@ -1031,6 +1032,9 @@ def main():
         ds = sorted(s["date"] for s in sessions if s["tool_label"] == lab and s["date"]
                     and s["status"] != "no reply recorded")
         values["first_" + slug(lab)], values["last_" + slug(lab)] = ds[0], ds[-1]
+    for lab in c["by_tool_label"]:
+        values["n_" + slug(lab) + "_ran"] = sum(1 for s in sessions if s["tool_label"] == lab
+                                                and s["status"] != "no reply recorded")
     drafts = sorted(s["date"] for s in sessions if s.get("local_draft") is not None)
     values["first_local_draft"], values["last_local_draft"] = drafts[0], drafts[-1]
     # who committed to the paper's main files on the revision branch
