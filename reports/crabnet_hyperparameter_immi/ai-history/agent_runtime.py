@@ -19,7 +19,7 @@ Runtime:
   copilot_work_finished event on the same pull request (timeline events in the records).
 - Local Claude Code: the session of 2026-12-29 to 2027-01-02 ran for about 1.5 h by its
   log, leaving out idle gaps of 10 minutes or more. That log is not public, so the value
-  is an input here (LOCAL_HOURS, as counted by S. G. Baird from the log). The log of the
+  is an input here (LOCAL_HOURS, that session's own count from the log). The log of the
   local session of 2026-09-26 no longer exists, so that session adds no runtime.
 
 Usage, from the repository root (needs the GitHub CLI, and the same inputs as
@@ -49,7 +49,7 @@ STEPS = ("Run Claude Code", "Run Claude Code on the fallback model")
 # build): hours of activity in its log, idle gaps of 10 minutes or more left out.
 LOCAL_HOURS = {"2027-01-01": 1.5}
 LOCAL_SOURCE = ("the session's log (not public), idle gaps of 10 min or more left out, "
-                "counted by S. G. Baird")
+                "that session's own count")
 
 
 def gh(path):

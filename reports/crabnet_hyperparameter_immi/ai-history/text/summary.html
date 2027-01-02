@@ -6,7 +6,7 @@
 <p class="small"><b>Table S2-1.</b> Sessions by tool and access route. "With commits" counts sessions that made at least one commit; "commits kept" counts those with at least one commit in the history of the main branch or the revision branch (pull request #54). Claude Code ran as the GitHub Action <code>anthropics/claude-code-action</code>, started by an <code>@claude</code> or <code>@claude-orc</code> comment; the local sessions ran Claude Code's command line on S. G. Baird's computer. The Copilot coding agent was started by assigning an issue to Copilot or by an <code>@copilot</code> comment. Edison ran the job <code>job-futurehouse-paperqa3</code> for the one task whose files name it.</p>
 {{table_tools}}
 
-<p class="small"><b>Table S2-2.</b> Sessions by model, as the record gives it. A Claude Code model comes from the <code>Co-Authored-By</code> trailers of the session's own commits, so a session without commits has no model in the record; a Copilot model from the <code>@copilot+model</code> selector in the prompt (marked "selector"); an Edison model from the job named in the task files.</p>
+<p class="small"><b>Table S2-2.</b> Sessions by model, as the record gives it. A Claude Code model comes from the <code>Co-Authored-By</code> trailers of the session's own commits, so a session without commits has no model in the record, except the last three ({{row:8306725302}}, {{row:8306725615}}, {{row:8307269623}}), whose model is taken from the run's log; a Copilot model from the <code>@copilot+model</code> selector in the prompt (marked "selector"); an Edison model from the job named in the task files.</p>
 {{table_models}}
 
 <figure><img src="../figures/sessions-by-month.svg" alt="Stacked bars of AI sessions per month by tool">

@@ -368,8 +368,7 @@ def main():
     files = [*B.COMPANIONS.values(), "build/ai-history.html", "data/sessions.csv", "data/prompts.jsonl",
              "data/post-archive.jsonl", "data/commits.tsv", "data/session-commits.tsv", "data/pr-heads.tsv",
              "data/counts.json", "data/edison-tasks.jsonl", "data/paper-file-commits.tsv", "README.md",
-             "statement-methods.tex", "statement-declaration.tex", "statement-acknowledgment.tex",
-             "statement-si.tex"]
+             "statement-methods.tex", "statement-acknowledgment.tex", "statement-si.tex"]
     flags = {}
     for f in files:
         path = os.path.join(HERE, f)
@@ -457,7 +456,7 @@ def main():
     dashed = []
     style_files = ([os.path.join("text", f) for f in sorted(os.listdir(os.path.join(HERE, "text")))]
                    + ["README.md", "redactions.tsv", "build_history.py", "statement-methods.tex",
-                      "statement-declaration.tex", "statement-acknowledgment.tex", "statement-si.tex"])
+                      "statement-acknowledgment.tex", "statement-si.tex"])
     for f in style_files:
         path = os.path.join(HERE, f)
         if os.path.exists(path) and re.search("[–—]", open(path, encoding="utf-8").read()):

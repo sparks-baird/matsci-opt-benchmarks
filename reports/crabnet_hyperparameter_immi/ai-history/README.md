@@ -33,8 +33,7 @@ version is `paper/si_part2/` of vertical-cloud-lab/powder-doser.
 | [`ai-history-outputs.html`](ai-history-outputs.html) | Companion file, searchable in a browser: every prompt and posted output in full, one section per row (`#S001` ...). It is not uploaded: Part 2 and the statements link to it at a fixed commit (`COMPANION_COMMIT`, below) |
 | [`checks.md`](checks.md) | Result of `check_history.py` |
 | `statement-methods.tex` | Section 2.6 "Use of AI tools" of the manuscript (keeps `\label{sec:methods-llm}`) |
-| `statement-declaration.tex` | "Declaration of AI use" for the back matter |
-| `statement-acknowledgment.tex` | The second paragraph of the Acknowledgments, with the thanks to OpenAI kept and the rest moved to the declaration |
+| `statement-acknowledgment.tex` | The second paragraph of the Acknowledgments, with the thanks to OpenAI kept and the rest moved to Section 2.6 |
 | `statement-si.tex` | Section S-12 "Use of AI tools" of Part 1 (`\label{sec:si-ai}`): pointer to Part 2 and to the companion at its commit, and the table of agent sessions and runtime |
 | `agent_runtime.py` | Counts the agent sessions started at the authors' request and adds up the agents' runtime (method in its header); writes `data/agent-runtime.csv` and `data/extra-values.json` |
 | `data/agent-runtime.csv` | One row per agent session: route, workflow run and step (Claude Code on GitHub), work-session events (Copilot) or the local count, start and end, hours, and whether it is counted |
@@ -82,11 +81,24 @@ lists them under `out_of_scope` and `local_commits_out_of_scope`.
 
 ## Judgment calls
 
-- **Requests drafted by the local Claude Code session.** Seventeen requests
+- **Requests drafted by the local Claude Code session.** Twenty-four requests
   posted from S. G. Baird's account from 2026-12-29 on were written by a local
   Claude Code session (Claude Opus 5.6) from his shorter prompts; each has a
   footnote that says so and quotes him. These rows are marked, both texts are
   shown, and only the footnote's quotation is treated as his own words.
+- **One row for that local session.** Local sessions are known only from their
+  commits, grouped by day. The commits of 2027-01-01 and 2027-01-02 are one
+  row (`LOCAL_SESSION` in `sessions.py`), because they are from the local
+  session of 2026-12-29 to 2027-01-02, which the statements count as one
+  session with one runtime.
+- **Models from the run log.** A Claude Code run names its model only in the
+  trailers of its commits. The two audits of 2027-01-02 made no commits, and
+  the last session had made none when the record was fetched, so their model
+  (Claude Fable 5.2) is entered by workflow run id (`RUN_MODEL` in
+  `sessions.py`). The string `claude-fable-5-2` was found in the logs of the
+  two audit runs with `gh run view <id> --log` on 2027-01-02; the log of the
+  last run could not be read while it was running, and its model is the one
+  that session reported.
 - **ChatGPT** was used on the original manuscript; no log is known, and the
   history says no more than the acknowledgment does.
 - **Who decided what.** Section 1.5 lists the decisions the record shows S. G.
@@ -120,11 +132,12 @@ lists them under `out_of_scope` and `local_commits_out_of_scope`.
 
 ## The statements
 
-Section 2.6 and the declaration of AI use are S. G. Baird's wording (January
-2027). The four `statement-*.tex` files are filled by `build_history.py` from
+Section 2.6 is S. G. Baird's wording (January 2027); the manuscript has no
+separate statement on AI use in its back matter. The three `statement-*.tex`
+files are filled by `build_history.py` from
 their templates in `text/`, so the counts, dates and runtime in them come from
 `data/counts.json` and `data/extra-values.json`. They compile in `sn-jnl`.
-Section 2.6 and the declaration are copied into `../manuscript.tex` by hand;
+Section 2.6 is copied into `../manuscript.tex` by hand;
 Section S-12 is read by `../supplementary.tex` with `\input`.
 
 `agent_runtime.py` counts the agent sessions started at the authors' request

@@ -782,6 +782,16 @@ def build_sessions(rec, commits, edison_dir, cli_export, session_commits=None):
             if models:
                 s["model"] = ", ".join(models)
                 s["model_source"] = "commit trailer"
+        # A run without commits names no model in a trailer: take it from the run's log.
+        if s["tool"] == "Claude Code" and s["model_source"] != "commit trailer":
+            # a progress comment links its run in its last line ("View job run")
+            for rid in s["run_ids"] or re.findall(r"\[View job run\]\([^)]*/actions/runs/(\d+)\)", text):
+                if rid in RUN_MODEL:
+                    s["model"], model_id = RUN_MODEL[rid]
+                    s["model_source"] = "run log"
+                    s["notes"].append(f"no commit trailer of this session names a model; the model is "
+                                      f"from the run's log (model `{model_id}`)")
+                    break
 
     # ---- outputs withheld (the suggested reviewers, PR #56)
     for s in sessions:
@@ -857,6 +867,17 @@ OUT_OF_SCOPE = []   # sessions in the record that are not in scope, filled by bu
 # the run (run 52821975096 was created at 2026-12-30T19:19:02Z, 3 s after the request, and
 # posted its reply at 23:07:57): run id -> id of the request comment.
 RUN_REQUEST = {"52821975096": 8231948194}
+
+# The model of runs whose commits (if any) name none in a trailer, from the run's log on
+# GitHub Actions: workflow run id -> (model, model id in the log). Runs 53296806960 and
+# 53296809523 are the two audits of 2027-01-02, which made no commits (the string
+# claude-fable-5-2 is in both logs, read with `gh run view <id> --log` on 2027-01-02);
+# run 53299979993 is the session that built this version, still running at the cutoff.
+RUN_MODEL = {
+    "53296806960": ("Claude Fable 5.2", "claude-fable-5-2"),
+    "53296809523": ("Claude Fable 5.2", "claude-fable-5-2"),
+    "53299979993": ("Claude Fable 5.2", "claude-fable-5-2"),
+}
 
 
 def in_scope(s, commits):
@@ -988,6 +1009,9 @@ def copilot_cli_session(path):
 
 
 LOCAL_OUT = []   # local AI commits outside the scope, for the count in README.md
+# The local Claude Code session of 2026-12-29 to 2027-01-02 (the one that drafted requests,
+# Section S-12 of Part 1) is one session: its commits form one row, whatever their day.
+LOCAL_SESSION = ("2026-12-29", "2027-01-02")
 
 
 def local_commit_sessions(commits):
@@ -1009,10 +1033,16 @@ def local_commit_sessions(commits):
             LOCAL_OUT.append(c)
             continue
         day = c["author_date"][:10]
-        groups[(tool, route, c["author"], day)].append(c)
+        key = (tool, route, c["author"], day)
+        if tool == "Claude Code" and LOCAL_SESSION[0] <= day <= LOCAL_SESSION[1]:
+            key = (tool, route) + LOCAL_SESSION     # one session, whatever the day of the commit
+        groups[key].append(c)
     out = []
     for (tool, route, author, day), cs in sorted(groups.items(), key=lambda kv: kv[0][3]):
         cs.sort(key=lambda c: c["author_date"])
+        one = (author, day) == LOCAL_SESSION
+        if one:
+            author, day = cs[0]["author"], cs[0]["author_date"][:10]   # dated by its first commit
         models = []
         for c in cs:
             for m in trailer_models(c):
@@ -1025,7 +1055,11 @@ def local_commit_sessions(commits):
             model_source="commit trailer" if models else "", status="commits only",
         )
         s["notes"].append("a local session: the prompts were not recorded, only the commits; "
-                          "commits are grouped by day because the record does not show where "
-                          "one session ends and the next begins")
+                          + ("its commits of " + " and ".join(sorted({c["author_date"][:10] for c in cs}))
+                             + " are in this one row, because they are from the local session of "
+                             "2026-12-29 to 2027-01-02, which the authors count as one session "
+                             "(Section S-12 of Part 1)" if one and len({c["author_date"][:10] for c in cs}) > 1
+                             else "commits are grouped by day because the record does not show where "
+                             "one session ends and the next begins"))
         out.append(s)
     return out

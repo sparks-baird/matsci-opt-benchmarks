@@ -237,7 +237,7 @@ def person(handle):
 
 def model_label(s):
     m = s["model"]
-    if s["model_source"] == "commit trailer":
+    if s["model_source"] in ("commit trailer", "run log"):
         return m
     if s["model_source"] == "selector":
         return f"{m} (selector)"
