@@ -13,6 +13,10 @@
 \usepackage{enumitem}
 \usepackage{needspace}
 \usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{fancyvrb}
+\usepackage{float}
 \graphicspath{{../figures/}}
 \usepackage{hyperref}
 \hypersetup{colorlinks=true, linkcolor=RoyalBlue, urlcolor=RoyalBlue,
@@ -51,25 +55,26 @@
 \maketitle
 
 \noindent Dear Editor,\\[0.5em]
-Before the responses, we report an error that we found and corrected ourselves during this revision. In the original campaign, each training run created one CrabNet network and reused it across the five cross-validation folds, so folds 1 to 4 were scored on compositions the network had already been trained on, and the deposited MAE and RMSE values were too low. We retrained all 173,203 runs within the design bounds with a new network for each fold, refit the surrogates, and repeated the analyses on the corrected data, which we have deposited as version 2 of the Zenodo record (\texttt{10.5281/zenodo.25814761}); versions 2 and 3 mark version 1 as superseded. Version 3 (\texttt{10.5281/zenodo.25887524}) keeps the version 2 files unchanged and adds the paired runs and the surrogate described below, so it holds every file used in the article. The corrected errors are higher (the median ratio of corrected to original MAE per hyperparameter set is 1.235, and MAE increased for 98.2\% of runs), so the best hyperparameter set now reaches an MAE of 0.342~eV rather than 0.175~eV. The ordering of the hyperparameter sets is largely preserved (Spearman $\rho = 0.97$ between the two versions). Runtime was measured again on NVIDIA A100 GPUs and now spans about three orders of magnitude rather than four. The search space, constraints, design points, repeat structure, and model sizes are unchanged. Section 2.3 of the revised manuscript describes the error and the correction, and all numbers below are from version 2, including the optimizer comparison (Figures 5 and 6), which we ran again on the refit surrogate, and the new multi-fidelity and multi-objective tests (Figure 7).
+Before the responses, we report an error that we found and corrected ourselves during this revision. In the original campaign, each training run created one CrabNet network and reused it across the five cross-validation folds, so folds 1 to 4 were scored on compositions the network had already been trained on, and the deposited MAE and RMSE values were too low. We retrained all 173,203 runs within the design bounds with a new network for each fold, refit the surrogates, and repeated the analyses on the corrected data, which we have deposited as version 2 of the Zenodo record (\texttt{10.5281/zenodo.25814761}); versions 2 and 3 mark version 1 as superseded. Version 3 (\texttt{10.5281/zenodo.25887524}) keeps the version 2 files unchanged and adds the paired runs and the surrogate described below, so it holds every file used in the article, and it is the one record that the article cites. The corrected errors are higher (the median ratio of corrected to original MAE per hyperparameter set is 1.235, and MAE increased for 98.2\% of runs), so the best hyperparameter set now reaches an MAE of 0.342~eV rather than 0.175~eV. The ordering of the hyperparameter sets is largely preserved (Spearman $\rho = 0.97$ between the two versions). Runtime was measured again on NVIDIA A100 GPUs and now spans about three orders of magnitude rather than four. The search space, constraints, design points, repeat structure, and model sizes are unchanged. In this round we rewrote the article and Part 1 of its supplementary material for a reader who meets the dataset for the first time: they describe the corrected data only (one campaign of 173,203 runs, one Zenodo record) and no longer recount the first campaign or the error. The full account is kept for you and the reviewers in the appendix of this letter: Appendix~\ref{app:record} (how the first campaign ran and which runs it completed), Appendix~\ref{app:cverror} (the cause of the error, the fix, the code before and after, and the old values against the new ones), Appendix~\ref{app:constraint-tests} (earlier tests of the sum constraint), and Appendix~\ref{app:selection-order} (the order in which the surrogate was selected and checked). All numbers below are from the corrected data (version 2), including the optimizer comparison (Figures 5 and 6), which we ran again on the refit surrogate, and the new multi-fidelity and multi-objective tests (Figure 7).
 
 We thank you and the three reviewers for careful and constructive reviews. We have revised the manuscript as a Data Descriptor and addressed each comment below. A version with tracked changes against the submitted manuscript is provided (\texttt{manuscript\_diff.pdf}). The main changes are:
 \begin{itemize}[nosep]
-  \item The data were regenerated with a corrected cross-validation loop (version 2), and the surrogates were refit on them (Section 2.3, Section 3, and the note above).
-  \item The scope is stated explicitly: a hyperparameter optimization benchmark built on a real materials machine learning task and engineered to emulate the difficulty structure of materials formulation problems (abstract and Section 1).
-  \item The optional sum constraint is defined precisely, described as deliberately synthetic, and its limits are stated (Section 2.2). The text no longer presents the constrained mode as the primary use of the dataset: it is an optional mode that the optimizer comparison does not use. The Usage Notes say that the \texttt{PseudoCrab} classes that implement it still use the version 1 surrogate and have default inputs outside the region the data cover, and do not recommend them for new studies until they are updated (supplementary Section~S-1.3).
+  \item The data were regenerated with a corrected cross-validation loop (version 2), and the surrogates were refit on them (the note above and Appendices~\ref{app:record} and~\ref{app:cverror} of this letter). Sections 2.3 and 3 of the article describe the corrected data as one campaign and one record.
+  \item The scope is stated explicitly: a hyperparameter optimization benchmark built on a real materials machine learning task and engineered to emulate the difficulty structure of materials formulation problems (Section 1). The abstract and Section 1 say that it is not a materials design benchmark, although it carries many similarities to one.
+  \item The optional sum constraint is defined precisely, described as deliberately synthetic, and its limits are stated (Section 2.2). The text no longer presents the constrained mode as the primary use of the dataset: it is an optional mode that the optimizer comparison does not use. The Usage Notes say that the \texttt{PseudoCrab} classes that implement it, like the HuggingFace Space, use a different surrogate from the one described in the article (the one fit on version 1), so their values differ, and that the default inputs of the classes lie outside the region the data cover (supplementary Section~S-1.3).
+  \item New in this round, Section 2.2 reports a test of whether the sum constraint makes the variables compete and whether it creates trade-offs between the outputs: 48 benchmark problems with 5, 10 and 20 variables, each with and without the constraint, on the surrogate used in the article, with a check of that surrogate against 200 sets of real training runs (supplementary Section~S-1.4; see R1.1 and R1.2).
   \item New paragraphs describe CrabNet, Matbench, and Ax (Section 2.1) and how a typical researcher would use the benchmark (Section 1).
-  \item A data dictionary, a FAIR statement, and a data availability statement were added (Section 3, Tables 2 and 3), and the Zenodo records are cited in the reference list.
+  \item A data dictionary, a FAIR statement, and a data availability statement were added (Section 3, Tables 2 and 3), and the Zenodo record is cited in the reference list.
   \item The training-set fraction is defined as the fidelity parameter. Because each deposited set was trained at a single fraction, we trained 500 new sets at three fractions, three times each (4,500 runs), to measure how well cheap runs predict full-fidelity results (Section 2.5, Section 4, Figure 3), and multi-fidelity optimizers are tested on it (Figure 7a).
-  \item The surrogate used in the article was chosen with these paired runs by a rule written down beforehand: a gradient boosting model constrained to be monotone in the training-set fraction, which reproduces the measured agreement between fidelities much better than the random forest and gradient boosting surrogates refit on version 2 (Section 2.5, Table 1). Every result that uses the surrogate was recomputed with it. The details of the refit of its runtime model on log runtime moved to the supplementary material (supplementary Section~S-7.5); Section 2.5 keeps the result.
-  \item A Supplementary Information file (electronic supplementary material, one PDF) gives what a specialist needs to check or reuse each part: the search space and design, the run record of version 1, the cross-validation error, noise, paired runs, surrogates with the selection rule word for word, the full optimizer results, marginals and correlations, and a map from every figure and table to its script, data and commit, with the MD5 sums of the deposited files (supplementary Sections~S-1 to~S-11).
-  \item Preparing the supplementary material showed that the description of the design was wrong. The design script asked Ax for Sobol points under the two native constraints, but Ax drew them with a hit-and-run sampler instead, and only an estimated 41,548 of the 65,536 generated points were scheduled, because the script read them from a table that kept one point per four-character identifier. Sections 2.1 to 2.3 now say so, and give the share of scheduled runs that completed (83.4\%; supplementary Sections~S-1.2 and~S-3).
-  \item Because the design is a hit-and-run chain, the hyperparameter sets come in clusters of close neighbors, so the cross-validation grouped by set that we used for the surrogates' held-out errors mostly tests interpolation between near-duplicates. Section 4 and the Usage Notes now also give the error with whole clusters of sets held out, which is about twice as large for MAE and RMSE (0.036 against 0.017~eV for MAE for the surrogate used in the article; supplementary Section~S-7.3 gives 0.044 and 0.048~eV for the other two candidates) and about the same as the error at 250 independently drawn sets, and the Usage Notes ask users to split by cluster. With criteria 1 and 2 of the selection rule recomputed this way, the three candidates keep their order, so the choice of surrogate is unchanged (Section 2.5, supplementary Section~S-7.3). Part of the error comes from the tuned settings of the gradient boosting surrogates, which were chosen with folds that also keep close neighbors in the training data: with scikit-learn's default tree size, the same model predicts new sets better (0.031~eV with whole clusters held out). Section 4 says so, the Usage Notes advise users who fit their own model to tune it by cluster, and we kept the surrogate chosen by the rule, which every optimizer result uses.
-  \item Section 2.6 (Use of AI tools) describes how AI tools were used in the revision, and Part 2 of the supplementary material gives the requests to them in the public record (supplementary Section~S-12).
-  \item A final check of the revised text led to five clarifications. The trade-off between accuracy and runtime is stated as the one clear trade-off among the outputs, and Section 4 says how much of it comes from the training-set fraction (R1.2). The spread of the repeat standard deviation is given next to what constant noise alone would produce with 3 to 5 repeats (R2.e). The gain on CrabNet is also given with the reference value defined as for the Olympus emulators (R2.f). The supplementary material states two details of the multi-fidelity test that are unfavorable to Hyperband and that concern the screening baseline (R2.c). The Usage Notes point to the record's README for the surrogate's input columns and state that the noise ranks in the data run from 0.2 to 1 with a median of 0.6, so that the noise-free value at a rank of 0.5 is about 0.005~eV below a set's mean MAE.
+  \item The surrogate used in the article was chosen with these paired runs by a rule written down beforehand: a gradient boosting model constrained to be monotone in the training-set fraction, which reproduces the measured agreement between fidelities much better than the random forest and gradient boosting surrogates refit on version 2 (Section 2.5, Table 1). Every result that uses the surrogate was recomputed with it. Table 1 now gives the scoring on all 4,500 paired runs with the deposited surrogate (rank sums 9, 13 and 20). The scoring as the rule was first applied (10, 12 and 20, on the runs finished at that time), the rule word for word, the later checks and the refit of the runtime model on log runtime are in Appendix~\ref{app:selection-order} of this letter; the candidates keep the same order throughout.
+  \item A Supplementary Information file (electronic supplementary material, one PDF) gives what a specialist needs to check or reuse each part: the search space and design, the training runs, noise, paired runs, surrogates with the selection criteria, the full optimizer results, marginals and correlations, and a map from every figure and table to its script, data and commit, with the MD5 sums of the deposited files (supplementary Sections~S-1 to~S-9). The run record of version 1 and the account of the cross-validation error, which were supplementary Sections S-3 and S-4 in the previous round, are now Appendices~\ref{app:record} and~\ref{app:cverror} of this letter, with unchanged content.
+  \item Preparing the supplementary material showed that the description of the design was wrong. The design script asked Ax for Sobol points under the two native constraints, but Ax drew them with a hit-and-run sampler instead, and only an estimated 41,548 of the 65,536 generated points were scheduled, because the script read them from a table that kept one point per four-character identifier. Sections 2.1 and 2.2 now describe the sampler and the kept points (supplementary Section~S-1.2); the estimate of the scheduled points and the share of scheduled runs that completed in the first campaign (83.4\%) are in Appendix~\ref{app:record} of this letter.
+  \item Because the design is a hit-and-run chain, the hyperparameter sets come in clusters of close neighbors, so the cross-validation grouped by set that we used for the surrogates' held-out errors mostly tests interpolation between near-duplicates. Section 4 and the Usage Notes now also give the error with whole clusters of sets held out, which is about twice as large for MAE and RMSE (0.036 against 0.017~eV for MAE for the surrogate used in the article; supplementary Section~S-5.3 gives 0.044 and 0.048~eV for the other two candidates) and about the same as the error at 250 independently drawn sets, and the Usage Notes ask users to split by cluster. With criteria 1 and 2 of the selection rule recomputed this way, the three candidates keep their order, so the choice of surrogate is unchanged (Section 2.5, supplementary Section~S-5.3). Part of the error comes from the tuned settings of the gradient boosting surrogates, which were chosen with folds that also keep close neighbors in the training data: with scikit-learn's default tree size, the same model predicts new sets better (0.031~eV with whole clusters held out). Section 4 says so, the Usage Notes advise users who fit their own model to tune it by cluster, and we kept the surrogate chosen by the rule, which every optimizer result uses.
+  \item Section 2.6 (Use of AI tools) describes how AI tools were used, and Part 2 of the supplementary material gives the requests to them in the public record (supplementary Section~S-10).
+  \item A final check of the revised text led to five clarifications. The trade-off between accuracy and runtime is stated as the one clear trade-off among the outputs, and Section 4 says how much of it comes from the training-set fraction (R1.2). The spread of the repeat standard deviation is given next to what constant noise alone would produce with 3 to 5 repeats (R2.e). The gain on CrabNet is also given with the reference value defined as for the Olympus emulators (R2.f). The supplementary material states a detail of the multi-fidelity test that is unfavorable to Hyperband, and Appendix~\ref{app:screening} of this letter states when the screening baseline was added (R2.c). The Usage Notes point to the record's README for the surrogate's input columns and state that the noise ranks in the data run from 0.2 to 1 with a median of 0.6, so that the noise-free value at a rank of 0.5 is about 0.005~eV below a set's mean MAE.
   \item New validation analyses: Pareto fronts from raw data and from the surrogate (Figure 2), a held-out comparison of noise models (Figure 4), a comparison of eight optimization strategies on the surrogate and on eight established benchmarks (Figures 5 and 6, Table 4), and multi-fidelity and multi-objective tests on the surrogate (Figure 7, Table 5).
   \item Figures 1 to 5 were consolidated into one vector figure with readable logarithmic axes; the SHAP figure was removed.
-  \item The mean number of repeats per hyperparameter set was corrected. The submitted version gave about 2.6 (caption of its Figure 1), which is the number of completed runs per generated point (173,219 / 65,536) and so counts the 23,988 generated points that were never scheduled (Section 2.2). The mean number of completed repeats per set is 4.17 (Section 4, Figure 1a).
+  \item The mean number of repeats per hyperparameter set was corrected. The submitted version gave about 2.6 (caption of its Figure 1), which is the number of completed runs per generated point (173,219 / 65,536) and so counts the 23,988 generated points that were never scheduled (Appendix~\ref{app:record} of this letter). The mean number of repeats per set is 4.17, which the article gives as ``on average 4.2 repeats'' (abstract, Section 2.3, Figure 1a).
   \item Xavier Zaitzeff is listed in the CRediT statement, and the Funding Information field lists NSF DMR-1651668.
 \end{itemize}
 
@@ -79,7 +84,7 @@ We thank you and the three reviewers for careful and constructive reviews. We ha
 \begin{comment}
 Provide a data dictionary and demonstrate FAIR compliance: IMMI asks that data supporting published articles meet FAIR principles and carry sufficient metadata to describe provenance and enable reuse.
 \end{comment}
-\response We added Table 3, a data dictionary for all 62 columns of the version 2 table \texttt{crabnet\_hyperparameter\_v2.csv} (type, range or allowed values, units, and meaning; also deposited as \texttt{data\_dictionary.csv}), and Table 2, which lists the eight files of version 2 of the deposit; the paragraph after it describes the five files that version 3 adds (the paired runs, the surrogate used in the article, and their README and checksums). A data availability statement gives the DOIs, and both versions are cited in the reference list. A new paragraph in Section 3 maps the record to the FAIR principles: a persistent DOI with descriptive metadata (findable), open download without authentication (accessible), plain CSV and Parquet with the documented schema (interoperable), and a CC0 public domain dedication, provenance in Section 2, and versioned code in Section 6 (reusable). We describe the record as designed to support FAIR rather than claiming a formal assessment. Supplementary Section~S-11 lists the deposited files with their MD5 sums and the script, data and commit behind every figure and table.
+\response We added Table 3, a data dictionary for all 62 columns of the table \texttt{crabnet\_hyperparameter\_v2.csv} (type, range or allowed values, units, and meaning; also deposited as \texttt{data\_dictionary.csv}), and Table 2, which lists the 13 files of the Zenodo record that the article cites (version 3: the table, the paired runs, the three surrogate files, and their README files and checksums). A data availability statement gives the DOI, and the record is cited in the reference list. Appendix~\ref{app:versions} of this letter lists the three versions of the record with their DOIs. A new paragraph in Section 3 maps the record to the FAIR principles: a persistent DOI with descriptive metadata (findable), open download without authentication (accessible), plain CSV and Parquet with the documented schema (interoperable), and a CC0 public domain dedication, provenance in Section 2, and versioned code in Section 6 (reusable). We describe the record as designed to support FAIR rather than claiming a formal assessment. Supplementary Section~S-9 lists the deposited files with their MD5 sums and the script, data and commit behind every figure and table.
 
 \begin{comment}
 Resolve the ambiguity in the sum-to-one constraint (R1 \#1, R1 \#3, R2 \#3).
@@ -99,7 +104,7 @@ Add context for the tools used: a short paragraph each on CrabNet, Matbench (the
 \begin{comment}
 Figure 6 is supplied at a resolution that makes several labels and values illegible; please supply it as vector art or at print resolution. The logarithmic y-axis tick labeling in Figure 4 is difficult to read. Figures 1-5 are five separate single-panel histograms of similar type and could be consolidated into one multi-panel figure.
 \end{comment}
-\response Figures 1 to 5 are now a single multi-panel vector figure (Figure 1) regenerated from the version 2 table, with an added panel that compares each run with its original value. The runtime panel uses logarithmic axes with decade tick labels. The SHAP figure (former Figure 6) was removed, because it was not essential to a Data Descriptor and both reviewers raised concerns about it (R1.5, R2.b). All new figures are supplied as vector PDF.
+\response Figures 1 to 5 are now a single multi-panel vector figure (Figure 1) regenerated from the version 2 table. The panel that compared each run with its original value in the previous round is now Figure~\ref{app:fig-v1v2} of this letter (with Figure~\ref{app:fig-cverror}), since the article no longer describes version 1. The runtime panel uses logarithmic axes with decade tick labels. The SHAP figure (former Figure 6) was removed, because it was not essential to a Data Descriptor and both reviewers raised concerns about it (R1.5, R2.b). All new figures are supplied as vector PDF.
 
 \begin{comment}
 NSF DMR-1651668 is acknowledged in the text but the Funding Information field in the submission record is blank. Please complete it.
@@ -114,7 +119,7 @@ The manuscript states ``applying a contrived constraint that the sum of all para
 \end{comment}
 \response We agree that the physical motivation was overstated. The revised text (Section 2.2) describes the constraint as deliberately synthetic, states exactly which variables it applies to and how, and states that it reproduces the simplex geometry of a composition space but not the physics, chemistry, or thermodynamics of alloys. It no longer presents the constrained mode as the primary use of the dataset, and the optimizer comparison of Section 4 does not use it. Our justification is a working hypothesis: a problem whose inputs sit on a simplex and trade off against each other should pose the same difficulties to an optimizer as a formulation problem. We also state two limits: uniform sampling of the constrained region concentrates the variables near their lower bounds, where the deposited data are sparse for large $n$, and the response surface comes from CrabNet training rather than from materials physics.
 
-We also tested the analogy directly against Materials Project data~(Figure R1). We sampled the constraint of Section 2.2 for all 20 numerical hyperparameters ($\sum_{i=1}^{20} x_i \le 1$, written as a sum to one with an implicit balance component, with as many active components per point as Materials Project compositions have elements, and \texttt{train\_frac} = 1). We compared the response of the surrogate with twelve composition-property datasets from the Materials Project: formation energy, energy above hull, band gap, density, and magnetization of compositions with at least three elements, each drawn from one of three fixed 20-element sets (alloys, oxides, and a mixed set). The same model and the same measures were applied to every dataset. The constraint reproduces the input geometry of a composition space but not its response. The Materials Project properties depend on 8 to 15 effective elements, and the composition alone predicts them with a cross-validated $R^2$ of 0.40 to 0.94. Under the constraint, the surrogate MAE depends on 1.7 effective inputs, 76\% of its SHAP importance comes from the Lookahead step size \texttt{alpha}, and it is almost fully predictable ($R^2 = 0.99$). The reason is that the constraint places most variables at or near their lower bounds, and CrabNet trains poorly when \texttt{alpha} is near zero (MAE near 1~eV in the deposited runs). Runtime and model size behave the same way (3.0 and 2.1 effective inputs). We added this result to the second limit in Section 2.2: in the constrained mode, the benchmark tests how an optimizer handles the simplex geometry, not how it handles the response structure of real composition-property data. Supplementary Section~S-1.4 gives every measure for every data set and four earlier tests of other mappings from compositions to inputs.
+We also tested the analogy directly against Materials Project data~(Figure R1). We sampled the constraint of Section 2.2 for all 20 numerical hyperparameters ($\sum_{i=1}^{20} x_i \le 1$, written as a sum to one with an implicit balance component, with as many active components per point as Materials Project compositions have elements, and \texttt{train\_frac} = 1). We compared the response of the surrogate with twelve composition-property datasets from the Materials Project: formation energy, energy above hull, band gap, density, and magnetization of compositions with at least three elements, each drawn from one of three fixed 20-element sets (alloys, oxides, and a mixed set). The same model and the same measures were applied to every dataset. The constraint reproduces the input geometry of a composition space but not its response. The Materials Project properties depend on 8 to 15 effective elements, and the composition alone predicts them with a cross-validated $R^2$ of 0.40 to 0.94. Under the constraint, the surrogate MAE depends on 1.7 effective inputs, 76\% of its SHAP importance comes from the Lookahead step size \texttt{alpha}, and it is almost fully predictable ($R^2 = 0.99$). The reason is that the constraint places most variables at or near their lower bounds, and CrabNet trains poorly when \texttt{alpha} is near zero (MAE near 1~eV in the deposited runs). Runtime and model size behave the same way (3.0 and 2.1 effective inputs). We added this result to the second limit in Section 2.2: in the constrained mode, the benchmark tests how an optimizer handles the simplex geometry, not how it handles the response structure of real composition-property data. Supplementary Section~S-1.4 gives every measure for every data set, and Appendix~\ref{app:constraint-tests} of this letter gives four earlier tests of other mappings from compositions to inputs.
 
 \begin{figure}[h]
 \centering
@@ -130,7 +135,7 @@ The dataset contains: MAE, RMSE, runtime, model size as outputs. But it is not c
 \begin{comment}
 Is Sobol sampling equivalent to conventional statistical uniform random sampling? The authors should show whether the final 23-dimensional dataset actually has approximately uniform marginal distributions and how the imposed constraint affects them.
 \end{comment}
-\response Sobol sampling is not identical to independent uniform sampling: it is a low-discrepancy (quasi-random) sequence whose marginals are uniform and whose points fill the joint space more evenly. While preparing the supplementary material, we found that the design is not a Sobol sequence either. Because the two native constraints accept only a quarter of the Sobol draws, the Ax release of the time reached its limit of 10,000 draws and drew all points with BoTorch's hit-and-run sampler, a Markov chain that is uniform over the constrained region in the long run but whose consecutive points are close (Section 2.1, supplementary Section~S-1.2). Figure R2 below compares the marginals of the 41,543 completed hyperparameter sets with a reference Sobol sample that obeys the same two native constraints. The four constrained parameters have the triangular marginals the constraints imply (Kolmogorov-Smirnov statistic 0.24 to 0.28 against uniform, but 0.008 to 0.029 against the constrained reference). The other continuous parameters are close to uniform (0.015 to 0.042). The deviations are largest for the number of layers \texttt{N} (0.09) and stay within 0.02 for the widths \texttt{d\_model}, \texttt{dim\_feedforward}, and \texttt{out\_hidden4}. They do not come from which runs completed, since completion did not depend measurably on the hyperparameters, but from the sampler: a hit-and-run chain regenerated with the same call deviates from the Sobol reference by as much (median statistic 0.029, against 0.025 for the deposited sets). The sampler also leaves weak correlations between the inputs (absolute Spearman correlations up to 0.12, against 0.02 for a Sobol sample), which Section 2.1 now states (supplementary Sections~S-3 and~S-10). Under the optional sum constraint, uniform sampling gives each coordinate a Beta$(1, n)$ marginal (means 0.17, 0.09, and 0.05 for $n$ = 5, 10, and 20).
+\response Sobol sampling is not identical to independent uniform sampling: it is a low-discrepancy (quasi-random) sequence whose marginals are uniform and whose points fill the joint space more evenly. While preparing the supplementary material, we found that the design is not a Sobol sequence either. Because the two native constraints accept only a quarter of the Sobol draws, the Ax release of the time reached its limit of 10,000 draws and drew all points with BoTorch's hit-and-run sampler, a Markov chain that is uniform over the constrained region in the long run but whose consecutive points are close (Section 2.1, supplementary Section~S-1.2). Figure R2 below compares the marginals of the 41,543 completed hyperparameter sets with a reference Sobol sample that obeys the same two native constraints. The four constrained parameters have the triangular marginals the constraints imply (Kolmogorov-Smirnov statistic 0.24 to 0.28 against uniform, but 0.008 to 0.029 against the constrained reference). The other continuous parameters are close to uniform (0.015 to 0.042). The deviations are largest for the number of layers \texttt{N} (0.09) and stay within 0.02 for the widths \texttt{d\_model}, \texttt{dim\_feedforward}, and \texttt{out\_hidden4}. They do not come from which runs completed, since completion did not depend measurably on the hyperparameters, but from the sampler: a hit-and-run chain regenerated with the same call deviates from the Sobol reference by as much (median statistic 0.029, against 0.025 for the deposited sets). The sampler also leaves weak correlations between the inputs (absolute Spearman correlations up to 0.12, against 0.02 for a Sobol sample), which Section 2.1 now states (Appendix~\ref{app:record} of this letter and supplementary Section~S-8). Under the optional sum constraint, uniform sampling gives each coordinate a Beta$(1, n)$ marginal (means 0.17, 0.09, and 0.05 for $n$ = 5, 10, and 20).
 
 \begin{figure}[h]
 \centering
@@ -141,7 +146,7 @@ Is Sobol sampling equivalent to conventional statistical uniform random sampling
 \begin{comment}
 To my best understanding the paper is about ML hyperparameter optimization benchmark based on a materials dataset, rather than a materials-design benchmark in the usual sense. This distinction should be made very clear.
 \end{comment}
-\response We agree, and we now say this directly in the abstract and in the second paragraph of Section 1.
+\response We agree. The abstract and the second paragraph of Section 1 now say directly that it is not a materials design benchmark, and Section 1 describes it as a hyperparameter optimization benchmark built on a real materials machine learning task whose inputs are hyperparameters, not chemical compositions or processing conditions.
 
 \begin{comment}
 Authors should justify ``SHAP analysis as shown in Figure 6 analyzes the difference between the true experimental output and the expected output of the model''. SHAP values quantify the contribution of features to a model prediction relative to a reference/expected prediction. They do not directly measure the difference between ``true experimental output'' and expected output.
@@ -166,9 +171,9 @@ The SHAP analysis in Figure 6, while included, remains superficial and does not 
 \begin{comment}
 The claim of ``multi-fidelity'' is not convincingly substantiated within the manuscript. The dataset varies hyperparameters of a single architecture on a single task, and the multi-fidelity dimension is not clearly defined, demonstrated, or exploited.
 \end{comment}
-\response The training-set fraction \texttt{train\_frac} is now defined as the single fidelity parameter (Section 2.2); repeats are described as noise characterization, not fidelity. This mirrors common practice in large-scale machine learning, where hyperparameters are tuned on small proxy runs and transferred to the full-scale run (Yang et al., NeurIPS 2021), and multi-fidelity methods that use the training-subset size as the fidelity (Klein et al., AISTATS 2017). Because each deposited set was trained at a single \texttt{train\_frac}, we measured the fidelity directly instead of relying on a surrogate: we trained 500 new hyperparameter sets at \texttt{train\_frac} = 1/9, 1/3, and 1, three times each (4,500 runs, all on A100 GPUs; Section 2.5 and Figure 3), and deposited them as version 3 of the Zenodo record. Over the 250 random sets, the mean MAE at 1/9 and 1/3 ranks the sets as at full fidelity with Spearman correlations of 0.87 (95\% interval 0.82 to 0.90) and 0.94 (0.92 to 0.96), against ceilings of 0.995 and 0.996 that run-to-run noise sets; among the 250 sets likely to be good, the correlations are 0.52 (0.42 to 0.61) and 0.72 (0.64 to 0.78). A run at 1/9 or 1/3 costs a median 0.13 or 0.34 of the same run at full fidelity on an A100 GPU, for the random and the good sets alike. Sabanza-Gil et al. (2025) found that multi-fidelity Bayesian optimization pays off when the low fidelity costs less than about a tenth of a full run and a linear fit on it explains more than about 80\% of the variance of the full-fidelity values; here 1/9 has a cost ratio of 0.13 and $R^2 = 0.72$, and 1/3 a cost ratio of 0.34 and $R^2 = 0.88$ (random sets). The training-set fraction is therefore a genuine fidelity parameter, with measured cost and agreement, but it lies near the limit of where multi-fidelity methods can be expected to help, and Section 4 now says so. The surrogate used in the article was chosen with these runs (Section 2.5, Table 1), by a rule applied once to the runs finished at the time; scored again on all 4,500 runs, the candidates keep the same order. Unlike the version 2 random forest, the chosen surrogate reproduces the measured agreement between fidelities (Figure 3c). Supplementary Sections~S-6 and~S-7 give the paired-run results for RMSE and runtime, the rule word for word, and the criteria of every candidate.
+\response The training-set fraction \texttt{train\_frac} is now defined as the single fidelity parameter (Section 2.2); repeats are described as noise characterization, not fidelity. This mirrors common practice in large-scale machine learning, where hyperparameters are tuned on small proxy runs and transferred to the full-scale run (Yang et al., NeurIPS 2021), and multi-fidelity methods that use the training-subset size as the fidelity (Klein et al., AISTATS 2017). Because each deposited set was trained at a single \texttt{train\_frac}, we measured the fidelity directly instead of relying on a surrogate: we trained 500 new hyperparameter sets at \texttt{train\_frac} = 1/9, 1/3, and 1, three times each (4,500 runs, all on A100 GPUs; Section 2.5 and Figure 3), and deposited them in the Zenodo record (version 3). Over the 250 random sets, the mean MAE at 1/9 and 1/3 ranks the sets as at full fidelity with Spearman correlations of 0.87 (95\% interval 0.82 to 0.90) and 0.94 (0.92 to 0.96), against ceilings of 0.995 and 0.996 that run-to-run noise sets; among the 250 sets likely to be good, the correlations are 0.52 (0.42 to 0.61) and 0.72 (0.64 to 0.78). A run at 1/9 or 1/3 costs a median 0.13 or 0.34 of the same run at full fidelity on an A100 GPU, for the random and the good sets alike. Sabanza-Gil et al. (2025) found that multi-fidelity Bayesian optimization pays off when the low fidelity costs less than about a tenth of a full run and a linear fit on it explains more than about 80\% of the variance of the full-fidelity values; here 1/9 has a cost ratio of 0.13 and $R^2 = 0.72$, and 1/3 a cost ratio of 0.34 and $R^2 = 0.88$ (random sets). The training-set fraction is therefore a genuine fidelity parameter, with measured cost and agreement, but it lies near the limit of where multi-fidelity methods can be expected to help, and Section 4 now says so. The surrogate used in the article was chosen with these runs (Section 2.5, Table 1), by a rule written down beforehand. Table 1 gives its scoring on all 4,500 runs; the rule was first applied once, to the runs finished at the time, and gave the same order of the candidates (Appendix~\ref{app:selection-order} of this letter). Unlike the random forest, the chosen surrogate reproduces the measured agreement between fidelities (Figure 3c). Supplementary Sections~S-4 and~S-5 give the paired-run results for RMSE and runtime, and the criteria of every candidate; Appendix~\ref{app:rule} of this letter gives the rule word for word.
 
-We also tested whether optimizers can exploit the fidelity parameter (Section 4, Table 5, Figure 7a), on the surrogate chosen with the paired runs. Every evaluation was charged the A100 runtime the surrogate predicts for it, and each campaign could spend 2.5 GPU hours, the cost of 50 typical full-fidelity runs (20 campaigns per strategy, measured noise, noise-free scoring of the set each campaign would recommend). Against random search at full fidelity (0.369~eV), a two-stage screening baseline (random sets at \texttt{train\_frac} = 1/9 for half the budget, then the best of them at full fidelity) reached 0.360~eV, Hyperband and TPE with Hyperband (Optuna), which also run at 1/9 and 1/3, reached 0.367 and 0.362~eV, and Bayesian optimization at full fidelity 0.364~eV. At this budget, two-stage screening beat random search at full fidelity, and Hyperband and TPE with Hyperband did not. Two details of this test are stated in supplementary Section~S-9: our Hyperband setup runs and charges every trial at 1/9 and 1/3 before full fidelity, also in the brackets in which a standard Hyperband would start higher (about 15\% of the GPU time of both strategies, so the test is somewhat unfavorable to them), and the screening baseline was added after the first results of this test, with one setting. BoFire's multi-fidelity strategy ran 90\% of its proposals at \texttt{train\_frac} = 1/9, so its recommendation rested on about 10 full-fidelity runs per campaign, and it did no better than random search (0.382~eV). In 4 of its 20 campaigns its Gaussian process model could not be fit after 66\% to 93\% of the budget had been spent; we scored these campaigns by the set they recommended when they stopped, and the 16 campaigns that spent the whole budget did no better than random search. At three times the budget, BoFire at full fidelity, two-stage screening, and TPE with Hyperband beat random search, and BoFire at full fidelity reached the lowest MAE (0.347 against 0.364~eV for random search). The fidelity parameter is therefore defined, measured with paired runs (Figure 3), and tested with multi-fidelity optimizers (Figure 7a).
+We also tested whether optimizers can exploit the fidelity parameter (Section 4, Table 5, Figure 7a), on the surrogate chosen with the paired runs. Every evaluation was charged the A100 runtime the surrogate predicts for it, and each campaign could spend 2.5 GPU hours, the cost of 50 typical full-fidelity runs (20 campaigns per strategy, measured noise, noise-free scoring of the set each campaign would recommend). Against random search at full fidelity (0.369~eV), a two-stage screening baseline (random sets at \texttt{train\_frac} = 1/9 for half the budget, then the best of them at full fidelity) reached 0.360~eV, Hyperband and TPE with Hyperband (Optuna), which also run at 1/9 and 1/3, reached 0.367 and 0.362~eV, and Bayesian optimization at full fidelity 0.364~eV. At this budget, two-stage screening beat random search at full fidelity, and Hyperband and TPE with Hyperband did not. Two details of this test should be noted. The first is stated in supplementary Section~S-7: our Hyperband setup runs and charges every trial at 1/9 and 1/3 before full fidelity, also in the brackets in which a standard Hyperband would start higher (about 15\% of the GPU time of both strategies, so the test is somewhat unfavorable to them). The second is that the screening baseline was added after the first results of this test, with one setting (Appendix~\ref{app:screening} of this letter). BoFire's multi-fidelity strategy ran 90\% of its proposals at \texttt{train\_frac} = 1/9, so its recommendation rested on about 10 full-fidelity runs per campaign, and it did no better than random search (0.382~eV). In 4 of its 20 campaigns its Gaussian process model could not be fit after 66\% to 93\% of the budget had been spent; we scored these campaigns by the set they recommended when they stopped, and the 16 campaigns that spent the whole budget did no better than random search. At three times the budget, BoFire at full fidelity, two-stage screening, and TPE with Hyperband beat random search, and BoFire at full fidelity reached the lowest MAE (0.347 against 0.364~eV for random search). The fidelity parameter is therefore defined, measured with paired runs (Figure 3), and tested with multi-fidelity optimizers (Figure 7a).
 
 \begin{comment}
 The authors themselves describe the summation-to-one constraint as ``contrived'', which weakens the argument that this dataset mimics real-world alloy composition constraints; it does not reproduce the physics, chemistry, or thermodynamic realities of actual compositional optimization.
@@ -178,7 +183,7 @@ The authors themselves describe the summation-to-one constraint as ``contrived''
 \begin{comment}
 The treatment of heteroskedastic noise through percentile ranks lacks rigorous validation that this approach meaningfully improves surrogate fidelity compared to simpler noise models, and no quantitative comparison or ablation study is provided.
 \end{comment}
-\response We added this ablation (Section 4, Figure 4). The noise is heteroskedastic: the within-set standard deviation varies 14-fold for MAE and 39-fold for runtime across sets (constant noise alone would give about 5-fold with 3 to 5 repeats per set), and for runtime it grows with the set mean (Spearman $\rho = 0.88$, against 0.29 for MAE). On 8,024 held-out hyperparameter sets, we compared a rank-conditioned model (as in the released surrogate) with a constant-variance Gaussian and a heteroskedastic Gaussian, all using the same learner. By CRPS, a Gaussian model was best for both outputs: the heteroskedastic Gaussian for runtime (6.07~s, against 6.57~s for the rank-conditioned model and 6.75~s for the constant-variance Gaussian) and the constant-variance Gaussian for MAE (0.0158~eV, against 0.0159~eV for the heteroskedastic Gaussian and 0.0172~eV for the rank-conditioned model). With the 80/20 split by set, the rank-conditioned model improved on a constant variance for runtime, but not on a Gaussian whose standard deviation is predicted from the hyperparameters. All rank-conditioned intervals were too narrow because the ranks do not include the surrogate's own error at unseen inputs. Because the hyperparameter sets come in clusters of close neighbors, we repeated the comparison with the split made over 400 clusters of neighboring sets, so that no held-out set has a close neighbor in the training data (8,440 held-out sets). Every score is worse, a Gaussian is still best for both outputs, and the rank-conditioned intervals are narrower still, but the rank-conditioned model no longer improves on a constant variance for runtime (8.40 against 8.37~s). We report this result as is and now describe the ranks as a nonparametric description of the repeats rather than a validated noise model. Supplementary Section~S-5 gives the spread of every output and the scores of every noise model.
+\response We added this ablation (Section 4, Figure 4). The noise is heteroskedastic: the within-set standard deviation varies 14-fold for MAE and 39-fold for runtime across sets (constant noise alone would give about 5-fold with 3 to 5 repeats per set), and for runtime it grows with the set mean (Spearman $\rho = 0.88$, against 0.29 for MAE). On 8,024 held-out hyperparameter sets, we compared a rank-conditioned model (as in the released surrogate) with a constant-variance Gaussian and a heteroskedastic Gaussian, all using the same learner. By CRPS, a Gaussian model was best for both outputs: the heteroskedastic Gaussian for runtime (6.07~s, against 6.57~s for the rank-conditioned model and 6.75~s for the constant-variance Gaussian) and the constant-variance Gaussian for MAE (0.0158~eV, against 0.0159~eV for the heteroskedastic Gaussian and 0.0172~eV for the rank-conditioned model). With the 80/20 split by set, the rank-conditioned model improved on a constant variance for runtime, but not on a Gaussian whose standard deviation is predicted from the hyperparameters. All rank-conditioned intervals were too narrow because the ranks do not include the surrogate's own error at unseen inputs. Because the hyperparameter sets come in clusters of close neighbors, we repeated the comparison with the split made over 400 clusters of neighboring sets, so that no held-out set has a close neighbor in the training data (8,440 held-out sets). Every score is worse, a Gaussian is still best for both outputs, and the rank-conditioned intervals are narrower still, but the rank-conditioned model no longer improves on a constant variance for runtime (8.40 against 8.37~s). We report this result as is and now describe the ranks as a nonparametric description of the repeats rather than a validated noise model. Supplementary Section~S-3 gives the spread of every output and the scores of every noise model.
 
 \begin{comment}
 The practical utility of the benchmark for the broader optimization community is not convincingly established; no demonstration is provided showing that existing adaptive design or Bayesian optimization algorithms perform differently or more informatively on this dataset compared to established benchmarks such as Olympus or the particle packing benchmark.
@@ -187,7 +192,7 @@ The practical utility of the benchmark for the broader optimization community is
 
 We then ran the eight strategies of Figure 5 (random search, grid search, Sobol and Latin hypercube designs, each the first 50 feasible points of a 1,024-point design, a genetic algorithm, Ax with its default Bayesian optimization, Ax with SAASBO, and BoFire, all with default settings) on all nine benchmarks: 20 campaigns of 50 evaluations per strategy and benchmark with matched seeds, each with and without the benchmark's own noise, scored by noise-free values on a common scale (the gain over random search, which is 0 for a typical random campaign and 1 at the best value known for the benchmark). These campaigns use one objective at full fidelity, and in them the algorithms do not behave more informatively on CrabNet. Its ranking of the strategies agrees with the consensus of the other eight benchmarks (Spearman correlation 0.74) and with each of them at least as well as they agree with each other (mean Spearman correlation over pairs of benchmarks 0.67 with CrabNet and 0.58 without), and it separates the strategies about as sharply as the least sharp of the Olympus emulators and test functions (share of the rank variance of the gain explained by the strategy: 0.57, against 0.56 to 0.71). It is among the harder benchmarks: the model-based strategies reach a mean gain of 0.27 after 50 evaluations, similar to HPLC (0.36) and the 23-dimensional test function (0.23) and well below the 2- to 5-dimensional emulators and test functions (0.67 to 0.88). CrabNet's reference value (0.296~eV, the lowest value the surrogate predicts at full fidelity for any deposited set) is below every measured MAE; with the best value any campaign found (0.316~eV) as the reference, as for the emulators, the mean gain is 0.39, and Section 4 gives both. CrabNet does differ from the 23-dimensional analytic function in one respect. SAASBO, which assumes that only a few inputs matter, matched default Ax on CrabNet (difference in gain paired by seed $-$0.03, 95\% interval $-$0.10 to 0.04), clearly beat random search (0.27, 95\% interval 0.19 to 0.36), and was not clearly better than BoFire (0.03, 95\% interval $-$0.06 to 0.11), while on Styblinski-Tang, where every input matters equally, it trailed default Ax ($-$0.17, 95\% interval $-$0.22 to $-$0.12) and BoFire ($-$0.13, 95\% interval $-$0.19 to $-$0.06). In line with this, four of CrabNet's 23 inputs explain 80\% of the variance of the surrogate's MAE. CrabNet's measured noise is small compared with the spread of MAE over the search space, but adding it lowered the gain of Ax by 0.09 (paired by seed, 95\% interval 0.02 to 0.16) and of Ax with SAASBO by 0.12 (0.05 to 0.20); for the genetic algorithm and BoFire the intervals include 0. The surrogate overstates the run-to-run noise at full fidelity (Section 2.5), so the effect of the real noise is probably smaller. The noise is about as large near the optimum as elsewhere (root-mean-square 0.011~eV among the best tenth of the hyperparameter sets sampled by random search and the space-filling designs, against 0.010~eV overall; in the measured repeats at full fidelity, a median standard deviation of 0.0045~eV for the good paired sets and 0.0046~eV for the random ones). Constant Gaussian noise of the same average size gives the same ranking (Spearman correlation 1.00) and costs about as much: the best point found by the model-based strategies lost 0.09 of gain on average with constant noise and 0.08 with the measured noise, and the best observation of the non-adaptive designs, the point a user would pick, lost 0.04 against 0.03. Paired by seed, the difference between the two kinds of noise was not significant for any strategy. The particle-packing benchmark's noise, by contrast, is six times the spread of its noise-free values and removes the advantage of Bayesian optimization (mean gain of the model-based strategies 0.82 without noise, 0.03 with it).
 
-We state these results plainly in the revised text: for single-objective optimization at full fidelity, CrabNet ranks optimizers much as the established benchmarks do. We present the dataset for the combination of features in Table 4, not as a sharper tool for ranking single-objective optimizers. Two further tests use the fidelity parameter and the trade-off between accuracy and runtime (Section 4, Figure 7). With every evaluation charged its predicted A100 runtime and a budget of 2.5 GPU hours, two-stage screening beat random search at full fidelity, while Hyperband, TPE with Hyperband, and BoFire's multi-fidelity strategy did not (details in our answer on the fidelity parameter above). With MAE and runtime as two objectives, BoFire's multi-objective Bayesian optimization reached 0.78 of the best known hypervolume after 50 evaluations, against 0.65 for random search, 0.66 for Sobol and 0.66 for NSGA-II. We also cite documented reuse in BayBE and Ax benchmarking notebooks, a HuggingFace Space, and a Kaggle competition. Supplementary Sections~S-8 and~S-9 give the settings and versions of every strategy, the full rankings and convergence curves on every benchmark, and the complete multi-fidelity and multi-objective results, including the four BoFire campaigns that stopped with a fitting error.
+We state these results plainly in the revised text: for single-objective optimization at full fidelity, CrabNet ranks optimizers much as the established benchmarks do. We present the dataset for the combination of features in Table 4, not as a sharper tool for ranking single-objective optimizers. Two further tests use the fidelity parameter and the trade-off between accuracy and runtime (Section 4, Figure 7). With every evaluation charged its predicted A100 runtime and a budget of 2.5 GPU hours, two-stage screening beat random search at full fidelity, while Hyperband, TPE with Hyperband, and BoFire's multi-fidelity strategy did not (details in our answer on the fidelity parameter above). With MAE and runtime as two objectives, BoFire's multi-objective Bayesian optimization reached 0.78 of the best known hypervolume after 50 evaluations, against 0.65 for random search, 0.66 for Sobol and 0.66 for NSGA-II. We also cite documented reuse in BayBE and Ax benchmarking notebooks, a HuggingFace Space, and a Kaggle competition. Supplementary Sections~S-6 and~S-7 give the settings and versions of every strategy, the full rankings and convergence curves on every benchmark, and the complete multi-fidelity and multi-objective results, including the four BoFire campaigns that stopped with a fitting error.
 
 \begin{comment}
 The scope is quite narrow, being tied exclusively to one neural network architecture and one materials property prediction task.
@@ -211,5 +216,368 @@ This was a fine effort at a data-descriptor type article. A bit more context wou
 The readers would really benefit from getting an idea how a typical researcher might use these tools, and how the development of this new benchmark would improve the quality of that work (beyond what is offered in the concluding bulleted list).
 \end{comment}
 \response The third paragraph of Section 1 now describes how a typical researcher chooses an optimizer today and what this benchmark adds.
+
+%% ---------------------------------------------------------------------------
+%% Appendix: the account of version 1, the cross-validation error and the order
+%% of the analyses. The article and Part 1 of its supplementary material describe
+%% only the released data; this appendix keeps the full account for the reviewers.
+%% All numbers are typed in (they were written by make_si.py at commit f9fbc67).
+%% ---------------------------------------------------------------------------
+\clearpage
+\appendix
+\setcounter{figure}{0}\setcounter{table}{0}
+\renewcommand{\thefigure}{A\arabic{figure}}
+\renewcommand{\thetable}{A\arabic{table}}
+
+\noindent{\Large\bfseries Appendix: version 1, the cross-validation error, and the order of the analyses}\par\medskip
+
+\noindent The article and Part 1 of its supplementary material are written for a reader who meets the dataset for the first time, so they describe only the released data (173,203 runs, one Zenodo record). This appendix keeps the full account for the reviewers: how the first campaign (version 1) ran and which runs it completed (Appendix~\ref{app:record}), the cross-validation error, its fix, the code before and after, and the old values against the new ones (Appendix~\ref{app:cverror}), the earlier tests of the sum constraint (Appendix~\ref{app:constraint-tests}), and the order in which the surrogate was selected and checked (Appendix~\ref{app:selection-order}). Sections~\ref{app:record}, \ref{app:cverror} and~\ref{app:constraint-tests} were Sections S-3 and S-4 and part of Section S-1.4 of the supplementary material in the previous round, and the wording is unchanged except for the cross-references. ``Version 1'' is the table of the first campaign (Zenodo record 7694268), ``version 2'' the retrained table (record 25814761), and ``version 3'' the same files plus the paired runs and the surrogate used in the article (record 25887524, the one record the article now cites).
+
+\section{Run record of the first campaign (version 1)}\label{app:record}
+
+\subsection{How the two campaigns ran}\label{app:campaigns}
+
+In the previous round, Sections 2.2 and 2.3 of the article described the first campaign as follows.
+
+\begin{quote}\small
+Of the 65,536 ($2^{16}$) points generated, an estimated 41,548 were scheduled, because the design script kept one point per four-character identifier. Each scheduled point was scheduled five times, once in a first session and four times in a second, and 173,219 CrabNet models were trained, with the mean absolute error (MAE), root mean squared error (RMSE), model size, and run time recorded as outputs. The released data (version 2) contain 173,203 of these runs, retrained as described in Section 2.3.
+
+The runs were first executed at the University of Utah's Center for High Performance Computing (CHPC). To improve efficiency and reduce latency, hyperparameter sets (including repeats) were shuffled and divided into batches, then sent through the SLURM scheduler using Submitit for asynchronous evaluation on RTX 2080 Ti GPUs. Despite some results not being completed due to either timeout or preemption, this trade-off was deemed reasonable for the efficiency and completion gains: 83.4\% of the scheduled runs completed, and all but an estimated 5 scheduled points have at least one completed run. Runs were lost mostly in whole batches, and whether a run completed did not depend measurably on its hyperparameters or on its expected runtime. Results were logged in JSON format to a free-tier MongoDB Atlas database through the MongoDB Data API, then aggregated and prepared as machine-learning-ready datasets via Python in Jupyter notebooks. Only runs that finished and reported scores were exported, and no other filtering was applied. This table is version 1 of the data record.
+
+We later found an error in the cross-validation loop of this first campaign. Each run created one CrabNet network and trained it on the five folds in turn. Because CrabNet 2.0.8 builds a new network only on the first call to its \texttt{fit} method, folds 1 to 4 continued training the network from the earlier folds and tested it on compositions that had been in an earlier fold's training data. The MAE and RMSE in version 1 are therefore too low. We retrained every version 1 run with \texttt{train\_frac} $\ge 0.01$ (173,203 runs; the 16 runs with \texttt{train\_frac}~=~0.003 came from two small test sessions and were not repeated) with the same hyperparameters, a new network for each fold, and a new random training subset whose seed is recorded. These runs form version 2 of the data record. They were executed at Brigham Young University's Office of Research Computing as Slurm job arrays on a preemptible queue, with interrupted tasks resubmitted until every run had finished. All but 34 runs used NVIDIA A100-SXM4-80GB GPUs (the others ran on L40S and P100 GPUs), for a total of 270.5 A100 GPU-days, against 387 RTX 2080 Ti GPU-days for version 1. With the correction, the median ratio of version 2 to version 1 MAE per hyperparameter set is 1.235, and the MAE increased for 98.2\% of runs. Version 2 supersedes version 1, and all results in this article use version 2.
+\end{quote}
+
+\noindent The acknowledgments read: ``We acknowledge the University of Utah's Center for High Performance Computing (CHPC) for providing computational resources for version 1 of the dataset, and the Office of Research Computing at Brigham Young University for providing computational resources for version 2.'' In the aggregation step (Section 2.4), the article said that in version 2 the outputs are rounded to six decimals before ranking and that runtime is ranked only among the A100 runs of a set; both still hold for the released table.
+
+\begin{table}[H]
+\caption{How the two campaigns ran. Version 1 settings are from the design script at the commits named (the session that each commit ran is inferred from the dates and the number of runs per point); version 2 settings are from \texttt{scripts/crabnet\_hyperparameter/byu\_rc}.}\label{app:tab-campaigns}
+\centering\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.37\linewidth}>{\raggedright\arraybackslash}p{0.37\linewidth}@{}}
+\toprule
+ & Version 1 & Version 2 \\
+\midrule
+Site & Center for High Performance Computing, University of Utah & Office of Research Computing, Brigham Young University \\
+Dates (UTC) & session A 2023-02-12 00:41 to 2023-02-15 14:05; session B 2023-02-14 14:25 to 2023-02-23 23:50; two test sessions from 2023-02-12 00:00 & 27 September to 8 October 2026 (run log in pull request 61 of the repository) \\
+GPU & NVIDIA RTX 2080 Ti (\texttt{gres gpu:2080ti:1}, 11,000 MB per GPU) & NVIDIA A100-SXM4-80GB for 173,169 runs; L40S (17) and P100 (17) for timing checks \\
+Scheduler & Slurm through Submitit \texttt{map\_array}; partition \texttt{notchpeak-gpu-guest} (preemptible); one batch of runs per array task: 130 runs and 393 min in session A, 200 runs and 643 min in session B & Slurm job arrays, QOS \texttt{standby} (preemptible, requeued), 4 CPU cores, 16G memory, time limit 12:00:00 per task; interrupted tasks resubmitted until every run finished \\
+Runs per point & session A 1 (one training-subset seed); session B 4 (two seeds, each twice) & 1 per version 1 run, with a new seed \\
+Software & CrabNet 2.0.8, CUDA module 11.6.2; the Python, PyTorch and Matbench versions were not recorded & Python 3.10, PyTorch 1.13.1+cu117, CrabNet 2.0.8, Matbench 0.6, scikit-learn 1.3.2 \\
+Logging & MongoDB Atlas Data API, one document per finished run & JSON lines file, one line per finished run \\
+GPU time & 387 GPU-days (the 173,203 rerun runs) & 270.5 A100 GPU-days \\
+Design script & \texttt{b3b5839} (2023-02-11) and \texttt{2cd002b} (2023-02-13) & \path{byu_rc/rerun.sbatch}, \path{byu_rc/setup_env.sh} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{app:tab-campaigns} summarizes both campaigns. In version 1 each array task ran its batch of runs one after the other and stopped at the time limit, set at 3 and 3.2 minutes per run plus 3 minutes; a preempted or timed-out task lost the runs it had not finished, and these were not rescheduled. The longest version 1 run took 33,900~s, and 31 runs took more than an hour. In version 2 the longest run took 1,872~s. Each version 2 run drew its own seed for the training subset (1,000 distinct values). The CrabNet version of version 1 is stated in \path{byu_rc/setup_env.sh} as the one version 2 copies.
+
+\subsection{Design points that were scheduled}\label{app:design-kept}
+
+The design script (\path{scripts/crabnet_hyperparameter/crabnet_hyperparameter_submitit.py} at release v0.2.1, which generated version 1) asked Ax for $2^{16} = 65{,}536$ points. Version 1 ran from 2023-02-12 00:00 to 2023-02-23 23:50 UTC, before Ax 0.3.0 was released on 1 March 2023, so it used Ax 0.2.10 or an earlier release (the exact Ax and BoTorch versions were not recorded).
+
+A second property of Ax 0.2.x reduced the number of distinct points. The script read the points from \texttt{GeneratorRun.param\_df}, which in these releases indexes each point by the last four hexadecimal characters of a hash of its parameters (\texttt{Arm.name\_or\_short\_signature}; Ax 0.3.0 uses eight). There are only $16^4 = 65{,}536$ such keys, so points whose keys coincide overwrite each other, and about $65{,}536\,(1 - 1/e) = \mbox{41,427}$ (standard deviation 80) distinct points remain. The regenerated chain keeps 41,432 of its 65,536 points, and the run record implies that the design that was scheduled had 41,548 points (Appendix~\ref{app:scheduled}). Because the key is a hash, which points were dropped does not depend on their hyperparameters.
+
+\subsection{Sessions}\label{app:sessions}
+
+The deposited version 1 table holds 173,219 runs from four sessions: two test sessions with 16 runs at \texttt{train\_frac} = 0.003 and two production sessions, A (36,429 runs, 3.6 days) and B (136,774 runs, 9.4 days). No point has more than 1 completed run in session A or more than 4 in session B, which matches the script as committed before each session: one run per point in A and two seeds times two copies in B. Together the production sessions completed runs at 41,543 distinct points: 36,396 in both sessions, 33 only in A and 5,114 only in B.
+
+\subsection{Scheduled, completed and missing runs}\label{app:scheduled}
+
+The submitted manuscript's value of about 2.6 runs per point (173,219~/~65,536) assumed that every one of the 65,536 requested points was scheduled. The record does not support this. If all 65,536 points had been scheduled and runs had been lost independently of the point, a point completed in session A would be as likely to be completed in B as any other point. Instead, 36,396 of the 36,429 points completed in A also completed in B, and for these the number of completed runs in B follows a binomial distribution with a per-run completion of 82.3\% (Table~\ref{app:tab-binomial}; $\chi^2$ test on 1 to 4 runs, $p = 0.21$). Under that distribution a scheduled point gets no completed B run with probability 0.09\%, so the 5,114 points completed only in B imply about $\mbox{5,114} / (1 - \mbox{0.09\%})$ points that were scheduled but not completed in A, and a design of 41,548 scheduled points (207,738 scheduled runs), of which about 5 have no completed run. This matches the 41,427 $\pm$ 80 points that \texttt{param\_df} keeps (Appendix~\ref{app:design-kept}). The other 23,988 requested points (36.6\%) were never scheduled. Of the scheduled runs, 87.7\% completed in session A, 82.3\% in session B and 83.4\% overall.
+
+\begin{table}[H]
+\caption{Completed session B runs of the 36,429 points completed in session A, against a binomial distribution with four trials and the observed mean completion of 82.3\%.}\label{app:tab-binomial}
+\centering\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Completed session B runs & 0 & 1 & 2 & 3 & 4 \\
+\midrule
+Points, observed & 33 & 647 & 4,549 & 14,556 & 16,644 \\
+Points, binomial & 35 & 660 & 4,620 & 14,365 & 16,749 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Whether a scheduled run completed hardly depended on the expected runtime or on the hyperparameters (Figure~\ref{app:fig-record}). Among the points completed in A, the share of their B runs that completed was 83.0\% for the tenth with the shortest A runtime (below 28~s) and 81.3\% for the tenth with the longest (above 436~s), with Spearman $\rho$ = $-$0.018 between A runtime and the number of completed B runs. Points completed only in B, whose A run was lost, have a median version 1 runtime of 121~s, against 116~s for points completed in both. Their hyperparameters differ from those of points completed in both by at most 0.041 standard deviations (for \texttt{elem\_prop}); 4 of the 28 differences exceed twice their standard error of 0.015. Runs were lost mostly by whole batches, when an array task timed out or was preempted, and the batches were random draws from a shuffled list.
+
+For users, the deposited table therefore has no gaps that depend on the hyperparameters or the runtime. The number of repeats per set (1 to 5) reflects which batches completed, not the hyperparameters, and is not informative about the outputs.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{letter_run_record.pdf}
+\caption{Run record of version 1. (a) Completed session B runs (of four scheduled) for the 36,429 points completed in session A, observed and binomial. (b) Share of session B runs completed for the same points, by tenth of their session A runtime on the RTX 2080 Ti (about 3,640 points per tenth; dashed line: overall share); no error bars, the binomial standard error of each point is about 0.3 percentage points. (c) Difference between the points completed only in session B (5,114) and those completed in both sessions (36,396) in the mean of each input, in standard deviations of the input (categorical inputs as indicator variables); gray band: $\pm 2$ standard errors. The figure cannot show points that were never scheduled, since their hyperparameters are not recorded.}\label{app:fig-record}
+\end{figure}
+
+In version 1, \texttt{evaluate} caught any Python exception raised while training or predicting and returned the error message and the elapsed time without scores, and the script posted that result to MongoDB like any other. An exception outside that block, a crash of the process, a timeout or a preemption ended the array task, and the rest of its batch did not run. The export from which the deposited table was built (\path{notebooks/crabnet_hyperparameter/1.1-sgb-data-preparation.ipynb}, 173,219 rows) has no error field, and every row has scores, so the table holds no failed runs. It cannot show whether runs that raised an error were logged and left out of the export, or how many there were; all lost runs, whatever the cause, are in the estimate of scheduled but not completed runs above.
+
+\subsection{Versions of the Zenodo record}\label{app:versions}
+
+The article now cites one record, \texttt{10.5281/zenodo.25887524} (version 3), which holds every file it uses. In the previous round, its Data Records, Data availability and Code availability sections described three versions:
+
+\begin{itemize}[nosep]
+  \item Version 1, \texttt{10.5281/zenodo.7694268} (2023-03-02), is superseded: its MAE and RMSE values are too low because of the cross-validation error, and its surrogates were fit on those values. The source state used to generate it is archived on Zenodo as release v0.2.1 of the repository (\texttt{10.5281/zenodo.7694289}).
+  \item Version 2, \texttt{10.5281/zenodo.25814761} (2026-12-30), holds the retrained table (\texttt{crabnet\_hyperparameter\_v2.csv}, also in Parquet format), the data dictionary, the random forest and gradient boosting surrogates refit on it (\texttt{surrogate\_models.pkl}, fit with the same method as in version 1, and \texttt{surrogate\_models\_hgbr\_opt.pkl}), their held-out accuracy next to the same models fit on the version 1 values (\texttt{surrogate\_heldout\_accuracy.csv}), a README that describes the correction, and the MD5 sums: eight files.
+  \item Version 3, \texttt{10.5281/zenodo.25887524} (2027-01-02), keeps the eight files of version 2 unchanged and adds five: \texttt{paired\_fidelity\_runs.csv}, \texttt{paired\_fidelity\_sets.csv}, \texttt{surrogate\_models\_hgbr\_mono.pkl} (the monotone gradient boosting surrogates for MAE, RMSE, and runtime, with the version 2 gradient boosting model for model size), \texttt{README\_paired\_fidelity.md}, and \texttt{MD5SUMS\_paired\_fidelity}. It has 13 files, 8 of them identical to those of version 2.
+  \item The concept identifier \texttt{10.5281/zenodo.7693715} resolves to the latest version, which is version 3.
+\end{itemize}
+
+\noindent For comparison with earlier uses of the data, each run of the released table keeps its version 1 runtime (column \texttt{v1\_runtime}, the wall-clock time of the same run in version 1, on one RTX 2080 Ti) and its row in the superseded version 1 table \texttt{sobol\_regression.csv} (column \texttt{v1\_row}). The Usage Notes said that these columns link each run to version 1, but that the version 1 MAE and RMSE should not be used. They also said that the \texttt{PseudoCrab} classes and the HuggingFace Space still use the version 1 surrogate (supplementary Section~S-1.3). Table~\ref{app:tab-deposits} lists the files of the three records with their MD5 sums; it lists only the files that are new in each version.
+
+\begin{table}[H]
+\caption{Deposited files and their MD5 sums, from the metadata of the three Zenodo records (record numbers in parentheses). Files of version 3 that are identical to those of version 2 are not repeated.}\label{app:tab-deposits}
+\centering\scriptsize
+\begin{tabular}{@{}llrl@{}}
+\toprule
+Version (record) & File & Size & MD5 \\
+\midrule
+1 (7694268) & \texttt{cross\_validation\_models\_0.pkl} & 993.0 MB & \texttt{6c587af38b825c7bdc005be9354859ee} \\
+1 (7694268) & \texttt{cross\_validation\_models\_1.pkl} & 993.3 MB & \texttt{c3922815326cbf99a8700dcbeb505184} \\
+1 (7694268) & \texttt{cross\_validation\_models\_2.pkl} & 993.1 MB & \texttt{a88a85b029858ca7c3e6f1962051f85b} \\
+1 (7694268) & \texttt{cross\_validation\_models\_3.pkl} & 993.1 MB & \texttt{7073838f7f0be2a75149ef1a4cb4fcdc} \\
+1 (7694268) & \texttt{cross\_validation\_models\_4.pkl} & 993.1 MB & \texttt{b85a362defa1c7917add73f11acd5953} \\
+1 (7694268) & \texttt{model\_metadata.json} & 24.4 MB & \texttt{0b2b6dd19b3b660593c2bb36b6d111d5} \\
+1 (7694268) & \texttt{sobol\_regression.csv} & 75.7 MB & \texttt{93aed0708e992c908386195bf4e1fafb} \\
+1 (7694268) & \texttt{surrogate\_models.pkl} & 1.24 GB & \texttt{f817ee8b8bdd40c2676428c03f10c2be} \\
+\midrule
+2 (25814761) & \texttt{MD5SUMS} & 0.4 kB & \texttt{ed71789637609bd0861a6e95f20a2c56} \\
+2 (25814761) & \texttt{README.md} & 4.8 kB & \texttt{d8b8dcfcb6e8e8d90ae2b9f946185385} \\
+2 (25814761) & \texttt{crabnet\_hyperparameter\_v2.csv} & 151.6 MB & \texttt{baf739cc04aa6a724d0b7d626c9552d5} \\
+2 (25814761) & \texttt{crabnet\_hyperparameter\_v2.parquet} & 45.3 MB & \texttt{1ebebc582f95c04b40cddffc4a01044c} \\
+2 (25814761) & \texttt{data\_dictionary.csv} & 4.5 kB & \texttt{923f4b05248077526edeb069d97edc90} \\
+2 (25814761) & \texttt{surrogate\_heldout\_accuracy.csv} & 2.5 kB & \texttt{253d2d4eaf5ed04dbe8f63f65a66ad83} \\
+2 (25814761) & \texttt{surrogate\_models.pkl} & 1.35 GB & \texttt{6695456a4e1b38c26736c15f2eba05cd} \\
+2 (25814761) & \texttt{surrogate\_models\_hgbr\_opt.pkl} & 117.0 MB & \texttt{4a3ee9fd9cb7417372a8bac124750622} \\
+\midrule
+3 (25887524) & \texttt{MD5SUMS\_paired\_fidelity} & 0.2 kB & \texttt{e6d6f071241d04c50b9bf981d9044fbf} \\
+3 (25887524) & \texttt{README\_paired\_fidelity.md} & 4.5 kB & \texttt{c5566228d806ee549977f8e351fa6eaa} \\
+3 (25887524) & \texttt{paired\_fidelity\_runs.csv} & 2.4 MB & \texttt{eb1b307ef36e5703a2fd16e93899bf2c} \\
+3 (25887524) & \texttt{paired\_fidelity\_sets.csv} & 153.7 kB & \texttt{e218514873bd8d1ef450c64cb9c4e41e} \\
+3 (25887524) & \texttt{surrogate\_models\_hgbr\_mono.pkl} & 100.1 MB & \texttt{9ea4165cc976ff8dd4ed90230da4d0f1} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The cross-validation error, the fix, and old against new values}\label{app:cverror}
+
+\subsection{Cause and fix}\label{app:cause}
+
+In version 1 the evaluation function built one CrabNet object before the loop over the five Matbench folds and called its \texttt{fit} method once per fold (first listing below). CrabNet 2.0.8 builds its network only when \texttt{fit} finds none, so folds 1 to 4 continued to train the network of the earlier folds, which had seen their test compositions in training. The fix (commit \texttt{455babd}, 2026-09-26) builds a new CrabNet object for every fold (second listing). Model size is counted on the last fold's network in both versions and is identical for every run. In both versions, predictions that are not numbers are set to zero before a fold is scored (\texttt{np.nan\_to\_num}).
+
+\needspace{18\baselineskip}
+\begin{Verbatim}[fontsize=\footnotesize,frame=single,label={version 1, release v0.2.1}]
+cb = CrabNet(**correct_parameterization(parameterization))
+for task in mb.tasks:
+    task.load()
+    for fold in task.folds:
+        train_inputs, train_outputs = task.get_train_and_val_data(fold)
+        train_df = pd.concat(
+            (train_inputs, train_outputs), axis=1, keys=["formula", "target"]
+        )
+        train_df = train_df.sample(frac=train_frac, random_state=rng)
+        cb.fit(train_df=train_df)
+        test_inputs, test_outputs = task.get_test_data(
+            fold, include_target=True
+        )
+        test_df = pd.concat(
+            (test_inputs, test_outputs), axis=1, keys=["formula", "target"]
+        )
+        predictions = cb.predict(test_df=test_df)
+        predictions = np.nan_to_num(predictions)
+        task.record(fold, predictions)
+\end{Verbatim}
+\begin{Verbatim}[fontsize=\footnotesize,frame=single,label={version 2, commit 455babd}]
+for task in mb.tasks:
+    task.load()
+    for fold in task.folds:
+        cb = CrabNet(
+            **correct_parameterization(parameterization),
+            losscurve=False,
+            learningcurve=False,
+        )
+        train_inputs, train_outputs = task.get_train_and_val_data(fold)
+        train_df = pd.concat(
+            (train_inputs, train_outputs), axis=1, keys=["formula", "target"]
+        )
+        train_df = train_df.sample(frac=train_frac, random_state=rng)
+        if dummy:
+            train_df = train_df.head(10)
+        cb.fit(train_df=train_df)
+        test_inputs, test_outputs = task.get_test_data(
+            fold, include_target=True
+        )
+        test_df = pd.concat(
+            (test_inputs, test_outputs), axis=1, keys=["formula", "target"]
+        )
+        predictions = cb.predict(test_df=test_df)
+        predictions = np.nan_to_num(predictions)
+        task.record(fold, predictions)
+\end{Verbatim}
+
+\subsection{Version 1 against version 2}\label{app:v1v2}
+
+Version 2 reran all 173,203 version 1 runs with \texttt{train\_frac} $\ge 0.01$ with the same hyperparameters. Per run, the version 2 MAE is higher for 98.2\% of runs (median ratio 1.237) and the RMSE for 97.6\% (median ratio 1.140); per set, the median ratios are 1.235 and 1.139. The MAE range moved from 0.169 to 1.214~eV in version 1 to 0.336 to 1.186~eV in version 2. The error grows with \texttt{train\_frac} (Table~\ref{app:tab-cverror}, Figure~\ref{app:fig-cverror}a), as expected, since a larger subset of a training fold contains more of the compositions that later folds test. The order of the sets changed less than the values: the Spearman correlation of set means between versions is 0.973 for MAE, 0.958 for RMSE and 0.995 for runtime; 1,627 of the 2,077 best sets by version 1 MAE are among the 2,077 best in version 2; the best set of version 1 (0.175~eV) has 0.362~eV in version 2 and ranks 140th, and the best set of version 2 (0.342~eV) had 0.226~eV in version 1, where it ranked 149th. In version 2 the median MAE of the five folds is 0.576, 0.637, 0.636, 0.591 and 0.587~eV, with no decrease from fold 0 to fold 4 (Figure~\ref{app:fig-cverror}b); version 1 did not record per-fold scores.
+
+\begin{table}[H]
+\caption{Version 1 against version 2 by \texttt{train\_frac}: number of hyperparameter sets, median set-mean MAE in each version, and median ratio of version 2 to version 1 set means for MAE and RMSE.}\label{app:tab-cverror}
+\centering\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\texttt{train\_frac} & Sets & MAE v1 (eV) & MAE v2 (eV) & MAE ratio & RMSE ratio \\
+\midrule
+0.01 to 0.1 & 3,961 & 0.826 & 0.912 & 1.106 & 1.053 \\
+0.1 to 0.3 & 8,688 & 0.587 & 0.708 & 1.192 & 1.105 \\
+0.3 to 0.7 & 16,735 & 0.461 & 0.571 & 1.249 & 1.151 \\
+0.7 to 1 & 12,159 & 0.405 & 0.508 & 1.300 & 1.196 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{letter_cverror.pdf}
+\caption{(a) Ratio of version 2 to version 1 set means of MAE and RMSE against \texttt{train\_frac} for the 41,543 sets: median (line; MAE solid, RMSE dashed) and interquartile range (band) in 20 bins of \texttt{train\_frac}. (b) Version 2 test MAE of each fold over the 173,203 runs (box: quartiles; whiskers: 1.5 times the interquartile range; outliers not drawn). Version 1 fold scores were not recorded, so panel (b) has no version 1 counterpart.}\label{app:fig-cverror}
+\end{figure}
+
+In the previous round, Figure 1 of the article had a sixth panel that compared each run with its version 1 value (Figure~\ref{app:fig-v1v2} below), and Section 4 described it as follows.
+
+\begin{quote}\small
+Figure 1f compares each run with its version 1 value. The corrected MAE is higher for 98.2\% of runs, and the median ratio of version 2 to version 1 per hyperparameter set is 1.235 for MAE and 1.139 for RMSE. The ratio grows with the training-set fraction (median 1.11 for \texttt{train\_frac} below 0.1 and 1.30 above 0.7), as expected, since a larger training subset contains more of the compositions that the later folds test on. The order of the hyperparameter sets changed less than their values: the Spearman correlation between the version 1 and version 2 set means is 0.97 for MAE and 0.96 for RMSE, and 1,627 of the 2,077 best sets (5\%) by version 1 MAE remain among the 2,077 best in version 2. The best set of version 1 (MAE 0.175~eV in version 1) has an MAE of 0.362~eV in version 2 and ranks 140th, and the lowest set-mean MAE in version 2 is 0.342~eV.
+\end{quote}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{letter_histograms_v1_v2.pdf}
+\caption{Figure 1 of the article as it was in the previous round. Distributions in the deposited table. (a) Completed repeats per hyperparameter set (41,543 sets, mean 4.17). (b) MAE, (c) RMSE, (d) A100 runtime (173,169 runs; both axes logarithmic), and (e) model size, over the 173,203 runs. (f) MAE of each run in version 2 against the same run in the superseded version 1 (dashed line: 1:1). The article keeps panels (a) to (e).}\label{app:fig-v1v2}
+\end{figure}
+
+\section{Earlier tests of the sum constraint}\label{app:constraint-tests}
+
+Four earlier tests, from September 2026, used the version 1 surrogate of the HuggingFace Space (\texttt{surrogate\_models\_hgbr\_opt.pkl} in the Space AccelerationConsortium/crabnet-hyperparameter), which was fitted to the version 1 data with the cross-validation error of Appendix~\ref{app:cverror}. They were not repeated on the version 2 surrogate, and their MAE values are on the version 1 scale. The first three drew compositions with 3 to 6 nonzero inputs, inactive inputs at 0 (their lowest value), 20,000 compositions in \path{alpha_log_scale.py} and \path{invert_inputs.py} and 5,000 in \path{composition_mappings.py} (Table~\ref{app:tab-constrainttests}). Putting \texttt{alpha} on a logarithmic scale or raising its floor to 0.1 lowers its share of the MAE importance; inverting the inputs whose lowest value is harmful (so that an inactive input sits at the good end) moves the importance to other inputs and lowers the median MAE; and mapping each composition onto the inputs through a mixing matrix, random or built from element properties, gives effective input counts inside the Materials Project (MP) range. The package implements only the linear scaling of supplementary Section~S-1.3.
+
+\begin{table}[H]
+\caption{Earlier tests of the sum constraint on the version 1 surrogate of the HuggingFace Space, for MAE (eV, version 1 scale) under the sum constraint. Eff.\ inputs and top share as in supplementary Table~S-III (for the inverted inputs, the input with the top share). Median and best: over the sampled compositions. For the mixing mappings, ranges over three seeds. Each value was computed once. From \texttt{figures/alpha\_log\_scale\_metrics.csv} (commit bead867), \texttt{figures/invert\_inputs\_metrics.csv} (768efe1) and \texttt{figures/composition\_mappings\_metrics.csv} (2dcdcb8).}\label{app:tab-constrainttests}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrlrr@{}}
+\toprule
+Test & Variant & Eff.\ inputs & Top share & Median MAE & Best MAE \\
+\midrule
+$\alpha$ scale & linear [0, 1], used & 2.0 & 0.67 & 0.917 & 0.255 \\
+$\alpha$ scale & log [0.001, 1] & 4.2 & 0.35 & 0.919 & 0.425 \\
+$\alpha$ scale & log [0.01, 1] & 3.3 & 0.47 & 0.844 & 0.359 \\
+$\alpha$ scale & log [0.1, 1] & 2.0 & 0.08 & 0.670 & 0.260 \\
+$\alpha$ scale & linear [0.1, 1] & 2.1 & 0.11 & 0.671 & 0.250 \\
+\midrule
+Inverted inputs & none (used) & 2.0 & alpha 67\% & 0.917 & 0.255 \\
+Inverted inputs & $\alpha$ & 2.1 & emb\_scaler 68\% & 0.630 & 0.198 \\
+Inverted inputs & $\alpha$, emb\_scaler & 5.0 & N 35\% & 0.425 & 0.194 \\
+Inverted inputs & $\alpha$, emb\_scaler, epochs\_step & 3.9 & N 47\% & 0.300 & 0.183 \\
+\midrule
+Mapping & identity & 2.1 & 0.66 & 0.918 & 0.326 \\
+Mapping & inverted & 5.5 & 0.28 & 0.428 & 0.219 \\
+Mapping & midpoint & 6.3 & 0.28 & 0.310 & 0.276 \\
+Mapping & random mixing (3 seeds) & 12.9-15.1 & 0.12-0.15 & 0.299-0.318 & 0.234-0.241 \\
+Mapping & elemental mixing (3 seeds) & 10.6-14.4 & 0.15-0.20 & 0.316-0.320 & 0.222-0.250 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The capped walk test (\path{capped_walk_test.py}, commit 17dfe92) ran random search (50 campaigns) and a random-forest search (8 campaigns, 10 random starting points) for 100 evaluations each, minimizing MAE with runtime or model size capped so that 25\% or 10\% of random compositions meet the cap. It used compositions anywhere on the simplex and, as a real reference, the MP alloy compositions with at least 3 elements and at most 0.1~eV/atom above hull, on which the MP formation energy with a cap on density was a second problem. The score is the share of the gap closed between the median random composition that meets the cap and the best known one that meets it. After 50 evaluations the forest search had the higher median score in 29 of the 33 combinations of setting, problem and cap; for example 0.79 against 0.69 for uncapped MAE on the simplex, 0.82 against 0.28 with the runtime cap met by 10\%, and 1.00 against 0.92 for the MP formation energy (\path{figures/capped_walk_test.csv}). No test of significance was made, and 8 forest campaigns per combination are few.
+
+The test against Materials Project data (supplementary Section~S-1.4) was run before the runtime model of the chosen surrogate was refit (Appendix~\ref{app:refit}). In the previous round, the supplementary material said so in these words: ``The script's docstring named \texttt{surrogate\_models\_hgbr\_opt.pkl}, but the run used the surrogate chosen by the rule of [the selection rule section]: the deposited \texttt{surrogate\_models\_hgbr\_mono.pkl} reproduces the committed `Fixed input' value of the MAE row without the constraint exactly, and the runtime value is reproduced exactly by the same model fit on seconds, which was its runtime model before the refit. The runtime rows therefore describe that earlier runtime model.''
+
+\section{Order of the surrogate selection}\label{app:selection-order}
+
+The article and its supplementary material now give the three candidates, the criteria and the result, scored on all 4,500 paired A100 runs. This section keeps the order in which the selection was made and checked, as the previous round described it.
+
+\subsection{What the article said}\label{app:selection-article}
+
+\begin{quote}\small
+The surrogate used in the rest of this article was chosen with these runs, by a rule written down before they were analyzed. The candidates were the two version 2 surrogates (random forest and gradient boosting) and the same gradient boosting model with monotone constraints (MAE and RMSE decreasing and runtime increasing with \texttt{train\_frac}, and each output increasing with its own noise rank), all fit on the version 2 runs only. They were ranked on the seven criteria of Table 1, and the lowest rank sum wins. The rule was applied once, to the runs finished at that time. The monotone model ranked first on the five MAE criteria, with a rank sum of 10 against 12 for the version 2 gradient boosting model and 20 for the random forest. Its main weakness is the noise: at full fidelity, its run-to-run standard deviation of MAE is 1.4 times the measured one for random sets and 2.0 times for good sets. Three later checks leave the order of the candidates unchanged: scoring on all 4,500 runs, holding out whole clusters of neighboring sets for criteria 1 and 2, and refitting the runtime model on the logarithm of runtime, which was needed because the model fit on seconds predicted negative runtimes at small \texttt{train\_frac}.
+\end{quote}
+
+\noindent Table 1 of the article gave the criteria as applied (the left block of Table~\ref{app:tab-criteria}, rank sums 20, 12 and 10).
+
+\subsection{The selection rule}\label{app:rule}
+
+The rule was committed as \path{reports/crabnet_hyperparameter_immi/revision/paired_fidelity/selection_rule.md} before the paired runs were analyzed. Its text, word for word (the title left out):
+
+\begin{quote}\small
+Written on 2026-12-31 before any paired-run result was analyzed and before any optimizer campaign was run on a new surrogate. The rule is applied once, to the paired runs that are finished when it is applied, and its result decides the surrogate used for the paper. Optimizer results play no part in it.
+
+\paragraph{Candidates}
+All are fit on the 173,203 version 2 runs only (no paired runs), on the 26 inputs plus the percentile rank, as in the released files.
+
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.75\linewidth}@{}}\toprule
+\textbf{Name} & \textbf{Model} \\\midrule
+\texttt{rf} & released v2 random forest (\texttt{surrogate\_models.pkl} of the version 2 Zenodo record) \\
+\texttt{hgbr} & released v2 gradient boosting (\texttt{surrogate\_models\_hgbr\_opt.pkl} of the same record) \\
+\texttt{hgbr\_mono} & the released gradient boosting settings, with MAE and RMSE constrained to decrease and runtime to increase with \texttt{train\_frac}, and each output to increase with its own percentile rank \\
+\bottomrule\end{tabular}
+
+\paragraph{Criteria (MAE is the objective of the campaigns; lower is better for each)}
+MAE criteria use every finished paired run (A100 or, while the A100s are taken by their owners, CPU nodes with the same code and environment); runtime uses the A100 runs only.
+
+\begin{enumerate}
+\item Held-out error over the whole space: mean absolute error of predicted MAE over all v2 runs, \texttt{GroupKFold(5)} by hyperparameter set (the folds of \texttt{fit\_surrogates\_v2.py}).
+\item Held-out error among the best sets: the same, over the runs of the best 10\% of sets by measured set-mean MAE.
+\item Paired runs, values: mean absolute error between the predicted MAE (rank 0.5) and the measured mean of the repeats, over the random group and the three fidelities.
+\item Paired runs, values among good sets: the same over the good sets that the candidate did not pick, since a surrogate's own picks are biased against it (winner's curse): \texttt{rf} on the 125 sets picked by \texttt{hgbr}, and \texttt{hgbr} and \texttt{hgbr\_mono} on the 125 sets picked by \texttt{rf}.
+\item Paired runs, rankings across fidelities: mean absolute difference between the measured and the surrogate's Spearman correlation of set-mean MAE at \texttt{train\_frac} = 1/9 and 1/3 with that at 1, in the random group and in the good group (four correlations). The surrogate's correlation is computed like the measured one, from one random-rank draw per measured run, averaged over 50 simulations.
+\item Paired runs, runtime: mean absolute error of log10 runtime over the A100 runs.
+\item Paired runs, noise: mean absolute log ratio of the surrogate's to the measured median within-set standard deviation of MAE, per group (random, good) and fidelity (six ratios), over sets with at least two repeats. The surrogate's standard deviation comes from random-rank draws, one per measured run.
+\end{enumerate}
+\paragraph{Rule}
+Rank the candidates on each criterion (1 = best) and add the ranks. The lowest sum wins. If the published \texttt{hgbr} is within 1 of the lowest sum, choose \texttt{hgbr}, since it needs no new surrogate file; otherwise, on a tie, prefer \texttt{rf}, then \texttt{hgbr\_mono}.
+\end{quote}
+
+Table~\ref{app:tab-criteria} gives the seven criteria as applied (to the 3,996 paired runs finished at the time, with the CPU result for runs not yet done on the A100; 480 sets were complete) and on all 4,500 A100 runs with the refit runtime model. As applied, the monotone model ranked first on the five MAE criteria, second on runtime and last on noise. Criterion 2 of the selection rule for the monotone model, computed with the fit made when the rule was applied, is 0.0085~eV.
+
+Criteria 1 and 2 used cross-validation grouped by set, which understates the error at new sets (supplementary Section~S-5.3). In a later check, after the rule had been applied and the surrogate chosen, we replaced them with the errors of the split by cluster: 0.0476, 0.0442 and 0.0361~eV over all runs and 0.0312, 0.0282 and 0.0204~eV over the best 10\% of sets, for the random forest, the version 2 gradient boosting model and the monotone model. The rank sums that result are in Table~\ref{app:tab-selectioncheck}: 20, 12 and 10 for the rule as applied, so the choice is unchanged.
+
+\begin{table}[H]
+\caption{The seven criteria of the selection rule for the three candidates (lower is better), as applied and on all 4,500 A100 runs. The monotone model's runtime criterion on the right uses the runtime model refit on log runtime (Appendix~\ref{app:refit}).}\label{app:tab-criteria}
+\centering\footnotesize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{480 sets, rule} & \multicolumn{3}{c}{4,500 A100 runs} \\
+\midrule
+Criterion & RF & GB & Mono. & RF & GB & Mono. \\
+1. Held-out MAE error, all runs (eV) & 0.0200 & 0.0193 & 0.0171 & 0.0200 & 0.0193 & 0.0171 \\
+2. Held-out MAE error, best 10\% of sets (eV) & 0.0098 & 0.0092 & 0.0085 & 0.0098 & 0.0092 & 0.0085 \\
+3. MAE error, paired random sets (eV) & 0.0493 & 0.0457 & 0.0366 & 0.0493 & 0.0457 & 0.0359 \\
+4. MAE error, good sets picked by the other (eV) & 0.0307 & 0.0232 & 0.0166 & 0.0304 & 0.0226 & 0.0160 \\
+5. Ranking across fidelities & 0.314 & 0.246 & 0.018 & 0.325 & 0.250 & 0.006 \\
+6. Runtime ($\log_{10}$ s) & 0.066 & 0.046 & 0.061 & 0.062 & 0.043 & 0.037 \\
+7. Noise (log ratio) & 0.187 & 0.153 & 0.378 & 0.158 & 0.121 & 0.356 \\
+\midrule
+Rank sum & 20 & 12 & 10 & 20 & 13 & 9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{Rank sums of the selection rule with criteria 1 and 2 from cross-validation grouped by set (as applied) and grouped by cluster (the later check), for the three scorings of Table~\ref{app:tab-criteria} and Appendix~\ref{app:refit}: as applied, after the runtime refit on 4,252 runs, and on all 4,500 A100 runs.}\label{app:tab-selectioncheck}
+\centering\footnotesize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{By set} & \multicolumn{3}{c}{By cluster} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Scoring & RF & GB & Mono. & RF & GB & Mono. \\
+\midrule
+As applied & 20 & 12 & 10 & 20 & 12 & 10 \\
+Runtime refit & 20 & 13 & 9 & 20 & 13 & 9 \\
+All A100 runs & 20 & 13 & 9 & 20 & 13 & 9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The runtime refit}\label{app:refit}
+
+After the rule was applied, we found that the runtime model of the chosen surrogate, fit on seconds like the released ones, predicts runtimes below the shortest measured one (2.2~s) for 10\% of the deposited sets at \texttt{train\_frac} = 1/9, and negative runtimes for 7.7\%, down to $-$62~s (noise rank 0.5). The published gradient boosting model does the same to a lesser degree; a random forest cannot predict outside the range of its training data. Since runtime is the cost in the multi-fidelity test, we refit this runtime model on the logarithm of runtime with the same settings, before any optimizer result on it was available. Its predictions at the deposited sets are at least 2.9~s at \texttt{train\_frac} = 1/9 and 22.9~s at full fidelity. Its held-out error is 8.3~s ($R^2 = 0.989$), against 8.6~s and 0.992 when fit on seconds. On the 4,252 paired runs finished at the time of the refit, its runtime criterion is 0.041, against 0.047 for the published gradient boosting model and 0.066 for the random forest (0.061 before the refit), so the choice is unchanged, with rank sums of 9, 13 and 20. On all 4,500 A100 runs the rank sums are 9, 13 and 20.
+
+\subsection{The screening baseline of the multi-fidelity test}\label{app:screening}
+
+In the previous round, the supplementary section on the multi-fidelity test said of the two-stage screening baseline: ``two-stage screening, which was added after the first results of this test and with this one setting, ran random sets at 1/9 until half of the budget was spent and then ran them at full fidelity in order of their MAE at 1/9''. The baseline and its one setting are unchanged.
 
 \end{document}
