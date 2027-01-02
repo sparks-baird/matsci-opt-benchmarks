@@ -72,6 +72,12 @@ diff = diff[:i] + tab + diff[j:]
 diff = diff.replace("\\begin{document}", "\\providecommand{\\DIFaddtabFL}[1]{\\leavevmode{\\protect\\color{blue}#1}}\n\\begin{document}", 1)
 # the header names the two inputs by file name only, not by the folder they were built in
 diff = re.sub(r"^(%DIF (?:DEL|ADD) )\S*/", r"\1", diff, flags=re.M)
+# latexdiff marks up the arguments of \cmidrule in new tables (Table 4), which breaks them
+diff = re.sub(r"\\cmidrule\\DIFaddFL\{(\([a-z]*\))\}\{\\DIFaddFL\{([0-9-]+)\}\}", r"\\cmidrule\1{\2}", diff)
+# a deleted \section still resets the subsection counter, so the subsections after it would
+# restart at 1; keep their numbers (and the references to them) as in the manuscript
+diff = re.sub(r"\\section\{\\DIFdel\{[^}]*\}\}\n%DIFAUXCMD\n\\addtocounter\{section\}\{-1\}%DIFAUXCMD",
+              lambda m: "\\edef\\DIFsub{\\the\\value{subsection}}" + m.group(0) + "\n\\setcounter{subsection}{\\DIFsub}%DIFAUXCMD", diff)
 open(sys.argv[3], "w").write(diff)
 PY
 

@@ -48,11 +48,13 @@ Two more sentences were reworded after reading Section 4. "Smallest where the MA
 "about as large near the optimum as elsewhere": the surrogate's noise has a root-mean-square of
 0.011 eV among the best tenth of the points sampled by random search and the space-filling designs
 against 0.010 eV overall, and the paired runs at full fidelity have a median standard deviation
-between repeats of 0.0044 eV for the good sets and 0.0043 eV for the random sets
-(`paired_fidelity/measured.json`, 4,252 runs). "A constant-noise stand-in would overstate the
-effect of noise" was dropped: constant noise costs the model-based strategies 0.086 of gain on
-average against 0.081 for the measured noise, and paired by seed no strategy's difference between
-the two kinds of noise excludes 0 (`noise_effect.csv`, baseline `gauss`).
+between repeats of 0.0045 eV for the good sets and 0.0046 eV for the random sets
+(`paired_fidelity/measured.json`, the 4,500 A100 runs). In the deposited runs with `train_frac` of
+at least 0.8, the median standard deviation between repeats is 0.0056 eV for the best tenth of sets
+and 0.0058 eV for all of them. "A constant-noise stand-in would overstate the effect of noise" was
+dropped: constant noise costs the model-based strategies 0.086 of gain on average against 0.081 for
+the measured noise, and paired by seed no strategy's difference between the two kinds of noise
+excludes 0 (`noise_effect.csv`, baseline `gauss`).
 
 ## Versions
 
@@ -73,7 +75,7 @@ the two kinds of noise excludes 0 (`noise_effect.csv`, baseline `gauss`).
 | `edison/` | Edison query for the small-proxy to full-scale tuning reference (muP; FABOLAS). |
 | `new_refs_staging.bib` | Verified BibTeX entries merged into `../references.bib`. |
 | `analysis/` | JSON/CSV numbers behind the figures (data checks, Pareto fronts, fidelity, noise ablation, marginals, surrogate held-out accuracy, optimizer comparison). |
-| `paired_fidelity/` | Paired runs at `train_frac` = 1/9, 1/3 and 1: the surrogate selection rule (`selection_rule.md`, written before the analysis) and its result (`selection_result.json`), the measured correlations, noise ceilings and cost ratios (`measured.json`, `set_means.csv`), every result (`paired_runs_all.csv.gz`), and the comparison of the candidate surrogates with the runs (`surrogate_comparison.json`, `surrogate_curves.csv`). Made with `scripts/crabnet_hyperparameter/paired_fidelity.py`. |
+| `paired_fidelity/` | Paired runs at `train_frac` = 1/9, 1/3 and 1: the surrogate selection rule (`selection_rule.md`, written before the analysis) and its result on the 3,996 runs finished when it was applied (`selection_result.json`), the measured correlations, noise ceilings and cost ratios on the 4,500 A100 runs (`measured.json`, `set_means.csv`), every result on the A100 and on CPUs (`paired_runs_all.csv.gz`), and the comparison of the candidate surrogates with the runs (`surrogate_comparison.json` on the 4,500 A100 runs, `surrogate_comparison_4252.json` on the earlier mix of 4,252 CPU and A100 runs, `surrogate_curves.csv`). Made with `scripts/crabnet_hyperparameter/paired_fidelity.py`. |
 | `response-to-reviewers.tex` (+ `.pdf`) | Point-by-point response to the editor and the three reviewers. |
 | `manuscript_v0_submitted.tex` (+ `.pdf`) | Submitted version, latexdiff baseline. |
 | `manuscript_diff.tex`, `manuscript_diff.pdf` | Tracked changes, submitted vs revision (source and PDF). |
