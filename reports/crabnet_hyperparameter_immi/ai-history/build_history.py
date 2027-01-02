@@ -77,7 +77,7 @@ def clean_line(t):
     t = re.sub(r"!\[[^\]]*\]\([^)]*\)", " [image] ", t)
     t = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", t)
     t = re.sub(r"https?://\S+", "[link]", t)
-    t = re.sub(r"@(claude|copilot)(\+[\w.\-]+)?(:\w+)?", "", t, flags=re.I)
+    t = re.sub(r"@(claude-orc|claude|copilot)(\+[\w.\-]+)?(:\w+)?", "", t, flags=re.I)
     t = re.sub(r"[*`#]+", "", t)
     t = re.sub(r"(?<![A-Za-z0-9])_+|_+(?![A-Za-z0-9])", "", t)
     t = re.sub(r"^\s*>\s?", "", t, flags=re.M)
@@ -389,8 +389,8 @@ def figures(sessions, outdir):
                edgecolor="white", linewidth=1.0, label=t)
         bottom = [b + v for b, v in zip(bottom, data[t])]
     for i, tot in enumerate(bottom):
-        ax.text(i, tot + 2, str(tot), ha="center", va="bottom", fontsize=7, color="#191919")
-    labels = [S.MONTHS[int(m[5:7]) - 1] + ("\n" + m[:4] if i == 0 or m[5:7] == "01" else "")
+        ax.text(i, tot + max(bottom) * 0.02, str(tot), ha="center", va="bottom", fontsize=7, color="#191919")
+    labels = [S.MONTHS[int(m[5:7]) - 1] + ("\n" + m[:4] if i == 0 or m[:4] != months[i - 1][:4] else "")
               for i, m in enumerate(months)]
     ax.set_xticks(list(x), labels)
     ax.set_ylabel("Sessions")
@@ -419,7 +419,7 @@ def figures(sessions, outdir):
                 linewidth=1.0, label=t)
         left = [a + b for a, b in zip(left, vals)]
     for yy, tot in zip(y, left):
-        ax.text(tot + 3, yy, str(tot), va="center", fontsize=7, color="#191919")
+        ax.text(tot + max(left) * 0.015, yy, str(tot), va="center", fontsize=7, color="#191919")
     ax.set_yticks(y, order)
     ax.set_xlabel("Sessions")
     ax.spines[["top", "right"]].set_visible(False)
@@ -661,7 +661,8 @@ pre { font-size: 7.4pt; line-height: 1.28; white-space: pre-wrap; overflow-wrap:
              break-after: avoid; }
 .pout { color: #222; }
 .local-note { background: #eef4fb; border-left: 1.5pt solid #7fa7d6; padding: 2pt 5pt; margin: 2pt 0 3pt;
-              break-after: avoid; }
+              break-after: avoid; break-inside: avoid; }
+table.counts { break-inside: avoid; }
 .supp { font-size: 10pt; font-weight: bold; margin: 0 0 4pt; }
 .box { border: 0.6pt solid #999; padding: 5pt 8pt; margin: 6pt 0 10pt; font-size: 9.5pt; break-inside: avoid; }
 ul { margin: 0 0 7pt 0; padding-left: 16pt; } li { margin: 0 0 3pt; text-align: justify; }
@@ -919,13 +920,16 @@ def main():
         t = datetime.strptime(fetched, "%Y-%m-%dT%H:%M:%SZ")
         mt = t - timedelta(hours=7)
         fetch_time = (f"{t:%H:%M} UTC on {t:%Y-%m-%d} ({mt:%-I:%M} "
-                      f"{'am' if mt.hour < 12 else 'pm'} Mountain Standard Time)")
+                      f"{'am' if mt.hour < 12 else 'pm'}"
+                      + (f" on {mt:%Y-%m-%d}" if mt.date() != t.date() else "")
+                      + " Mountain Standard Time)")
     else:
         fetch_time = ""
     values = {
         "archive_doi": S.ARCHIVE_DOI, "archive_concept_doi": S.ARCHIVE_CONCEPT_DOI,
         "archive_file": S.ARCHIVE_FILE, "build_date": build_date, "fetch_time": fetch_time,
         "n_sessions": c["n_sessions"], "output_mchars": f"{c['output_chars'] / 1e6:.1f}",
+        "output_kchars": f"{c['output_chars'] / 1e3:,.0f}",
         "prompt_kchars": f"{c['prompt_chars'] / 1e3:.0f}", "n_pending": c["pending"],
         "n_pending_items": len(pending_items),
         "n_with_commits": c["with_commits"], "n_kept": c["kept"], "n_no_followup": c["no_followup"], "n_no_thread": c["no_thread"],
@@ -985,8 +989,9 @@ def main():
         "withheld_rows": ", ".join(link("#p-" + s["sid"], s["sid"]) for s in sessions
                                    if any(o.get("withheld") for o in s["outputs"])),
         "n_out_of_scope": len(S.OUT_OF_SCOPE),
-        "out_of_scope_threads": ", ".join(sorted({S.thread_label(rec, x["thread"]) for x in S.OUT_OF_SCOPE
-                                                  if x["thread"]}, key=lambda z: int(z.split("#")[1]))),
+        "out_of_scope_threads": (lambda xs: ", ".join(xs[:-1]) + " and " + xs[-1] if len(xs) > 1 else "".join(xs))(
+            sorted({S.thread_label(rec, x["thread"]) for x in S.OUT_OF_SCOPE if x["thread"]},
+                   key=lambda z: int(z.split("#")[1]))),
         "n_local_out": len(S.LOCAL_OUT),
         "n_cli_replies": sum(len(s["cli"]["replies"]) for s in sessions if s.get("cli")),
         "n_cli_prompts": sum(len(s["cli"]["prompts"]) for s in sessions if s.get("cli")),

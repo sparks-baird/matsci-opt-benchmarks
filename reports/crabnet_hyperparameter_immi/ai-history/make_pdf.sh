@@ -3,7 +3,9 @@
 # with headless Chrome, in two passes: the first finds the page of each
 # section, the second prints the table of contents with those page numbers.
 #
-# Usage, from the repository root: bash jmi/ai-history/make_pdf.sh
+# Usage, from the repository root:
+#   PYTHON=/path/to/python bash reports/crabnet_hyperparameter_immi/ai-history/make_pdf.sh
+# Adapted from jmi/ai-history/make_pdf.sh of vertical-cloud-lab/tensegrity-optimization at bf2923f.
 # Needs Google Chrome (or Chromium) and a Python with PyMuPDF; set PYTHON to
 # choose the interpreter (default: python3).
 set -euo pipefail
@@ -40,8 +42,7 @@ na, nb = pymupdf.open(a).page_count, pymupdf.open(b).page_count
 if na != nb:
     sys.exit(f"page count changed between passes ({na} to {nb}); re-run")
 doc = pymupdf.open(b)
-title = ("Supplementary Materials 2: History of the AI prompts, posted outputs and technical "
-         "discussion behind this study")
+title = "Supplementary Material 2: History of the AI prompts and posted outputs behind this study"
 # Chrome drops the space at a line break of a wrapped heading in the outline; restore the title
 toc = doc.get_toc(simple=False)
 for entry in toc:
@@ -51,11 +52,11 @@ for entry in toc:
         break
 doc.set_metadata({
     "title": title,
-    "author": "Marcus E. Madsen, Audrey K. Christiansen, Jinkwan Han, Justin Bal, Jeffrey R. Hill, "
-              "and Sterling G. Baird",
-    "subject": "Experiment-Driven Bayesian Optimization of the Impact Response of Multi-Material "
-               "3D-Printed Tensegrity-Inspired Structures",
-    "creator": "jmi/ai-history/build_history.py and make_pdf.sh (headless Chrome)",
+    "author": "Sterling G. Baird, Xavier Zaitzeff, Jeet N. Parikh, and Taylor D. Sparks",
+    "subject": "Supplementary Material for: Materials Science Optimization Benchmark Dataset for "
+               "High-dimensional, Multi-objective, Multi-fidelity Optimization of CrabNet "
+               "Hyperparameters (Integrating Materials and Manufacturing Innovation)",
+    "creator": "reports/crabnet_hyperparameter_immi/ai-history/build_history.py and make_pdf.sh (headless Chrome)",
     "producer": "PyMuPDF", "creationDate": "", "modDate": "",
 })
 doc.save(out, garbage=3, deflate=True)
