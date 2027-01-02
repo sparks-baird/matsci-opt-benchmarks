@@ -44,7 +44,7 @@ S046,Claude Code on GitHub,2026-12-30T19:18:59Z,52821975096,linked in the reply,
 S047,"Claude Code on GitHub, ORC",2026-12-30T23:23:18Z,52861397045,linked in the reply,claude-orc,1,Run Claude Code,success,2026-12-30T23:28:57Z,2026-12-31T00:10:17Z,0.6889,yes
 S048,"Claude Code on GitHub, ORC",2026-12-31T00:34:30Z,52871509481,linked in the reply,claude-orc,1,Run Claude Code,success,2026-12-31T14:14:00Z,2026-12-31T19:26:29Z,5.2081,yes
 S049,"Claude Code on GitHub, ORC",2026-12-31T19:27:44Z,53025342908,linked in the reply,claude-orc,1,Run Claude Code,success,2026-12-31T19:42:42Z,2026-12-31T19:58:35Z,0.2647,yes
-S050,"Claude Code, local",2027-01-01T00:00:00Z,,,,,,,,,1.5000,"yes (the session's log (not public), idle gaps of 10 min or more left out, counted by S. G. Baird)"
+S050,"Claude Code, local",2027-01-01T00:00:00Z,,,,,,,,,1.5000,"yes (the session's log (not public), idle gaps of 10 min or more left out, that session's own count)"
 S051,"Claude Code on GitHub, ORC",2027-01-01T15:01:01Z,53155582449,linked in the reply,claude-orc,1,Run Claude Code,success,2027-01-01T21:58:40Z,2027-01-01T22:12:30Z,0.2306,yes
 S052,Claude Code on GitHub,2027-01-01T22:14:06Z,53207736703,linked in the reply,claude,1,Run Claude Code,success,2027-01-01T22:14:21Z,2027-01-01T22:38:06Z,0.3958,yes
 S053,Claude Code on GitHub,2027-01-02T01:15:08Z,53228130418,linked in the reply,claude,1,Run Claude Code,success,2027-01-02T01:15:22Z,2027-01-02T01:46:17Z,0.5153,yes
@@ -56,4 +56,7 @@ S058,Claude Code on GitHub,2027-01-02T06:28:15Z,53260209348,matched by time,clau
 S059,Claude Code on GitHub,2027-01-02T08:35:22Z,53273032350,matched by time,claude,1,Run Claude Code,success,2027-01-02T08:35:38Z,2027-01-02T09:43:41Z,1.1342,yes
 S060,Claude Code on GitHub,2027-01-02T09:46:17Z,53280322089,linked in the reply,claude,1,Run Claude Code,success,2027-01-02T09:46:31Z,2027-01-02T10:18:03Z,0.5256,yes
 S061,Claude Code on GitHub,2027-01-02T11:27:11Z,53290856095,linked in the reply,claude,1,Run Claude Code,success,2027-01-02T11:27:24Z,2027-01-02T11:37:32Z,0.1689,yes
-S062,Claude Code on GitHub,2027-01-02T11:45:11Z,53292747791,matched by time,claude,1,Run Claude Code,in_progress,2027-01-02T11:45:27Z,,,no (still running)
+S062,Claude Code on GitHub,2027-01-02T11:45:11Z,53292747791,linked in the reply,claude,1,Run Claude Code,success,2027-01-02T11:45:27Z,2027-01-02T12:14:02Z,0.4764,yes
+S063,Claude Code on GitHub,2027-01-02T12:22:51Z,53296806960,linked in the reply,claude,1,Run Claude Code,success,2027-01-02T12:23:04Z,2027-01-02T12:50:37Z,0.4592,yes
+S064,Claude Code on GitHub,2027-01-02T12:22:52Z,53296809523,linked in the reply,claude,1,Run Claude Code,success,2027-01-02T12:23:07Z,2027-01-02T12:43:26Z,0.3386,yes
+S065,Claude Code on GitHub,2027-01-02T12:52:16Z,53299979993,matched by time,claude,1,Run Claude Code,in_progress,2027-01-02T12:52:30Z,,,no (still running)
