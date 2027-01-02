@@ -1101,7 +1101,8 @@ put("hc_clusters", hc["n_clusters"])
 for q_, k_ in [("0.1", "p10"), ("0.5", "median"), ("0.9", "p90")]:
     put(f"hc_size_{k_}", hc["cluster_size"][q_], "{:.0f}")
     for split in ["set", "cluster", "deposited", "paired_random"]:
-        put(f"hc_nn_{split}_{k_}", hc["nn"][split][q_], "{:.2f}" if split != "deposited" else "{:.3f}")
+        v_ = hc["nn"][split][q_]
+        put(f"hc_nn_{split}_{k_}", v_, "{:.3f}" if split == "deposited" or v_ < 0.1 else "{:.2f}")
 rows = []
 for o in ["mae", "rmse", "runtime", "model_size"]:
     f = {"eV": "{:.4f}", "s": "{:.1f}", "parameters": "{:,.0f}"}[UNITS[o]]
