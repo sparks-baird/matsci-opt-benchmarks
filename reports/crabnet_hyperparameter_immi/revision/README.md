@@ -103,7 +103,7 @@ of AI use are in the authors' wording, and Part 2 of `ESM_1.pdf` keeps the edito
 reviewers' comments where prompts and outputs quote them (rows S015, S018, S044 and S057), as
 the authors decided. IMMI limits Technical Articles, including Data
 Descriptors, to 8,000 words and the abstract to 150 to 250 words, without saying what counts.
-Sections 1 to 6 with the figure and table captions have 7,905 words (TeXcount, `texcount
+Sections 1 to 6 with the figure and table captions have 7,748 words (TeXcount, `texcount
 -sub=section -nobib manuscript.tex`: text, headings and captions, without inline math), and the
 abstract has 235. Then, in Editorial Manager:
 

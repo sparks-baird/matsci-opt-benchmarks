@@ -1,7 +1,7 @@
 %DIF 1-9c1-4
 %DIF LATEXDIFF DIFFERENCE FILE
-%DIF DEL manuscript_v0_submitted.tex   Sat Jan  2 09:46:43 2027
-%DIF ADD manuscript.tex                         Sat Jan  2 09:56:12 2027
+%DIF DEL manuscript_v0_submitted.tex   Sat Jan  2 11:45:43 2027
+%DIF ADD manuscript.tex                         Sat Jan  2 11:58:47 2027
 %DIF < %% manuscript_v0_submitted.tex
 %DIF < %% LaTeX transcription of the manuscript as submitted to IMMI
 %DIF < %% (original_submission/CrabNet_Hyperparameters_IMMI_submission.docx),
@@ -480,16 +480,7 @@ depend on 8 to 15 effective elements, whereas under the constraint with $n = 20$
 
 \subsection{\DIFadd{Use of AI tools}}\label{sec:methods-llm}
 
-\DIFadd{ChatGPT (OpenAI) helped review and edit the original manuscript; no record of that use is known. Under the authors' direction, artificial intelligence (AI) tools wrote the code, analyses, figures and text of the revision. The GitHub Copilot coding agent moved the preprint into Springer Nature's LaTeX template and drafted a first plan for the response to the reviewers. Claude Code (Anthropic) found the cross-validation error of Section~\ref{sec:methods-execution}, wrote the corrected code and regenerated the dataset, chose the surrogate with the rule of Section~\ref{sec:methods-paired}, ran the optimizer comparison, made the figures, and drafted the revised text and the response to the reviewers. Edison Scientific's literature agents suggested references and stress-tested the planned responses.
-}
-
-\DIFadd{S.G.B.\ decided to regenerate the dataset, to run the paired runs and allow a new surrogate, which benchmarks and strategies to compare, how to frame the benchmark, and when to publish each version of the dataset. Claude Code made the other decisions under his direction, including the selection rule, the design of the optimizer comparison and the statistical methods. X.Z.\ edited the manuscript. From 29 December 2026 on, a Claude Code session on S.G.B.'s computer turned his short instructions into detailed requests and checked results before submission.
-}
-
-\DIFadd{The tools also made errors that they did not catch at first. From September 2026 to January 2027, Claude Code described the design as a Sobol sequence and gave a completion rate computed as if all 65,536 generated points had been scheduled (Sections~\ref{sec:methods-tools} and~\ref{sec:methods-execution}). The held-out errors in two criteria of its selection rule, and the search it reused to tune the gradient boosting surrogates, came from splits that keep near neighbors of each held-out set in the training data (Section~\ref{sec:tech-validation}).
-}
-
-\DIFadd{Part~2 of the Supplementary Information gives every request to these tools in the public record, word for word (59 sessions, June 2025 to January 2027), with the replies; supplementary Section~S-12 and the declaration of AI use give further detail. The authors reviewed all AI-generated output, edited it where needed, and take full responsibility for the content of this article.
+\DIFadd{We used artificial intelligence (AI) tools extensively and under our direction in the revision of this work. Coding agents wrote the code, analyses and figures of the revision, regenerated the dataset, ran the optimizer comparison, and drafted the revised text and, from the editor's and reviewers' comments, the response letter. The authors set the goals and scope, and the agents worked out most of the details. The agents were Claude Code (Anthropic; Claude Opus 5.5 and 5.6; September 2026 to January 2027) and the GitHub Copilot coding agent (GitHub; models including Anthropic's Claude Opus 4.7 and 4.8; June 2025 to September 2026). They ran in 58 sessions started at the authors' request (44 and 14), with a total agent runtime of about 50 hours. Literature agents of the Edison Scientific platform suggested references and reviewed the planned responses, and ChatGPT (OpenAI) helped review and edit the original manuscript. Part~2 of the Supplementary Information gives the requests in the public record, with the tools' replies. The authors reviewed the article and its supplementary information, edited them where needed, and take full responsibility for their content.
 }
 
 \section{\DIFadd{Data Records}}\label{sec:data-records}
@@ -791,14 +782,7 @@ The authors declare that they have no \DIFdelbegin \DIFdel{known competing finan
 
 \section*{\DIFadd{Declaration of AI use}}
 
-\DIFadd{The authors used the following AI tools. Section~\ref{sec:methods-llm} describes what they did, which decisions were the authors' and which the tools made, and the tools' errors, and Part~2 of the Supplementary Information gives every request in the public record with the tools' posted replies.
-}\begin{itemize}
-\item \textbf{\DIFadd{ChatGPT}} \DIFadd{(OpenAI), through the ChatGPT service: used during the review and editing of the original manuscript. The model and dates were not recorded.
-}\item \textbf{\DIFadd{GitHub Copilot coding agent}} \DIFadd{(GitHub), started from the repository's issues and pull requests, with Anthropic's Claude Opus 4.7 or 4.8 where a model was chosen (5 and 2 sessions) and GitHub's default model otherwise (7 sessions, model not recorded); 14 sessions from 4 June 2025 to 25 September 2026: a first analysis of version 1 of the data, the LaTeX version of the manuscript, updated references, a search for suggested reviewers, and a first plan for the response to the reviewers.
-}\item \textbf{\DIFadd{Claude Code}} \DIFadd{(Anthropic): as a GitHub Action started from the repository's issues and pull requests (27 sessions, 25 September 2026 to 2 January 2027); as the same GitHub Action connected to the Brigham Young University Office of Research Computing cluster (12 sessions, 26 September 2026 to 1 January 2027), in both cases with Claude Opus 5.5, the model named in the commits of 31 of these sessions (the others made no commits, so the record names no model); and from the command line on S.G.B.'s computer, with Claude Opus 5.5 and 5.6 (commits on 2 days, 26 September 2026 and 1 January 2027; from 29 December 2026 to 2 January 2027 a session with Claude Opus 5.6 also wrote 18 of the requests from S.G.B.'s shorter instructions, checked results and merged pull requests with his approval). Claude Code found the cross-validation error in the code that generated version 1, wrote the corrected code and the scripts that regenerated the dataset, ran the computations, wrote the rule for choosing the surrogate and chose the surrogate with it, designed and ran the optimizer comparison, made the figures, drafted the revised text and the response to the reviewers, and published versions 2 and 3 of the dataset on Zenodo after S.G.B.\ approved each one.
-}\item \textbf{\DIFadd{Edison Scientific platform}} \DIFadd{(Edison Scientific), literature agents run from the Copilot and Claude Code sessions (3 tasks with files in the repository, 1 June 2026 to 25 September 2026, one of them with the job }\texttt{\DIFadd{job-futurehouse-paperqa3}}\DIFadd{; one earlier search on 6 May 2026 left no task file): updated references, a reference for the fidelity analogy, a critical review of the planned responses to the reviewers, and suggested reviewers.
-}\end{itemize}
-\DIFadd{The editor's and reviewers' comments were given to these tools to plan and draft the response. The authors reviewed and edited all AI-generated content and accept full responsibility for the published material}\DIFaddend .
+\DIFadd{During the preparation of this work, the authors used Claude Code (Anthropic), the GitHub Copilot coding agent (GitHub), the Edison Scientific platform and ChatGPT (OpenAI) for code, analysis, figures, literature searches, and drafting and editing text. Section~\ref{sec:methods-llm} describes the extent of this use, and Part~2 of the Supplementary Information gives the requests in the public record. The authors reviewed the article and its supplementary information, edited them where needed, and take full responsibility for their content}\DIFaddend .
 
 
 \bibliography{references}
