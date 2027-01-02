@@ -1044,6 +1044,15 @@ def main():
         for who in ("claude", "copilot", "local", "people"):
             values[f"pf_{g}_{who}"] = pf.get(f"pf_{g}_{who}", 0)
     values["pf_analysis_scripts_people_last"] = pf_last.get("pf_analysis_scripts_people", "")
+    for g in ("manuscript", "response_letter", "figures", "analysis_scripts"):
+        values[f"pf_{g}_all"] = sum(values[f"pf_{g}_{w}"] for w in ("claude", "copilot", "local", "people"))
+    # each ISO date also as "4 June 2025" and "June 2025", for the LaTeX statements
+    for k, v in list(values.items()):
+        if isinstance(v, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+            month = ["January", "February", "March", "April", "May", "June", "July", "August",
+                     "September", "October", "November", "December"][int(v[5:7]) - 1]
+            values[k + "_text"] = f"{int(v[8:])} {month} {v[:4]}"
+            values[k + "_month"] = f"{month} {v[:4]}"
     extra_path = os.path.join(HERE, "data", "extra-values.json")
     if os.path.exists(extra_path):
         values.update(json.load(open(extra_path)))
@@ -1066,6 +1075,13 @@ def main():
     values.update(period_values(sessions))
     hp = os.path.join(HERE, "text", "history.html")
     values["history"] = fill(open(hp, encoding="utf-8").read(), values) if os.path.exists(hp) else ""
+    # the Copilot session that ran the Edison search of May 2026 that left no task file
+    by_sid = {s["sid"]: s for s in sessions}
+    d = by_sid[ROW_OF[("row", "4392375458")]]["date"]
+    values["edison_nofile_date"] = d
+    values["edison_nofile_date_text"] = (f"{int(d[8:])} " + ["January", "February", "March", "April", "May", "June",
+                                         "July", "August", "September", "October", "November",
+                                         "December"][int(d[5:7]) - 1] + f" {d[:4]}")
     for tp in sorted(glob.glob(os.path.join(HERE, "text", "statement-*.tex"))):
         def tsub(m):
             if m.group(1) not in values:
