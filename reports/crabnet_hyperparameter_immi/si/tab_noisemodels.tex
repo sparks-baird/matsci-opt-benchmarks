@@ -1,0 +1,11 @@
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Model & MAE CRPS (eV) & cov.\ 80\% & cov.\ 90\% & Runtime CRPS (s) & cov.\ 80\% & cov.\ 90\% \\
+\midrule
+M1, rank-conditioned & 0.0172 & 33\% & 43\% & 6.57 & 38\% & 51\% \\
+M1, ranks on [0.2, 1] & 0.0171 & 41\% & 42\% & 6.48 & 50\% & 50\% \\
+M1, recentered & 0.0170 & 33\% & 42\% & 6.47 & 38\% & 49\% \\
+M2, constant Gaussian & 0.0158 & 68\% & 77\% & 6.75 & 84\% & 89\% \\
+M3, heteroskedastic Gaussian & 0.0159 & 52\% & 63\% & 6.07 & 58\% & 69\% \\
+\bottomrule
+\end{tabular}

@@ -74,26 +74,52 @@ FEATURES = [
     "elem_prop_onehot",
 ]  # fmt: skip
 
+# search space of version 1: get_parameters() in src/.../crabnet_hyperparameter/core.py at
+# release v0.2.1 (the same bounds as utils/parameters.py today)
+PARAMETERS = [
+    {"name": "N", "type": "range", "bounds": [1, 10]},
+    {"name": "alpha", "type": "range", "bounds": [0.0, 1.0]},
+    {"name": "d_model", "type": "range", "bounds": [100, 1024]},
+    {"name": "dim_feedforward", "type": "range", "bounds": [1024, 4096]},
+    {"name": "dropout", "type": "range", "bounds": [0.0, 1.0]},
+    {"name": "emb_scaler", "type": "range", "bounds": [0.0, 1.0]},
+    {"name": "eps", "type": "range", "bounds": [1e-7, 1e-4]},
+    {"name": "epochs_step", "type": "range", "bounds": [5, 20]},
+    {"name": "fudge", "type": "range", "bounds": [0.0, 0.1]},
+    {"name": "heads", "type": "range", "bounds": [1, 10]},
+    {"name": "k", "type": "range", "bounds": [2, 10]},
+    {"name": "lr", "type": "range", "bounds": [1e-4, 6e-3]},
+    {"name": "pe_resolution", "type": "range", "bounds": [2500, 10000]},
+    {"name": "ple_resolution", "type": "range", "bounds": [2500, 10000]},
+    {"name": "pos_scaler", "type": "range", "bounds": [0.0, 1.0]},
+    {"name": "weight_decay", "type": "range", "bounds": [0.0, 1.0]},
+    {"name": "batch_size", "type": "range", "bounds": [32, 256]},
+    {"name": "out_hidden4", "type": "range", "bounds": [32, 512]},
+    {"name": "betas1", "type": "range", "bounds": [0.5, 0.9999]},
+    {"name": "betas2", "type": "range", "bounds": [0.5, 0.9999]},
+    {"name": "bias", "type": "choice", "values": [False, True]},
+    {"name": "criterion", "type": "choice", "values": ["RobustL1", "RobustL2"]},
+    {"name": "elem_prop", "type": "choice", "values": ["mat2vec", "magpie", "onehot"]},
+    {"name": "train_frac", "type": "range", "bounds": [0.01, 1.0]},
+]
+CONSTRAINTS = ["betas1 <= betas2", "emb_scaler + pos_scaler <= 1.0"]
+
 # %% design: the version 1 design as Ax 0.2.10 returns it
 if MODE == "design":
     import pandas as pd
-    from ax import __version__ as ax_version
+    from importlib.metadata import version
     from ax.modelbridge.factory import get_sobol
     from ax.service.ax_client import AxClient
 
-    sys.path.insert(0, str(ROOT / "src"))
-    from matsci_opt_benchmarks.crabnet_hyperparameter.utils.parameters import get_parameters
-
-    assert ax_version == "0.2.10", ax_version
-    parameters, constraints = get_parameters()
+    assert version("ax-platform") == "0.2.10", version("ax-platform")
     # as in scripts/crabnet_hyperparameter/crabnet_hyperparameter_submitit.py (v0.2.1)
     ax_client = AxClient()
     ax_client.create_experiment(
         name="crabnet_sobol",
-        parameters=parameters,
+        parameters=PARAMETERS,
         objective_name="mae",
         minimize=True,
-        parameter_constraints=constraints,
+        parameter_constraints=CONSTRAINTS,
     )
     m = get_sobol(ax_client.experiment.search_space, fallback_to_sample_polytope=True, seed=42)
     gr = m.gen(n=2**16)
@@ -138,3 +164,677 @@ if MODE == "cv":
         out[f"fold_{name}"] = fold
     out.to_parquet(DATA / "cv_heldout.parquet", index=False)
     sys.exit()
+
+# %% build: common settings
+import ast
+import re
+import subprocess
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+from scipy import stats  # noqa: E402
+from scipy.stats import qmc  # noqa: E402
+from sklearn.neighbors import NearestNeighbors  # noqa: E402
+
+plt.rcParams.update(
+    {
+        "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8, "legend.fontsize": 7,
+        "xtick.labelsize": 7, "ytick.labelsize": 7, "axes.spines.top": False,
+        "axes.spines.right": False, "pdf.fonttype": 42, "axes.edgecolor": "#666666",
+        "xtick.color": "#666666", "ytick.color": "#666666", "text.color": "#191919",
+        "axes.labelcolor": "#191919", "lines.linewidth": 1.5, "legend.frameon": False,
+        "savefig.bbox": "tight", "savefig.pad_inches": 0.02,
+    }
+)  # fmt: skip
+C = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+GREY = "#666666"
+REV = HERE / "revision"
+OPT = REV / "optimizer_comparison" / "results"
+V = {}  # in-text values, written to si/numbers.tex
+
+
+def put(key, value, fmt="{:,}"):
+    text = fmt.format(value) if isinstance(fmt, str) else fmt(value)
+    V[key] = "$-$" + text[1:] if text.startswith("-") else text
+    return value
+
+
+def tt(name):
+    return "\\texttt{" + str(name).replace("_", "\\_") + "}"
+
+
+def table(name, spec, header, rows):
+    lines = [f"\\begin{{tabular}}{{{spec}}}", "\\toprule", " & ".join(header) + " \\\\", "\\midrule"]
+    for r in rows:
+        lines.append(r if isinstance(r, str) else " & ".join(str(c) for c in r) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    (SI / f"tab_{name}.tex").write_text("\n".join(lines) + "\n")
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True).stdout
+
+
+def pct(x, d=1):
+    return f"{100 * x:.{d}f}\\%"
+
+
+v2 = pd.read_parquet(V2_TABLE)
+v1 = pd.read_csv(deposited("v1", "sobol_regression.csv"), low_memory=False)
+NUM = [p["name"] for p in PARAMETERS if p["type"] == "range"]  # 20 hyperparameters and train_frac
+BOUNDS = {p["name"]: p["bounds"] for p in PARAMETERS if p["type"] == "range"}
+INT = [n for n, b in BOUNDS.items() if all(isinstance(x, int) for x in b)]
+sets = v2.drop_duplicates("set_id").set_index("set_id").sort_index()
+
+# %% S-1 search space
+src = (ROOT / "src/matsci_opt_benchmarks/crabnet_hyperparameter/utils/parameters.py").read_text()
+tree = ast.parse(src)
+fn = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+DEFAULTS = next(
+    ast.literal_eval(a.value)
+    for a in ast.walk(fn["matbench_metric_calculator"])
+    if isinstance(a, ast.Assign) and getattr(a.targets[0], "id", "") == "parameterization"
+)
+USER_RANGES = next(
+    ast.literal_eval(a.value)
+    for a in ast.walk(fn["userparam_to_crabnetparam"])
+    if isinstance(a, ast.Assign) and getattr(a.targets[0], "id", "") == "crabnet_hyperparam"
+)
+MEANING = {
+    "N": "number of attention layers",
+    "alpha": "Lookahead step size",
+    "d_model": "model dimension; rounded to a multiple of the (even) number of heads",
+    "dim_feedforward": "width of the feed-forward sublayers",
+    "dropout": "dropout probability",
+    "emb_scaler": "weight of the element embedding",
+    "eps": "optimizer epsilon",
+    "epochs_step": "training epochs divided by four",
+    "fudge": "random perturbation of element fractions in training",
+    "heads": "attention heads; odd values are raised by one",
+    "k": "Lookahead synchronization period",
+    "lr": "learning rate",
+    "pe_resolution": "resolution of the fractional encoding",
+    "ple_resolution": "resolution of the log fractional encoding",
+    "pos_scaler": "weight of the fractional encoding; the log encoding gets 1 minus both weights",
+    "weight_decay": "weight decay",
+    "batch_size": "batch size",
+    "out_hidden4": "last hidden width of the output network (widths 8, 4, 2, 1 times it)",
+    "betas1": "first optimizer beta",
+    "betas2": "second optimizer beta",
+    "bias": "CrabNet bias flag",
+    "criterion": "loss function",
+    "elem_prop": "element featurization",
+    "train_frac": "fraction of each training fold used (fidelity)",
+}
+
+
+def fmt_num(x):
+    if isinstance(x, bool) or isinstance(x, str):
+        return tt(x)
+    if x != 0 and (abs(x) < 1e-3 or abs(x) >= 1e5):
+        m, e = f"{x:.0e}".split("e")
+        return f"${m}\\times10^{{{int(e)}}}$" if m != "1" else f"$10^{{{int(e)}}}$"
+    return f"{x:,}" if isinstance(x, int) else f"{x:g}"
+
+
+rows = []
+for p in PARAMETERS:
+    n = p["name"]
+    if p["type"] == "range":
+        kind = "int" if n in INT else "float"
+        rng_txt = f"{fmt_num(p['bounds'][0])} to {fmt_num(p['bounds'][1])}"
+    else:
+        kind = "bool" if n == "bias" else "choice"
+        rng_txt = ", ".join(tt(v) for v in p["values"])
+    rows.append([tt(n), kind, rng_txt, fmt_num(DEFAULTS[n]), MEANING[n]])
+table(
+    "space",
+    "@{}l l l l >{\\raggedright\\arraybackslash}p{0.36\\linewidth}@{}",
+    ["Input", "Type", "Range", "Default", "Meaning"],
+    rows,
+)
+put("n_numeric", len(NUM) - 1)
+put("n_int", len([n for n in INT if n != "train_frac"]))
+put("defaults_scaler_sum", DEFAULTS["emb_scaler"] + DEFAULTS["pos_scaler"], "{:g}")
+put("fudge_user_max", USER_RANGES["fudge"][1], "{:g}")
+put("fudge_max", BOUNDS["fudge"][1], "{:g}")
+ok1 = (v2["betas1"] <= v2["betas2"]).all()
+ok2 = (v2["emb_scaler"] + v2["pos_scaler"] <= 1 + 1e-12).all()
+assert ok1 and ok2
+
+# PseudoCrab tiers (src/matsci_opt_benchmarks/crabnet_hyperparameter/core.py) and the
+# hyperparameters that userparam_to_crabnetparam (seed 50) maps x1 to xn onto
+TIERS = [
+    ("PseudoCrabBasic", 3, [], "none", "MAE"),
+    ("PseudoCrabModerate", 5, [2], "sum", "MAE"),
+    ("PseudoCrabAdvanced", 10, [2], "sum", "MAE"),
+    ("PseudoCrabPerformance", 20, [2, 2, 3], "sum", "MAE, RMSE, model size, runtime"),
+]
+core = (ROOT / "src/matsci_opt_benchmarks/crabnet_hyperparameter/core.py").read_text()
+rows = []
+for name, n, cats, con, objs in TIERS:
+    block = core.split(f"class {name}(PseudoCrab):")[1].split("class ")[0]
+    assert f"n_float_params={n}," in block.replace(" ", "").replace("n_float_params=", "n_float_params=")
+    mapped = np.random.default_rng(50).choice(list(USER_RANGES), size=n, replace=False)
+    unmapped = [k for k in USER_RANGES if k not in mapped]
+    rows.append(
+        [
+            tt(name), n, len(cats), "$\\sum x_i \\le 1$" if con == "sum" else "none", objs,
+            ", ".join(tt(m) for m in mapped), len(unmapped),
+        ]
+    )  # fmt: skip
+table(
+    "tiers",
+    "@{}l c c l >{\\raggedright\\arraybackslash}p{0.13\\linewidth} >{\\raggedright\\arraybackslash}p{0.36\\linewidth} c@{}",
+    ["Class", "$n$", "Cat.", "Constraint", "Objectives", "Inputs $x_1$ to $x_n$ set (in order)", "Fixed"],
+    rows,
+)
+
+# %% S-1 design: how the version 1 points were drawn
+design = pd.read_csv(DATA / "v1_design.csv.gz")
+put("design_arms", len(design))
+put("design_kept", int(design["kept_in_param_df"].sum()))
+m = 2**16
+put("kept_expected", m * (1 - (1 - 1 / m) ** m), "{:,.0f}")
+put("kept_sd", np.sqrt(m * np.exp(-1) * (1 - 2 * np.exp(-1))), "{:.0f}")
+u = qmc.Sobol(len(NUM), seed=0).random(2**18)
+idx = {n: i for i, n in enumerate(NUM)}
+ok = (u[:, idx["betas1"]] <= u[:, idx["betas2"]]) & (u[:, idx["emb_scaler"]] + u[:, idx["pos_scaler"]] <= 1)
+put("acceptance", ok.mean(), "{:.3f}")
+put("draws_needed", m / ok.mean(), "{:,.0f}")
+put("max_draws", 10000)
+ref = u[ok][: len(sets)].copy()
+for n in INT:  # Ax rounds integer inputs
+    lo, hi = BOUNDS[n]
+    ref[:, idx[n]] = (np.round(lo + ref[:, idx[n]] * (hi - lo)) - lo) / (hi - lo)
+
+
+def unit(df):
+    return np.column_stack([(df[n].astype(float) - BOUNDS[n][0]) / (BOUNDS[n][1] - BOUNDS[n][0]) for n in NUM])
+
+
+nn = {}
+for key, X in [
+    ("deposited", unit(sets)),
+    ("hitandrun", unit(design[design["kept_in_param_df"]])),
+    ("sobol", ref),
+]:
+    dist = NearestNeighbors(n_neighbors=2).fit(X).kneighbors(X)[0][:, 1]
+    nn[key] = dist
+    put(f"nn_{key}_median", np.median(dist), "{:.3f}")
+    put(f"nn_{key}_n", len(X))
+put("nn_ratio", np.median(nn["sobol"]) / np.median(nn["deposited"]), "{:.0f}")
+ks = {n: stats.ks_2samp(sets[n], design.loc[design["kept_in_param_df"], n]).statistic for n in NUM}
+put("ks_design_median", np.median(list(ks.values())), "{:.3f}")
+put("ks_design_max", max(ks.values()), "{:.3f}")
+put("ks_design_max_name", tt(max(ks, key=ks.get)), "{}")
+
+fig, ax = plt.subplots(figsize=(3.4, 2.3))
+bins = np.logspace(-3.5, 0.3, 60)
+for (key, label), c in zip(
+    [("deposited", "deposited sets"), ("hitandrun", "hit-and-run, regenerated"), ("sobol", "Sobol with rejection")], C
+):
+    ax.hist(nn[key], bins=bins, histtype="step", color=c, lw=1.5, label=label)
+ax.set_xscale("log")
+ax.set_xlabel("distance to the nearest other point (unit cube)")
+ax.set_ylabel("points")
+ax.legend(loc="upper left")
+fig.savefig(SI / "fig_design_nn.pdf")
+plt.close(fig)
+
+# %% S-2 and S-3: the two version 1 sessions and their run record
+SCRIPT = "scripts/crabnet_hyperparameter/crabnet_hyperparameter_submitit.py"
+setting = {}
+for key, commit in [("A", "b3b5839"), ("B", "2cd002b")]:
+    text = git("show", f"{commit}:{SCRIPT}")
+    prod = text.split("# PRODUCTION PARAMETERS")[1]
+    setting[key] = {
+        "commit": commit,
+        "date": git("log", "-1", "--format=%ad", "--date=format:%Y-%m-%d", commit).strip(),
+        "repeats": int(re.search(r"num_repeats = (\d+)", prod).group(1)),
+        "batch": int(re.search(r"batch_size = (\d+)", prod).group(1)),
+        "minutes_per_run": float(re.search(r"walltime_min = int\(round\(\(([\d.]+) \* batch_size\)", prod).group(1)),
+    }
+    s = setting[key]
+    s["walltime"] = int(round(s["minutes_per_run"] * s["batch"] + 3))
+    for k in ["commit", "date", "repeats", "batch", "walltime"]:
+        put(f"v1{key}_{k}", s[k], "{}" if k in ["commit", "date"] else "{:,}")
+    put(f"v1{key}_minutes_per_run", s["minutes_per_run"], "{:g}")
+    put(f"v1{key}_sched_per_point", s["repeats"] ** 2)
+assert "partition = \"notchpeak-gpu-guest\"" in text and "slurm_mem_per_gpu=11000" in text
+
+v1["session"] = v1["session_id"].str[:8]
+v1["time"] = pd.to_datetime(v1["timestamp"], unit="s", utc=True)
+sess = v1.groupby("session").agg(
+    start=("time", "min"), end=("time", "max"), runs=("time", "size"), tf=("train_frac", "min")
+).sort_values("start")
+sess["test"] = sess["tf"] < 0.005
+prod_ids = list(sess.index[~sess["test"]])
+assert len(prod_ids) == 2
+A, B = prod_ids
+runs1 = v1[v1["session"].isin(prod_ids)].copy()
+runs1["bias"] = runs1["bias"].astype(str).str.lower()
+runs1["key"] = pd.util.hash_pandas_object(runs1[HP].round(12), index=False)
+per = runs1.groupby("key").agg(nA=("session", lambda x: (x == A).sum()), nB=("session", lambda x: (x == B).sum()))
+per = per.join(runs1.groupby("key")[HP].first())
+rtA = runs1[runs1["session"] == A].groupby("key")["runtime"].mean()
+per["rtA"] = rtA
+assert len(per) == len(sets)
+put("v1_test_runs", int(sess.loc[sess["test"], "runs"].sum()))
+put("v1_test_sessions", int(sess["test"].sum()))
+for key, sid in [("A", A), ("B", B)]:
+    r = sess.loc[sid]
+    put(f"v1{key}_start", r["start"].strftime("%Y-%m-%d %H:%M"), "{}")
+    put(f"v1{key}_end", r["end"].strftime("%Y-%m-%d %H:%M"), "{}")
+    put(f"v1{key}_days", (r["end"] - r["start"]).total_seconds() / 86400, "{:.1f}")
+    put(f"v1{key}_runs", int(r["runs"]))
+    put(f"v1{key}_points", int((per[f"n{key}"] > 0).sum()))
+    put(f"v1{key}_maxper", int(per[f"n{key}"].max()))
+put("v1_test_start", sess.loc[sess["test"], "start"].min().strftime("%Y-%m-%d %H:%M"), "{}")
+put("v1_points", len(per))
+a_done = per["nA"] > 0
+both = a_done & (per["nB"] > 0)
+b_only = ~a_done & (per["nB"] > 0)
+put("v1_both", int(both.sum()))
+put("v1_a_only", int((a_done & (per["nB"] == 0)).sum()))
+put("v1_b_only", int(b_only.sum()))
+p0 = (per.loc[a_done, "nB"] == 0).mean()  # a point scheduled in B that got no completed B run
+n_not_a = b_only.sum() / (1 - p0)  # points scheduled but without a completed A run
+D = a_done.sum() + n_not_a
+put("v1_p0", p0, lambda x: f"{100 * x:.2f}\\%")
+put("v1_D", D, "{:,.0f}")
+put("v1_unseen", D - len(per), "{:.0f}")
+put("v1_sched", 5 * D, "{:,.0f}")
+put("v1A_sched", D, "{:,.0f}")
+put("v1B_sched", 4 * D, "{:,.0f}")
+pA = a_done.sum() / D
+pB = sess.loc[B, "runs"] / (4 * D)
+put("v1A_done", pA, pct)
+put("v1B_done", pB, pct)
+put("v1_done", (sess.loc[A, "runs"] + sess.loc[B, "runs"]) / (5 * D), pct)
+put("v1_dropped", len(design) - D, "{:,.0f}")
+put("v1_dropped_share", (len(design) - D) / len(design), pct)
+# the submitted and first revised texts: all 65,536 points treated as scheduled five times
+put("old_sched", 5 * 2**16)
+put("old_done_share", (sess["runs"].sum()) / (5 * 2**16), pct)
+put("old_missing_share", 1 - len(per) / 2**16, pct)
+put("v1_all_runs", int(sess["runs"].sum()))
+
+# the number of completed session-B runs of points completed in session A, against a binomial
+nb = per.loc[a_done, "nB"]
+pb = nb.mean() / 4
+put("v1_pb_given_a", pb, pct)
+obs = nb.value_counts().reindex(range(5), fill_value=0)
+exp = stats.binom.pmf(range(5), 4, pb) * a_done.sum()
+table(
+    "binomial",
+    "@{}lrrrrr@{}",
+    ["Completed session B runs", "0", "1", "2", "3", "4"],
+    [
+        ["Points, observed"] + [f"{int(o):,}" for o in obs],
+        ["Points, binomial"] + [f"{e:,.0f}" for e in exp],
+    ],
+)
+chi2 = stats.chisquare(obs[1:].to_numpy(), exp[1:] / exp[1:].sum() * obs[1:].sum())
+put("binom_chi2_p", chi2.pvalue, "{:.2g}")
+
+# runtime: per-run completion in session B by tenth of the session-A runtime
+dec = pd.qcut(per.loc[a_done, "rtA"], 10, labels=False)
+by_dec = (per.loc[a_done, "nB"] / 4).groupby(dec).mean()
+put("rt_dec_fast", by_dec.iloc[0], pct)
+put("rt_dec_slow", by_dec.iloc[-1], pct)
+put("rt_dec_min", by_dec.min(), pct)
+put("rt_dec_max", by_dec.max(), pct)
+rho_rt = stats.spearmanr(per.loc[a_done, "rtA"], per.loc[a_done, "nB"])
+put("rt_rho", rho_rt.statistic, "{:.3f}")
+edges = per.loc[a_done, "rtA"].quantile(np.linspace(0, 1, 11)).to_numpy()
+put("rt_slow_edge", edges[-2], "{:,.0f}")
+put("rt_fast_edge", edges[1], "{:,.0f}")
+
+# hyperparameters: points completed only in session B against points completed in both
+smd = {}
+for n in HP:
+    x = per[n]
+    if n in ["bias", "criterion", "elem_prop"]:
+        for level in sorted(x.unique()):
+            xi = (x == level).astype(float)
+            smd[f"{n}={level}"] = (xi[b_only].mean() - xi[both].mean()) / xi.std()
+    else:
+        smd[n] = (x[b_only].mean() - x[both].mean()) / x.std()
+smd = pd.Series(smd)
+se_smd = np.sqrt(1 / b_only.sum() + 1 / both.sum())
+put("smd_max", smd.abs().max(), "{:.3f}")
+put("smd_max_name", tt(smd.abs().idxmax().split("=")[0]), "{}")
+put("smd_se", se_smd, "{:.3f}")
+put("smd_n_out", int((smd.abs() > 2 * se_smd).sum()))
+put("smd_n", len(smd))
+v1rt = runs1.groupby("key")["runtime"].median()
+put("rt_both_median_any", v1rt[both].median(), "{:.0f}")
+put("rt_bonly_median_any", v1rt[b_only].median(), "{:.0f}")
+
+fig, axs = plt.subplots(1, 3, figsize=(7.0, 2.2), gridspec_kw={"width_ratios": [1, 1, 1.3]})
+ax = axs[0]
+ax.bar(np.arange(5) - 0.2, obs, width=0.4, color=C[0], label="observed")
+ax.bar(np.arange(5) + 0.2, exp, width=0.4, color=C[1], label="binomial")
+ax.set_xlabel("completed session B runs")
+ax.set_ylabel("points completed in session A")
+ax.legend()
+ax.set_title("(a)", loc="left")
+ax = axs[1]
+ax.plot(np.arange(1, 11), 100 * by_dec.to_numpy(), "o-", color=C[0], ms=4)
+ax.axhline(100 * pb, color=GREY, ls="--", lw=1)
+ax.set_ylim(70, 90)
+ax.set_xticks(range(1, 11))
+ax.set_xlabel("tenth of session A runtime (1 = fastest)")
+ax.set_ylabel("session B runs completed (%)")
+ax.set_title("(b)", loc="left")
+ax = axs[2]
+order = smd.sort_values()
+ax.axvspan(-2 * se_smd, 2 * se_smd, color="#e6e6e6", lw=0)
+ax.plot(order.to_numpy(), np.arange(len(order)), "o", color=C[0], ms=3)
+ax.set_yticks(np.arange(len(order)))
+ax.set_yticklabels([s.replace("_", " ") for s in order.index], fontsize=5)
+ax.axvline(0, color=GREY, lw=0.8)
+ax.set_xlabel("standardized difference, B only minus both")
+ax.set_title("(c)", loc="left")
+fig.savefig(SI / "fig_run_record.pdf")
+plt.close(fig)
+
+# %% S-2: version 2 campaign
+runs = v2
+put("v2_runs", len(runs))
+put("v2_sets", len(sets))
+put("v2_a100", int((runs["gpu"] == A100).sum()))
+put("v2_other", int((runs["gpu"] != A100).sum()))
+gpu_counts = runs["gpu"].value_counts()
+put("v2_l40s", int(gpu_counts.get("NVIDIA L40S", 0)))
+put("v2_p100", int(gpu_counts.get("Tesla P100-PCIE-16GB", 0)))
+put("v2_gpu_days", runs.loc[runs["gpu"] == A100, "runtime"].sum() / 86400, "{:.1f}")
+put("v1_gpu_days", runs["v1_runtime"].sum() / 86400, "{:.0f}")
+put("v1_runtime_max", runs["v1_runtime"].max(), "{:,.0f}")
+put("v1_runs_over_hour", int((runs["v1_runtime"] > 3600).sum()))
+put("v2_runtime_max", runs["runtime"].max(), "{:,.0f}")
+a100 = runs["gpu"] == A100
+put("rt_ratio_a100", (runs.loc[a100, "runtime"] / runs.loc[a100, "v1_runtime"]).median(), "{:.2f}")
+put("v2_seed_unique", runs["sample_seed"].nunique())
+rep = v2.groupby("set_id").size()
+put("rep_mean", rep.mean(), "{:.2f}")
+for k in range(1, 6):
+    put(f"rep_{k}", int((rep == k).sum()))
+sbatch = (ROOT / "scripts/crabnet_hyperparameter/byu_rc/rerun.sbatch").read_text()
+for opt in ["time", "ntasks", "mem", "qos"]:
+    mt = re.search(rf"#SBATCH --{opt}[= ]([^\s]+)", sbatch)
+    put(f"sbatch_{opt}", mt.group(1) if mt else "", "{}")
+envsh = (ROOT / "scripts/crabnet_hyperparameter/byu_rc/setup_env.sh").read_text()
+for pkg, pat in [
+    ("torch", r"torch==([\w.+]+)"), ("crabnet", r"crabnet==([\w.]+)"),
+    ("sklearn", r"scikit-learn==([\w.]+)"), ("matbench", r"matbench==([\w.]+)"),
+    ("python", r"python[= ]?(3\.\d+)"),
+]:  # fmt: skip
+    mt = re.search(pat, envsh)
+    put(f"env_{pkg}", mt.group(1) if mt else "??", "{}")
+
+# %% S-4 the cross-validation error of version 1
+old = git("show", "v0.2.1:src/matsci_opt_benchmarks/crabnet_hyperparameter/core.py").splitlines()
+new = (ROOT / "src/matsci_opt_benchmarks/crabnet_hyperparameter/utils/parameters.py").read_text().splitlines()
+
+
+def excerpt(lines, start, stop):
+    i = next(k for k, s in enumerate(lines) if start in s)
+    j = next(k for k in range(i, len(lines)) if stop in lines[k])
+    keep = [s for s in lines[i : j + 1] if s.strip() and not s.strip().startswith("#")]
+    indent = min(len(s) - len(s.lstrip()) for s in keep)
+    return "\n".join(s[indent:] for s in keep) + "\n"
+
+
+code_v1 = excerpt(old, "cb = CrabNet(**correct_parameterization(parameterization))", "task.record(fold, predictions)")
+code_v1 = [s for s in code_v1.splitlines() if not s.startswith(("try:", "mb = "))]
+code_v1 = "\n".join(code_v1[:1] + [s[4:] for s in code_v1[1:]]) + "\n"
+(SI / "code_v1.txt").write_text(code_v1)
+i0 = next(k for k, s in enumerate(new) if "def matbench_metric_calculator" in s)
+(SI / "code_v2.txt").write_text(excerpt(new[i0:], "for task in mb.tasks:", "task.record(fold, predictions)"))
+put("v1_tag", "v0.2.1", "{}")
+put("fix_commit", "455babd", "{}")
+put("fix_date", git("log", "-1", "--format=%ad", "--date=format:%Y-%m-%d", "455babd").strip(), "{}")
+
+both1 = v1.loc[v2["v1_row"].to_numpy(), ["mae", "rmse", "runtime"]].to_numpy()
+cmp_ = v2[["set_id", "train_frac", "mae", "rmse", "runtime", "gpu"]].copy()
+cmp_[["v1_mae", "v1_rmse", "v1_runtime"]] = both1
+assert np.allclose(cmp_["v1_runtime"], v2["v1_runtime"])
+for o in ["mae", "rmse"]:
+    put(f"cv_run_ratio_{o}", (cmp_[o] / cmp_[f"v1_{o}"]).median(), "{:.3f}")
+    put(f"cv_run_up_{o}", (cmp_[o] > cmp_[f"v1_{o}"]).mean(), pct)
+    put(f"cv_v1_min_{o}", cmp_[f"v1_{o}"].min(), "{:.3f}")
+    put(f"cv_v1_max_{o}", cmp_[f"v1_{o}"].max(), "{:.3f}")
+    put(f"cv_v2_min_{o}", cmp_[o].min(), "{:.3f}")
+    put(f"cv_v2_max_{o}", cmp_[o].max(), "{:.3f}")
+sm = cmp_.groupby("set_id").agg(
+    tf=("train_frac", "first"), mae=("mae", "mean"), rmse=("rmse", "mean"), v1_mae=("v1_mae", "mean"), v1_rmse=("v1_rmse", "mean")
+)
+sm["runtime"] = cmp_[cmp_["gpu"] == A100].groupby("set_id")["runtime"].mean()
+sm["v1_runtime"] = cmp_.groupby("set_id")["v1_runtime"].mean()
+for o in ["mae", "rmse", "runtime"]:
+    if o != "runtime":
+        put(f"cv_set_ratio_{o}", (sm[o] / sm[f"v1_{o}"]).median(), "{:.3f}")
+    put(f"cv_set_rho_{o}", stats.spearmanr(sm[o], sm[f"v1_{o}"], nan_policy="omit").statistic, "{:.3f}")
+k5 = int(round(0.05 * len(sm)))
+put("cv_k5", k5)
+put("cv_k5_kept", len(set(sm["v1_mae"].nsmallest(k5).index) & set(sm["mae"].nsmallest(k5).index)))
+b1 = sm["v1_mae"].idxmin()
+put("cv_best_v1_v1", sm.loc[b1, "v1_mae"], "{:.3f}")
+put("cv_best_v1_v2", sm.loc[b1, "mae"], "{:.3f}")
+put("cv_best_v1_rank_v2", int(sm["mae"].rank(method="min")[b1]))
+b2 = sm["mae"].idxmin()
+put("cv_best_v2_v2", sm.loc[b2, "mae"], "{:.3f}")
+put("cv_best_v2_v1", sm.loc[b2, "v1_mae"], "{:.3f}")
+put("cv_best_v2_rank_v1", int(sm["v1_mae"].rank(method="min")[b2]))
+BINS = [0.01, 0.1, 0.3, 0.7, 1.0000001]
+sm["bin"] = pd.cut(sm["tf"], BINS, right=False)
+rows = []
+for b, g in sm.groupby("bin", observed=True):
+    lo, hi = b.left, min(b.right, 1.0)
+    rows.append(
+        [
+            f"{lo:g} to {hi:g}", f"{len(g):,}", f"{g['v1_mae'].median():.3f}", f"{g['mae'].median():.3f}",
+            f"{(g['mae'] / g['v1_mae']).median():.3f}", f"{(g['rmse'] / g['v1_rmse']).median():.3f}",
+        ]
+    )  # fmt: skip
+table(
+    "cverror",
+    "@{}lrrrrr@{}",
+    ["\\texttt{train\\_frac}", "Sets", "MAE v1 (eV)", "MAE v2 (eV)", "MAE ratio", "RMSE ratio"],
+    rows,
+)
+folds = [v2[f"fold{i}_mae"].median() for i in range(5)]
+for i, f in enumerate(folds):
+    put(f"fold{i}_median", f, "{:.3f}")
+
+fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.3))
+ax = axs[0]
+edges = np.linspace(0.01, 1.0, 21)
+mid = 0.5 * (edges[1:] + edges[:-1])
+for o, c in [("mae", C[0]), ("rmse", C[1])]:
+    r = (sm[o] / sm[f"v1_{o}"]).groupby(pd.cut(sm["tf"], edges, include_lowest=True), observed=False)
+    q = r.quantile([0.25, 0.5, 0.75]).unstack()
+    ax.fill_between(mid, q[0.25], q[0.75], color=c, alpha=0.2, lw=0)
+    ax.plot(mid, q[0.5], color=c, label=o.upper())
+ax.axhline(1, color=GREY, lw=0.8, ls="--")
+ax.set_xlabel("train\\_frac".replace("\\", ""))
+ax.set_ylabel("version 2 / version 1 (set means)")
+ax.legend()
+ax.set_title("(a)", loc="left")
+ax = axs[1]
+data = [v2[f"fold{i}_mae"].to_numpy() for i in range(5)]
+ax.boxplot(data, showfliers=False, widths=0.5, medianprops={"color": C[0]})
+ax.set_xticks(range(1, 6))
+ax.set_xticklabels([str(i) for i in range(5)])
+ax.set_xlabel("Matbench fold")
+ax.set_ylabel("version 2 test MAE of the fold (eV)")
+ax.set_title("(b)", loc="left")
+fig.savefig(SI / "fig_cverror.pdf")
+plt.close(fig)
+
+# %% S-5 repeats and noise
+r3 = v2[v2["gpu"] == A100]
+n_a100 = r3.groupby("set_id").size()
+r3 = r3[r3["set_id"].isin(n_a100.index[n_a100 >= 3])]
+put("noise_sets", r3["set_id"].nunique())
+put("noise_runs", len(r3))
+assert (v2.groupby("set_id")["model_size"].nunique() == 1).all()
+rows = []
+for o, unit_, f in [("mae", "eV", "{:.4f}"), ("rmse", "eV", "{:.4f}"), ("runtime", "s", "{:.1f}")]:
+    g = r3.groupby("set_id")[o]
+    sd, mean = g.std(ddof=1), g.mean()
+    z = ((r3[o] - g.transform("mean")) / g.transform("std")).dropna()
+    q5, q50, q95 = sd.quantile([0.05, 0.5, 0.95])
+    rho = stats.spearmanr(sd, mean).statistic
+    rows.append([o.upper() if o != "runtime" else "Runtime", unit_, f.format(q5), f.format(q50), f.format(q95), f"{q95 / q5:.0f}", f"{rho:.2f}", f"{stats.skew(z):.2f}"])
+    for k, x in [("p5", q5), ("p50", q50), ("p95", q95)]:
+        put(f"sd_{o}_{k}", x, f)
+    put(f"sd_{o}_fold", q95 / q5, "{:.0f}")
+    put(f"sd_{o}_rho", rho, "{:.2f}")
+    put(f"sd_{o}_skew", stats.skew(z), "{:.2f}")
+table(
+    "spread",
+    "@{}llrrrrrr@{}",
+    ["Output", "Unit", "SD, 5th pct.", "median", "95th pct.", "95th/5th", "$\\rho$(SD, mean)", "Skewness"],
+    rows,
+)
+na = json.loads((REV / "analysis/noise_ablation_summary.json").read_text())
+put("abl_train_sets", na["design"]["n_train_groups"])
+put("abl_test_sets", na["design"]["n_test_groups"])
+put("abl_test_runs", na["design"]["n_test_runs"])
+LABEL = {"m1": "M1, rank-conditioned", "m1_support": "M1, ranks on [0.2, 1]", "m1_recentered": "M1, recentered",
+         "m2": "M2, constant Gaussian", "m3": "M3, heteroskedastic Gaussian"}  # fmt: skip
+rows = []
+for m_, lab in LABEL.items():
+    row = [lab]
+    for o, f in [("mae", "{:.4f}"), ("runtime", "{:.2f}")]:
+        s_ = na[o]["scores"][m_]
+        row += [f.format(s_["crps_mean"]), pct(s_["coverage80"], 0), pct(s_["coverage90"], 0)]
+    rows.append(row)
+table(
+    "noisemodels",
+    "@{}lrrrrrr@{}",
+    ["Model", "MAE CRPS (eV)", "cov.\\ 80\\%", "cov.\\ 90\\%", "Runtime CRPS (s)", "cov.\\ 80\\%", "cov.\\ 90\\%"],
+    rows,
+)
+for o in ["mae", "runtime"]:
+    for dk in ["crps_diff_m1_minus_m2", "crps_diff_m1_minus_m3", "crps_diff_m3_minus_m2"]:
+        d_ = na[o]["scores"][dk]
+        f = "{:.4f}" if o == "mae" else "{:.2f}"
+        put(f"abl_{o}_{dk[10:]}", d_["mean"], f)
+        put(f"abl_{o}_{dk[10:]}_lo", d_["ci95"][0], f)
+        put(f"abl_{o}_{dk[10:]}_hi", d_["ci95"][1], f)
+    put(f"abl_{o}_m3_rho", na[o]["heteroskedasticity"]["m3_test_spearman_pred_vs_obs_group_sd"], "{:.2f}")
+    put(f"abl_{o}_pooled_sd", na[o]["scores"]["pooled_sd"], "{:.4f}" if o == "mae" else "{:.1f}")
+
+# %% S-6 paired runs at three fidelities
+PF = REV / "paired_fidelity"
+every = pd.read_csv(PF / "paired_runs_all.csv.gz")
+ok_ = every[every["error"].isna() & every["mae"].notna()]
+a1 = ok_[ok_["source"] == "a100"].sort_values("finished").drop_duplicates("run_id")
+put("pf_a100_runs", len(a1))
+put("pf_results", len(every))
+put("pf_failed", int(every["error"].notna().sum()))
+put("pf_cpu_results", int((every["source"] == "cpu").sum()))
+FID = ["1/9", "1/3", "1"]
+fi = np.abs(np.log(a1["train_frac"].to_numpy())[:, None] - np.log([1 / 9, 1 / 3, 1])).argmin(axis=1)
+pf_sets = every.drop_duplicates("set_id").set_index("set_id").sort_index()
+measured = json.loads((PF / "measured.json").read_text())
+GROUPS = {"random": ["random"], "good": ["good_rf", "good_hgbr"]}
+rng = np.random.default_rng(0)
+rows = []
+pf = {}
+for o in ["mae", "rmse", "runtime"]:
+    Vp = np.full((pf_sets.index.max() + 1, 3, 3), np.nan)
+    Vp[a1["set_id"].to_numpy(), a1["repeat"].to_numpy(), fi] = a1[o].to_numpy()
+    npf = np.isfinite(Vp).sum(axis=1)
+    Mp = np.nanmean(Vp, axis=1)
+    for gname, members in GROUPS.items():
+        idx = np.array([s for s in pf_sets.index[pf_sets["group"].isin(members)] if (npf[s] > 0).all()], dtype=int)
+        for i, f in [(0, "1/9"), (1, "1/3")]:
+            def sp(a, b):
+                return stats.spearmanr(a, b).statistic
+            rho = sp(Mp[idx, i], Mp[idx, 2])
+            r2 = stats.pearsonr(Mp[idx, i], Mp[idx, 2]).statistic ** 2
+            boot = []
+            for _ in range(2000):
+                b = rng.choice(idx, len(idx))
+                boot.append((sp(Mp[b, i], Mp[b, 2]), stats.pearsonr(Mp[b, i], Mp[b, 2]).statistic ** 2))
+            boot = np.array(boot)
+            ret = [np.nanmean([sp(Vp[idx, a, j], Vp[idx, b_, j]) for a, b_ in [(0, 1), (0, 2), (1, 2)]]) for j in (i, 2)]
+            ks_ = [npf[idx, i].mean(), npf[idx, 2].mean()]
+            rel = [k * r / (1 + (k - 1) * r) for k, r in zip(ks_, ret)]
+            ceiling = np.sqrt(rel[0] * rel[1])
+            single = np.nanmean([sp(Vp[idx, r, i], Mp[idx, 2]) for r in range(3)])
+            k10 = int(round(0.1 * len(idx)))
+            best_full = set(np.argsort(Mp[idx, 2], kind="stable")[:k10])
+            kept = len(best_full & set(np.argsort(Mp[idx, i], kind="stable")[:k10])) / k10
+            lo, hi = np.percentile(boot[:, 0], [2.5, 97.5])
+            rlo, rhi = np.percentile(boot[:, 1], [2.5, 97.5])
+            pf[(o, gname, f)] = dict(rho=rho, lo=lo, hi=hi, r2=r2, rlo=rlo, rhi=rhi, ceiling=ceiling, single=single, kept=kept, n=len(idx))
+            rows.append(
+                [
+                    {"mae": "MAE", "rmse": "RMSE", "runtime": "Runtime"}[o] if (gname, f) == ("random", "1/9") else "",
+                    gname if f == "1/9" else "", f"{f}", f"{rho:.2f} [{lo:.2f}, {hi:.2f}]", f"{single:.2f}",
+                    f"{ceiling:.3f}", f"{r2:.2f} [{rlo:.2f}, {rhi:.2f}]", pct(kept, 0),
+                ]
+            )  # fmt: skip
+            for k_, x in pf[(o, gname, f)].items():
+                put(f"pf_{o}_{gname}_{f.replace('/', '')}_{k_}", x, "{:.2f}" if k_ not in ["ceiling", "n"] else ("{:.3f}" if k_ == "ceiling" else "{:,}"))
+    rows.append("\\midrule" if o != "runtime" else "")
+rows = [r for r in rows if r != ""]
+table(
+    "paired",
+    "@{}lllrrrrr@{}",
+    ["Output", "Sets", "Fid.", "$\\rho$ of set means [95\\% CI]", "One run", "Ceiling", "$R^2$ [95\\% CI]", "Best 10\\%"],
+    rows,
+)
+# the MAE rows must match measured.json, which the main text quotes
+for gname in GROUPS:
+    for f in ["1/9", "1/3"]:
+        assert abs(pf[("mae", gname, f)]["rho"] - measured["groups"][gname][f]["spearman"]["value"]) < 1e-9
+        assert abs(pf[("mae", gname, f)]["ceiling"] - measured["groups"][gname][f]["noise_ceiling"]["value"]) < 1e-9
+for gname in ["good_rf", "good_hgbr"]:
+    put(f"pf_mae_{gname}_19_rho", measured["groups"][gname]["1/9"]["spearman"]["value"], "{:.2f}")
+    put(f"pf_mae_{gname}_n", measured["groups"][gname]["n_sets"])
+# cost on the A100, per set and repeat
+cost = a1.assign(fid=np.array(FID)[fi]).pivot_table(index=["group", "set_id", "repeat"], columns="fid", values="runtime")
+cost = cost.reindex(columns=FID).dropna()
+rows = []
+for gname, members in GROUPS.items():
+    g = cost[cost.index.get_level_values("group").isin(members)]
+    row = [gname, f"{len(g):,}"]
+    for f in ["1/9", "1/3"]:
+        r = g[f] / g["1"]
+        q1, q2, q3 = r.quantile([0.25, 0.5, 0.75])
+        row += [f"{q2:.3f} [{q1:.3f}, {q3:.3f}]"]
+        put(f"pf_cost_{gname}_{f.replace('/', '')}", q2, "{:.2f}")
+    row += [f"{g['1'].median():.0f}"]
+    put(f"pf_fullrt_{gname}", g["1"].median(), "{:.0f}")
+    rows.append(row)
+table("paircost", "@{}lrrrr@{}", ["Sets", "Pairs", "1/9 over 1 [IQR]", "1/3 over 1 [IQR]", "Median runtime at 1 (s)"], rows)
+# CPU against A100
+for o in ["mae", "rmse"]:
+    bo = ok_.pivot_table(index="run_id", columns="source", values=o, aggfunc="first").reindex(columns=["a100", "cpu"]).dropna()
+    d_ = bo["cpu"] - bo["a100"]
+    Vp = np.full((pf_sets.index.max() + 1, 3, 3), np.nan)
+    Vp[a1["set_id"].to_numpy(), a1["repeat"].to_numpy(), fi] = a1[o].to_numpy()
+    rep_ = np.diff(Vp[:, :2, :], axis=1).ravel()
+    rep_ = rep_[np.isfinite(rep_)]
+    put(f"cpu_{o}_n", len(d_))
+    put(f"cpu_{o}_mean", d_.mean(), "{:.4f}")
+    put(f"cpu_{o}_se", d_.std(ddof=1) / np.sqrt(len(d_)), "{:.4f}")
+    put(f"cpu_{o}_sd", d_.std(ddof=1), "{:.3f}")
+    put(f"cpu_{o}_rep_sd", np.std(rep_, ddof=1), "{:.3f}")
+    put(f"cpu_{o}_rho", stats.spearmanr(bo["cpu"], bo["a100"]).statistic, "{:.3f}")
+
+# %% write values
+(SI / "values.json").write_text(json.dumps(V, indent=1, sort_keys=True) + "\n")
+lines = ["% written by make_si.py; do not edit"]
+lines += [f"\\sivaldef{{{k}}}{{{v}}}" for k, v in sorted(V.items())]
+(SI / "numbers.tex").write_text("\n".join(lines) + "\n")
+print(len(V), "values")

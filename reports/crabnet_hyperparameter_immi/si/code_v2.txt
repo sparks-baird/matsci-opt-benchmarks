@@ -1,0 +1,25 @@
+for task in mb.tasks:
+    task.load()
+    for fold in task.folds:
+        cb = CrabNet(
+            **correct_parameterization(parameterization),
+            losscurve=False,
+            learningcurve=False,
+        )
+        train_inputs, train_outputs = task.get_train_and_val_data(fold)
+        train_df = pd.concat(
+            (train_inputs, train_outputs), axis=1, keys=["formula", "target"]
+        )
+        train_df = train_df.sample(frac=train_frac, random_state=rng)
+        if dummy:
+            train_df = train_df.head(10)
+        cb.fit(train_df=train_df)
+        test_inputs, test_outputs = task.get_test_data(
+            fold, include_target=True
+        )
+        test_df = pd.concat(
+            (test_inputs, test_outputs), axis=1, keys=["formula", "target"]
+        )
+        predictions = cb.predict(test_df=test_df)
+        predictions = np.nan_to_num(predictions)
+        task.record(fold, predictions)
