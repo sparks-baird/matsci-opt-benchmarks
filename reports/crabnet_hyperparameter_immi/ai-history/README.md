@@ -31,12 +31,14 @@ version is `paper/si_part2/` of vertical-cloud-lab/powder-doser.
 | [`ai-history.pdf`](ai-history.pdf) | Part 2, A4, without page numbers (the combined `ESM_1.pdf` numbers its pages): introduction, summary and history (Section 1), session table (Section 2), every prompt word for word (Section 3), pointer to the companion file (Section 4), what is missing (Section 5) |
 | `build/part2_toc.json` | The page of each section (level 1) and subsection (level 2; level 3 for the period headings of Section 1.2) within Part 2, for the contents list and bookmarks of `ESM_1.pdf`; `in_contents` marks the entries for the contents list |
 | [`ai-history-outputs.html`](ai-history-outputs.html) | Companion file, searchable in a browser: every prompt and posted output in full, one section per row (`#S001` ...). It is not uploaded: Part 2 and the statements link to it at a fixed commit (`COMPANION_COMMIT`, below) |
-| [`ai-history-outputs-reviews-omitted.html`](ai-history-outputs-reviews-omitted.html) | The companion file as built with `REVIEWS=omit`, the one `../ESM_1_reviews_omitted.pdf` links to |
 | [`checks.md`](checks.md) | Result of `check_history.py` |
-| `statement-methods.tex` | Section 2.6 "Use of AI tools", to replace the subsection "Use of large language models" (keeps `\label{sec:methods-llm}`) |
-| `statement-declaration.tex` | "Declaration of AI use" for the back matter: each tool, maker, model, access route, dates and use |
+| `statement-methods.tex` | Section 2.6 "Use of AI tools" of the manuscript (keeps `\label{sec:methods-llm}`) |
+| `statement-declaration.tex` | "Declaration of AI use" for the back matter |
 | `statement-acknowledgment.tex` | The second paragraph of the Acknowledgments, with the thanks to OpenAI kept and the rest moved to the declaration |
-| `statement-si.tex` | Section S-12 "Use of AI tools" of Part 1 (`\label{sec:si-ai}`), pointing to Part 2 and to the companion at its commit |
+| `statement-si.tex` | Section S-12 "Use of AI tools" of Part 1 (`\label{sec:si-ai}`): pointer to Part 2 and to the companion at its commit, and the table of agent sessions and runtime |
+| `agent_runtime.py` | Counts the agent sessions started at the authors' request and adds up the agents' runtime (method in its header); writes `data/agent-runtime.csv` and `data/extra-values.json` |
+| `data/agent-runtime.csv` | One row per agent session: route, workflow run and step (Claude Code on GitHub), work-session events (Copilot) or the local count, start and end, hours, and whether it is counted |
+| `data/extra-values.json` | The counts and runtime from `agent_runtime.py` that `build_history.py` fills into the statements and Part 2 (`{{agent_...}}`) |
 | `text/*.html`, `text/statement-*.tex` | The hand-written text, with `{{name}}` placeholders that `build_history.py` fills from the records (edit these, not the filled copies) |
 | `data/sessions.csv` | The session table, with columns for requests drafted by the local session, rows that quote the reviews, and withheld outputs |
 | `data/prompts.jsonl` | Each row's prompt word for word (and the first version if it was edited), S. G. Baird's words from the footnote of a drafted request, and the record ids of its outputs |
@@ -104,16 +106,12 @@ lists them under `out_of_scope` and `local_commits_out_of_scope`.
   confirms that no name from those texts appears in any file here.
 - **Reviewers' comments** are kept where a prompt or output quotes them
   (S015, S018 and S044, and the reply of S057, which repeats a phrase of
-  S044; the column `quotes_reviewers` of `sessions.csv`). S. G. Baird has not
-  yet decided whether to keep them. `REVIEWS=omit` builds a version that
-  replaces them with a note pointing to the response letter, by the rules in
-  `OMIT_RULES` of `build_history.py` (the quoted blocks of S015, the list of
-  criticisms in the Edison query of S018 and in its answer file, and the quoted
-  phrase in S044 and in the reply of S057). It writes its companion as
-  `ai-history-outputs-reviews-omitted.html`, so that the PDF never links to
-  the copy with the comments. The build stops if any row still repeats 8
-  words of the comments, and check 9 confirms it for the printed files.
-  `../ESM_1_reviews_omitted.pdf` is the combined supplement built this way.
+  S044; the column `quotes_reviewers` of `sessions.csv`), as S. G. Baird
+  decided in January 2027. `REVIEWS=omit` still builds a version that
+  replaces them with a note pointing to the response letter (rules in
+  `OMIT_RULES` of `build_history.py`, companion written as
+  `ai-history-outputs-reviews-omitted.html`), but that version is not
+  submitted and is not kept in the repository.
 - **Redactions**: the archive's own, plus the rules in `redactions.tsv` (a
   Tactiq transcript link, a private repository link, a Google Drive notebook
   link and claude.ai session links). Cluster user names and home paths do not
@@ -122,18 +120,24 @@ lists them under `out_of_scope` and `local_commits_out_of_scope`.
 
 ## The statements
 
-The four `statement-*.tex` files are filled from `data/counts.json` by
-`build_history.py` (templates in `text/`), so every number and date in them
-comes from the records. They compile in `sn-jnl`. Sentences that only the
-authors can vouch for are marked in a comment at the top of each file, and
-stay proposed wording until S. G. Baird confirms them:
+Section 2.6 and the declaration of AI use are S. G. Baird's wording (January
+2027). The four `statement-*.tex` files are filled by `build_history.py` from
+their templates in `text/`, so the counts, dates and runtime in them come from
+`data/counts.json` and `data/extra-values.json`. They compile in `sn-jnl`.
+Section 2.6 and the declaration are copied into `../manuscript.tex` by hand;
+Section S-12 is read by `../supplementary.tex` with `\input`.
 
-- Section 2.6, last sentence: "The authors reviewed all AI-generated output,
-  edited it where needed, and take full responsibility for the content of
-  this article."
-- Declaration, last sentence: "The authors reviewed and edited all
-  AI-generated content and accept full responsibility for the published
-  material."
+`agent_runtime.py` counts the agent sessions started at the authors' request
+(Claude Code as a GitHub Action, with and without the ORC connection, the
+local Claude Code sessions, and the Copilot coding agent; not the Edison tasks
+or the Claude Code request of 2026-09-18, which never ran) and adds up their
+runtime: the "Run Claude Code" step of each workflow run, from the GitHub
+Actions API, so the wait for an ORC approval is left out; Copilot's
+`copilot_work_started` to `copilot_work_finished` events; and, for the local
+session of 2026-12-29 to 2027-01-02, S. G. Baird's count from its log (not
+public), which leaves out idle gaps of 10 minutes or more. The log of the
+local session of 2026-09-26 no longer exists. A run still in progress is
+listed and not added.
 
 ## Submitting it
 
@@ -166,6 +170,7 @@ bash $H/export_commits.sh /tmp/mirror $H/data/commits.tsv
 python3 -I $H/export_edison.py /tmp/mirror $H/data/edison-tasks.jsonl
 python3 -I $H/fetch_post_archive.py /tmp/conversations-2026.jsonl.gz $H/data/post-archive.jsonl
 python3 -I $H/export_session_commits.py /tmp/conversations-2026.jsonl.gz /tmp/mirror
+python3 -I $H/agent_runtime.py /tmp/conversations-2026.jsonl.gz
 python3 -I $H/build_history.py /tmp/conversations-2026.jsonl.gz
 # commit the companion (and data/, figures/) first; then link to that commit
 git add $H/ai-history-outputs.html $H/data $H/figures && git commit -m "AI history: companion"
@@ -176,12 +181,4 @@ python3 -I $H/check_history.py /tmp/conversations-2026.jsonl.gz --live
 
 The second `build_history.py` run must not follow a new fetch: the companion
 does not depend on `COMPANION_COMMIT`, so it stays identical to the committed
-copy, and only `build/`, the PDF and the statements change. Add `REVIEWS=omit`
-to both `build_history.py` runs for the version without the reviewers'
-comments (`make_pdf.sh` and `check_history.py` read the setting from
-`data/counts.json`), and commit `ai-history-outputs-reviews-omitted.html`
-instead of `ai-history-outputs.html`. That build overwrites `build/`,
-`data/`, `figures/`, the statements and the PDF of the default build, so run
-it in a separate worktree (`git worktree add --detach /tmp/omit HEAD`). There,
-copy `manuscript.aux` from the main build, run `python3 make_esm.py`, and copy
-its `ESM_1.pdf` back as `../ESM_1_reviews_omitted.pdf`.
+copy, and only `build/`, the PDF and the statements change.

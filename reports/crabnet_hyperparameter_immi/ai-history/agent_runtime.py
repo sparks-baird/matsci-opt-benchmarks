@@ -175,11 +175,22 @@ def main():
         vals[f"agent_n_{k}_timed"] = len({r["row"] for r in timed})
         vals[f"agent_h_{k}"] = f"{hours[g]:.1f}"
         dates = sorted(by_sid[x]["start"][:10] for x in sids)
+        vals[f"agent_first_{k}"], vals[f"agent_last_{k}"] = dates[0], dates[-1]
         vals[f"agent_first_{k}_text"], vals[f"agent_last_{k}_text"] = text_date(dates[0]), text_date(dates[-1])
         models = defaultdict(int)
         for x in sids:
             models[B.model_label(by_sid[x])] += 1
-        vals[f"agent_models_{k}"] = "; ".join(f"{m}: {n}" for m, n in sorted(models.items(), key=lambda kv: -kv[1]))
+        named = sorted(((m, n) for m, n in models.items() if m != "not recorded"), key=lambda kv: (-kv[1], kv[0]))
+        cell = ", ".join(f"{m.replace(' (selector)', '').replace(' (1M)', ' with 1M context')} ({n})"
+                         for m, n in named)
+        if models.get("not recorded"):
+            cell += f"; not recorded ({models['not recorded']})"
+        vals[f"agent_models_{k}"] = cell
+    norun = [x for x in sessions if x["tool"] == "Claude Code" and x["status"] == "no reply recorded"]
+    vals["agent_n_norun"] = len(norun)
+    vals["agent_norun_date"] = ", ".join(x["start"][:10] for x in norun)
+    vals["agent_norun_date_text"] = ", ".join(text_date(x["start"][:10]) for x in norun)
+    vals["agent_n_rows"] = len(sessions)
     n_claude = sum(vals[f"agent_n_{slug[g]}"] for g in groups[:3])
     vals["agent_n_claude"] = n_claude
     vals["agent_n_claude_github_all"] = vals["agent_n_claude_github"] + vals["agent_n_claude_orc"]
