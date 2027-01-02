@@ -67,7 +67,7 @@
  },
  {
   "level": 3,
-  "title": "December 29, 2026 to January 2, 2027: version 2, the new analyses and the final text (18 sessions)",
+  "title": "December 29, 2026 to January 2, 2027: version 2, the new analyses and the final text (19 sessions)",
   "page": 5,
   "in_contents": false
  },
@@ -109,62 +109,62 @@
  },
  {
   "level": 2,
-  "title": "PR #54: Add updated references.bib, insertion recommendations, and IMMI Data Descriptor LaTeX manuscript (sn-jnl, canonical Springer Nature DD structure) with all 26 references cited and compiled PDF (31 sessions)",
+  "title": "PR #54: Add updated references.bib, insertion recommendations, and IMMI Data Descriptor LaTeX manuscript (sn-jnl, canonical Springer Nature DD structure) with all 26 references cited and compiled PDF (32 sessions)",
   "page": 20,
   "in_contents": false
  },
  {
   "level": 2,
   "title": "PR #56: Add suggested reviewers for CrabNet hyperparameter dataset paper (IMMI) (2 sessions)",
-  "page": 38,
-  "in_contents": false
- },
- {
-  "level": 2,
-  "title": "PR #60: Try the capped elemental-mixing benchmark variant (MAE with runtime <= 157 s) with Ax (4 sessions)",
-  "page": 38,
-  "in_contents": false
- },
- {
-  "level": 2,
-  "title": "PR #61: Fix the Matbench fold leak and scaffold the v2 CrabNet rerun on BYU Research Computing (5 sessions)",
   "page": 39,
   "in_contents": false
  },
  {
   "level": 2,
+  "title": "PR #60: Try the capped elemental-mixing benchmark variant (MAE with runtime <= 157 s) with Ax (4 sessions)",
+  "page": 40,
+  "in_contents": false
+ },
+ {
+  "level": 2,
+  "title": "PR #61: Fix the Matbench fold leak and scaffold the v2 CrabNet rerun on BYU Research Computing (5 sessions)",
+  "page": 40,
+  "in_contents": false
+ },
+ {
+  "level": 2,
   "title": "issue #73: Optimizer comparison: CrabNet v2, particle packing and Olympus (IMMI revision) (3 sessions)",
-  "page": 41,
+  "page": 42,
   "in_contents": false
  },
  {
   "level": 2,
   "title": "issue #75: Publish the CrabNet v2 dataset and surrogates on Zenodo (3 sessions)",
-  "page": 44,
+  "page": 46,
   "in_contents": false
  },
  {
   "level": 2,
   "title": "Edison Scientific tasks (task files on every branch) (3 sessions)",
-  "page": 47,
+  "page": 49,
   "in_contents": false
  },
  {
   "level": 2,
   "title": "Local command-line sessions (commits only) (2 sessions)",
-  "page": 49,
+  "page": 51,
   "in_contents": false
  },
  {
   "level": 1,
   "title": "4. Outputs in full (companion file)",
-  "page": 50,
+  "page": 51,
   "in_contents": true
  },
  {
   "level": 1,
   "title": "5. What is missing",
-  "page": 50,
+  "page": 51,
   "in_contents": true
  }
 ]

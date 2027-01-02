@@ -4,31 +4,31 @@ Run by `check_history.py` on the build of 2027-01-02. All checks passed.
 
 ## 1. Every session in the records has a row
 
-- requests mentioning @claude (people's comments, reviews, issues): 39 in the records, 39 with a row
+- requests mentioning @claude (people's comments, reviews, issues): 40 in the records, 40 with a row
 - requests mentioning @copilot (outside code spans): 11 in the records, 11 with a row
-- Claude Code replies (claude[bot] comments): 38 in the records, 38 with a row
+- Claude Code replies (claude[bot] comments): 39 in the records, 39 with a row
 - Copilot coding-agent replies: 12 in the records, 12 with a row
 - Copilot code reviews: 0 in the records, 0 with a row
 - Threads in scope: 50, 51, 53, 54, 55, 56, 60, 61, 73, 74, 75, 76. Requests and replies of AI tools on other threads, left out by that rule: 9 (threads 49, 57, 59, 62, 63, 64, 66, 68, 77)
 - Copilot work periods (copilot_work_started events): 14 in the records, 14 with a row
 - Edison tasks in the task files of every branch (data/edison-tasks.jsonl): 3, 3 with a row; the 2 task ids named in the paper's folders of this checkout are all among them: True
-- Rows in the session table: 58; rows in prompts.jsonl: 58
+- Rows in the session table: 59; rows in prompts.jsonl: 59
 
 ## 2. Prompt text matches the records exactly
 
 - 3 of 3 Edison queries equal the query in the task files (after redaction), character for character
-- 53 of 53 prompts equal the text of their archived (or pending) record, character for character
+- 54 of 54 prompts equal the text of their archived (or pending) record, character for character
 - 2 of 2 edited prompts give the first revision exactly as the archive's edit record holds it
 - No prompt is exempt: each must equal its record
-- 56 of 56 prompts are printed character for character in the document the PDF is made from
-- 56 of 56 prompts are given character for character in the companion file
-- Requests drafted by the local Claude Code session: 17; printed with the note and with S. G. Baird's words from the footnote, before the request as posted: 17
+- 57 of 57 prompts are printed character for character in the document the PDF is made from
+- 57 of 57 prompts are given character for character in the companion file
+- Requests drafted by the local Claude Code session: 18; printed with the note and with S. G. Baird's words from the footnote, before the request as posted: 18
 - PDF text: 40 of 40 randomly chosen prompts are found in the PDF's extracted text (whitespace ignored, since the PDF wraps lines)
-- PDF: 51 pages
+- PDF: 53 pages
 
 ## 3. GitHub links have the right form
 
-- 104 of 104 links in the session table (requests and follow-ups) have the form of their record kind and carry the record's thread number and id
+- 106 of 106 links in the session table (requests and follow-ups) have the form of their record kind and carry the record's thread number and id
 - Rows whose only link is an Actions run: 0
 
 ## 4. A random sample of 40 links, checked live on GitHub
@@ -37,7 +37,7 @@ Run by `check_history.py` on the build of 2027-01-02. All checks passed.
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/issues/75#issuecomment-8296881038 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-5840411203 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-8263495679 (API html_url matches, page HTTP 200)
-  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/60#issuecomment-5851628582 (API html_url matches, page HTTP 200)
+  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/60#issuecomment-5845867050 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/issues/75 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-4394460171 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-5839295847 (API html_url matches, page HTTP 200)
@@ -54,26 +54,26 @@ Run by `check_history.py` on the build of 2027-01-02. All checks passed.
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-8197064314 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-5733828354 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-5839383183 (API html_url matches, page HTTP 200)
-  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/60#issuecomment-5845867050 (API html_url matches, page HTTP 200)
-  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-8295517949 (API html_url matches, page HTTP 200)
+  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/61#issuecomment-5850464179 (API html_url matches, page HTTP 200)
+  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-8297163167 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-5839888869 (API html_url matches, page HTTP 200)
-  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-4392242394 (API html_url matches, page HTTP 200)
+  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-5840574687 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/51#issuecomment-2942099968 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-4393354192 (API html_url matches, page HTTP 200)
-  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-5845201752 (API html_url matches, page HTTP 200)
-  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/issues/73#issuecomment-8237878677 (API html_url matches, page HTTP 200)
-  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-8297163167 (API html_url matches, page HTTP 200)
-  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-8283786501 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-5840679275 (API html_url matches, page HTTP 200)
-  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-8299549057 (API html_url matches, page HTTP 200)
+  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/issues/73#issuecomment-8237878677 (API html_url matches, page HTTP 200)
+  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-8299547950 (API html_url matches, page HTTP 200)
+  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/61#issuecomment-5851606440 (API html_url matches, page HTTP 200)
+  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/61#issuecomment-5851612536 (API html_url matches, page HTTP 200)
+  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-8292206810 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/issues/53 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/60#issuecomment-5853158306 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/issues/73#issuecomment-8206251490 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-4392375458 (API html_url matches, page HTTP 200)
-  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-8292206810 (API html_url matches, page HTTP 200)
+  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-8295517949 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/issues/75#issuecomment-8231948194 (API html_url matches, page HTTP 200)
-  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-5836695514 (API html_url matches, page HTTP 200)
   - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/issues/50 (API html_url matches, page HTTP 200)
+  - ok: https://github.com/sparks-baird/matsci-opt-benchmarks/pull/54#issuecomment-5845521254 (API html_url matches, page HTTP 200)
 
 ## 5. Credentials, private links and personal details
 
