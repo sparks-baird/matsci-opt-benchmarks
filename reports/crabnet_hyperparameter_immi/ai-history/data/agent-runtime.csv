@@ -59,4 +59,6 @@ S061,Claude Code on GitHub,2027-01-02T11:27:11Z,53290856095,linked in the reply,
 S062,Claude Code on GitHub,2027-01-02T11:45:11Z,53292747791,linked in the reply,claude,1,Run Claude Code,success,2027-01-02T11:45:27Z,2027-01-02T12:14:02Z,0.4764,yes
 S063,Claude Code on GitHub,2027-01-02T12:22:51Z,53296806960,linked in the reply,claude,1,Run Claude Code,success,2027-01-02T12:23:04Z,2027-01-02T12:50:37Z,0.4592,yes
 S064,Claude Code on GitHub,2027-01-02T12:22:52Z,53296809523,linked in the reply,claude,1,Run Claude Code,success,2027-01-02T12:23:07Z,2027-01-02T12:43:26Z,0.3386,yes
-S065,Claude Code on GitHub,2027-01-02T12:52:16Z,53299979993,matched by time,claude,1,Run Claude Code,in_progress,2027-01-02T12:52:30Z,,,no (still running)
+S065,Claude Code on GitHub,2027-01-02T12:52:16Z,53299979993,linked in the reply,claude,1,Run Claude Code,success,2027-01-02T12:52:30Z,2027-01-02T13:16:32Z,0.4006,yes
+S066,Claude Code on GitHub,2027-01-02T13:50:40Z,53306339255,matched by time,claude,1,Run Claude Code,success,2027-01-02T13:51:08Z,2027-01-02T13:51:20Z,0.0033,yes
+S067,Claude Code on GitHub,2027-01-02T13:51:42Z,53306454038,matched by time,claude,1,Run Claude Code,in_progress,2027-01-02T13:51:58Z,,,no (still running)

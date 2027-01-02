@@ -245,6 +245,9 @@ COPILOT_SEL_RX = re.compile(r"@copilot\+([A-Za-z0-9.\-]+)")
 CLAUDE_SEL_RX = re.compile(r"@claude\+([A-Za-z0-9.\-]+)(?::(\w+))?")
 CLAUDE_HEAD_RX = re.compile(r"^\*\*Claude (finished|encountered an error)[^*]*?@([\w\-\[\]]+)'s task")
 RUN_RX = re.compile(r"actions/runs/(\d+)")
+# The Action's own notice when it stops a run before Claude Code starts, because the pull
+# request got a new commit between the request and the start of the run.
+NOT_STARTED_RX = re.compile(r"PR #\d+ was updated after the trigger")
 
 
 def strip_code(text):
@@ -461,6 +464,12 @@ def build_sessions(rec, commits, edison_dir, cli_export, session_commits=None):
             s["status"] = "in progress when fetched" if live else "stopped without a final reply"
         else:
             s["status"] = "reply posted"
+        if heads and all(NOT_STARTED_RX.match(h) for h in heads):
+            # the request's selector names the model asked for; no model ran
+            s["model"], s["model_source"] = "not recorded", ""
+            s["notes"].append("the Action stopped this run before Claude Code started, because the "
+                              "pull request was updated after the request; the reply is the Action's "
+                              "notice, and no model ran")
 
     # ---- Copilot coding agent sessions
     cop_sessions = []
@@ -872,11 +881,14 @@ RUN_REQUEST = {"52821975096": 8231948194}
 # GitHub Actions: workflow run id -> (model, model id in the log). Runs 53296806960 and
 # 53296809523 are the two audits of 2027-01-02, which made no commits (the string
 # claude-fable-5-2 is in both logs, read with `gh run view <id> --log` on 2027-01-02);
-# run 53299979993 is the session that built this version, still running at the cutoff.
+# run 53299979993 was still running at the cutoff of an earlier build (its commits now
+# name the model); run 53306454038 is the session that built this version, still running
+# at the cutoff.
 RUN_MODEL = {
     "53296806960": ("Claude Fable 5.2", "claude-fable-5-2"),
     "53296809523": ("Claude Fable 5.2", "claude-fable-5-2"),
     "53299979993": ("Claude Fable 5.2", "claude-fable-5-2"),
+    "53306454038": ("Claude Fable 5.2", "claude-fable-5-2"),
 }
 
 

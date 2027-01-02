@@ -595,12 +595,28 @@ LOCAL_NOTE = ("Drafted by a local Claude Code session: S. G. Baird gave a shorte
               "request's own footnote says so and quotes his words, given first below; the text that "
               "was posted, and that the tool received, follows word for word. The local session's log is "
               "not public (Section 5).")
+LOCAL_LABEL = "S. G. Baird's words, as the footnote of the request quotes them"
+# A drafted request whose footnote holds no quotation (it points to the request it repeats).
+LOCAL_NOTE_NO_QUOTE = ("Drafted by a local Claude Code session, which wrote this request and posted it from "
+                       "S. G. Baird's account. The request's own footnote says so. It quotes no words of his: "
+                       "it points to the request that this one repeats, whose footnote quotes them. The "
+                       "footnote is given first below; the text that was posted, and that the tool received, "
+                       "follows word for word. The local session's log is not public (Section 5).")
+LOCAL_LABEL_NO_QUOTE = "The footnote of the request, which quotes no words of S. G. Baird"
+
+
+def local_labels(s):
+    """The note and the label for the footnote of a drafted request."""
+    if re.search(r'(?m)^\s*>|"', s["local_draft"]):
+        return LOCAL_NOTE, LOCAL_LABEL
+    return LOCAL_NOTE_NO_QUOTE, LOCAL_LABEL_NO_QUOTE
 
 
 def local_draft_html(s):
     """The two texts of a request drafted by the local Claude Code session."""
-    return (f'<div class="pnote local-note">{esc(LOCAL_NOTE)}</div>'
-            '<div class="plabel">S. G. Baird\'s words, as the footnote of the request quotes them:</div>'
+    note, label = local_labels(s)
+    return (f'<div class="pnote local-note">{esc(note)}</div>'
+            f'<div class="plabel">{label}:</div>'
             + pre(s["local_draft"]) +
             '<div class="plabel">The request as posted (written by the local Claude Code session):</div>')
 
@@ -944,8 +960,9 @@ def build_companion(sessions, rec, values, texts):
                 out.append(f"<h3>Prompt as first posted</h3><pre>{esc(s['prompt_first_text'])}</pre>")
             if s["prompt_text"]:
                 if s.get("local_draft") is not None:
-                    out.append(f'<p class="para">{esc(LOCAL_NOTE)}</p>'
-                               f"<h3>S. G. Baird's words, as the footnote of the request quotes them</h3>"
+                    note, label = local_labels(s)
+                    out.append(f'<p class="para">{esc(note)}</p>'
+                               f"<h3>{label}</h3>"
                                f"<pre>{esc(s['local_draft'])}</pre>")
                 out.append(f"<h3>Prompt{' as archived' if s['prompt_first_text'] is not None else ''}"
                            f"{' (as posted, written by the local Claude Code session)' if s.get('local_draft') is not None else ''}</h3>"

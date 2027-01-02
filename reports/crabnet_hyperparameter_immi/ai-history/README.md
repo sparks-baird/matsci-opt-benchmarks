@@ -81,10 +81,12 @@ lists them under `out_of_scope` and `local_commits_out_of_scope`.
 
 ## Judgment calls
 
-- **Requests drafted by the local Claude Code session.** Twenty-four requests
+- **Requests drafted by the local Claude Code session.** Twenty-six requests
   posted from S. G. Baird's account from 2026-12-29 on were written by a local
   Claude Code session (Claude Opus 5.6) from his shorter prompts; each has a
-  footnote that says so and quotes him. These rows are marked, both texts are
+  footnote that says so and quotes him (the footnote of the last one points to
+  the request it repeats, and is labeled as holding no words of his). These
+  rows are marked, both texts are
   shown, and only the footnote's quotation is treated as his own words.
 - **One row for that local session.** Local sessions are known only from their
   commits, grouped by day. The commits of 2027-01-01 and 2027-01-02 are one
@@ -99,6 +101,14 @@ lists them under `out_of_scope` and `local_commits_out_of_scope`.
   two audit runs with `gh run view <id> --log` on 2027-01-02; the log of the
   last run could not be read while it was running, and its model is the one
   that session reported.
+- **A run the Action stopped before it started.** The request of
+  2027-01-02T13:50:40Z (S066) got only the Action's notice that the pull
+  request had been updated after the request; Claude Code did not start. It
+  has a row and counts as an agent session, like the run cancelled after 26 s
+  (S036), because its workflow run exists and the "Run Claude Code" step ran
+  (12 s, which is its runtime); the request of 2026-09-18 had no run at all.
+  Its model is "not recorded": the request names the model asked for, and the
+  run's log names none that ran (`NOT_STARTED_RX` in `sessions.py`).
 - **ChatGPT** was used on the original manuscript; no log is known, and the
   history says no more than the acknowledgment does.
 - **Who decided what.** Section 1.5 lists the decisions the record shows S. G.

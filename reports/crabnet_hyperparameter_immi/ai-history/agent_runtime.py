@@ -14,7 +14,9 @@ Runtime:
   to; where the reply links none, the first run of the workflow created within three
   minutes after the request whose Claude step ran. The step starts when the job starts,
   so time spent waiting for the approval of an @claude-orc run is not counted. A run
-  still in progress is listed and not added.
+  still in progress is listed and not added. A run that the Action stopped before Claude
+  Code started (the pull request was updated after the request) is counted like any other,
+  with the few seconds its step ran.
 - Copilot coding agent: from the session's copilot_work_started event to the next
   copilot_work_finished event on the same pull request (timeline events in the records).
 - Local Claude Code: the session of 2026-12-29 to 2027-01-02 ran for about 1.5 h by its
