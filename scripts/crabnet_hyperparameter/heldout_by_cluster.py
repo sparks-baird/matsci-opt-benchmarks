@@ -21,9 +21,12 @@ among the repeats of its set (at its fidelity for the paired runs), as in criter
 the selection rule. Runtime uses the A100 runs only.
 
 The gradient boosting settings of ``hgbr`` (and so of ``hgbr_mono``) were picked by the
-``RandomizedSearchCV`` of the Space's ``train_surrogate.py``, which scores ten candidates
-with ``cv=5``, a plain ``KFold`` over runs, so repeats of a set and its close neighbors
-sit on both sides of the split. Two more methods check how much the settings matter, with
+``RandomizedSearchCV`` of the Space's ``train_surrogate.py`` (repeated in
+``fit_surrogates_v2.py``), which scores ten candidates with ``cv=5``, an unshuffled
+``KFold`` over the rows. The version 2 table is sorted by set, so the folds are blocks of
+sets: repeats stay together (3 of 41,416 sets with more than one run straddle two folds),
+but a held-out set's nearest training set is as close as with the split by set (median
+distance 0.085). Two more methods check how much the settings matter, with
 scikit-learn's default tree size (31 leaves) and learning rate (0.1) and 300 iterations:
 ``hgbr_def`` (no constraints, runtime on seconds, like ``hgbr``) and ``hgbr_def_mono``
 (monotone and log runtime, like ``hgbr_mono``). Their errors grouped by set come from
@@ -41,6 +44,11 @@ Usage, from the repository root::
 
 METHOD is rf, hgbr, hgbr_mono, hgbr_def or hgbr_def_mono; OUTPUT is mae, rmse, runtime or
 model_size; PAIRED_DIR holds the two paired-run files of the version 3 record.
+
+For the selection rule with the default models added, ``paired`` with ``MODEL_DIR`` set
+saves the fitted MAE and runtime models, and ``paired_fidelity.py surrogates`` scores them
+on the 4,500 A100 paired runs; its ``surrogate_comparison.json`` is kept in OUT_DIR as
+``selection_defaults.json``.
 """
 
 import json
@@ -405,6 +413,20 @@ def summary(out_dir, paired_dir):
             ranks = pd.DataFrame(c2).rank(axis=1, method="min")
             sums[variant] = {"rank_sum": ranks.sum().to_dict(), "ranks_1_2": ranks.iloc[:2].to_dict()}
         checks[name] = sums
+    # all 4,500 A100 runs with the two default-settings models added (their criteria 3 to 7
+    # from paired_fidelity.py surrogates, saved as selection_defaults.json)
+    f = out_dir / "selection_defaults.json"
+    if f.exists():
+        crit = json.loads((pf / "surrogate_comparison.json").read_text())["criteria"] | json.loads(f.read_text())["criteria"]
+        sums = {}
+        for variant in ["set", "cluster"]:
+            c2 = {m: dict(v) for m, v in crit.items()}
+            for m in c2:
+                c2[m]["1_heldout_all"] = res[variant][f"{m}_mae"]["mae"]
+                c2[m]["2_heldout_best10pct"] = res[variant][f"{m}_mae"]["mae_best10"]
+            ranks = pd.DataFrame(c2).rank(axis=1, method="min")
+            sums[variant] = {"criteria": c2, "ranks": ranks.to_dict(), "rank_sum": ranks.sum().to_dict()}
+        checks["all_a100_with_defaults"] = sums
     res["selection_check"] = checks
     (out_dir / "summary.json").write_text(json.dumps(res, indent=1, default=float))
     print(json.dumps({k: res[k] for k in ["nn", "set", "cluster", "paired", "selection_check"] if k in res}, indent=1, default=float))
