@@ -275,7 +275,9 @@ fold = np.quantile(sim, 0.95) / np.quantile(sim, 0.05)
 literal("fold range of the SD with constant noise", f"about {fold:.0f}-fold", f"{fold:.2f} (simulation)", *both)
 literal("fold range of the SD with constant noise (SI)", f"({fold:.1f}-fold in a simulation", f"{fold:.2f} (simulation)", ("SI", SUP))
 literal("noise ranks in the data", f"run from {v2['mae_rank'].min():.1f} to {v2['mae_rank'].max():.0f} with a median of {v2['mae_rank'].median():.1f}", "data", ("manuscript", MS), ("letter", LET))
-literal("lowest measured MAE of a run", f"lowest run {v2['mae'].min():.3f}~eV", "data", ("manuscript", MS), ("SI", SUP))
+paired_all = pd.read_csv(HERE / "revision/paired_fidelity/paired_runs_all.csv.gz")
+lowest = min(v2["mae"].min(), paired_all.loc[paired_all["source"] == "a100", "mae"].min())
+literal("lowest measured MAE of a run", f"lowest run {lowest:.3f}~eV", "data", ("manuscript", MS), ("SI", SUP))
 RES = HERE / "revision/optimizer_comparison/results"
 ref_ = pd.read_csv(RES / "references.csv").set_index("benchmark").loc["crabnet"]
 literal("best value any campaign found", f"({ref_['study_best']:.3f}~eV)", "references.csv", ("manuscript", MS), ("letter", LET), ("SI", SUP))
