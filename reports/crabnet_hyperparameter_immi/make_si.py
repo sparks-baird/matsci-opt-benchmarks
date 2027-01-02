@@ -392,7 +392,7 @@ bins = np.logspace(-3.5, 0.3, 60)
 for (key, label), c in zip(
     [("deposited", "deposited sets"), ("hitandrun", "hit-and-run, regenerated"), ("sobol", "Sobol with rejection")], C
 ):
-    ax.hist(nn[key], bins=bins, histtype="step", color=c, lw=1.5, label=label)
+    ax.hist(nn[key], bins=bins, histtype="step", color=c, lw=1.5, ls="--" if key == "hitandrun" else "-", label=label)
 ax.set_xscale("log")
 ax.set_xlabel("distance to the nearest other point (unit cube)")
 ax.set_ylabel("points")
@@ -613,11 +613,11 @@ v1rt = runs1.groupby("key")["runtime"].median()
 put("rt_both_median_any", v1rt[both].median(), "{:.0f}")
 put("rt_bonly_median_any", v1rt[b_only].median(), "{:.0f}")
 
-fig, axs = plt.subplots(1, 3, figsize=(7.0, 2.2), gridspec_kw={"width_ratios": [1, 1, 1.3]})
+fig, axs = plt.subplots(1, 3, figsize=(7.0, 3.0), gridspec_kw={"width_ratios": [1, 1, 1.1]}, layout="constrained")
 ax = axs[0]
 ax.bar(np.arange(5) - 0.2, obs, width=0.4, color=C[0], label="observed")
 ax.bar(np.arange(5) + 0.2, exp, width=0.4, color=C[1], label="binomial")
-ax.set_xlabel("completed session B runs")
+ax.set_xlabel("completed B runs")
 ax.set_ylabel("points completed in session A")
 ax.legend()
 ax.set_title("(a)", loc="left")
@@ -626,8 +626,8 @@ ax.plot(np.arange(1, 11), 100 * by_dec.to_numpy(), "o-", color=C[0], ms=4)
 ax.axhline(100 * pb, color=GREY, ls="--", lw=1)
 ax.set_ylim(70, 90)
 ax.set_xticks(range(1, 11))
-ax.set_xlabel("tenth of session A runtime (1 = fastest)")
-ax.set_ylabel("session B runs completed (%)")
+ax.set_xlabel("tenth of A runtime (1 = fastest)")
+ax.set_ylabel("B runs completed (%)")
 ax.set_title("(b)", loc="left")
 ax = axs[2]
 order = smd.sort_values()
@@ -636,7 +636,7 @@ ax.plot(order.to_numpy(), np.arange(len(order)), "o", color=C[0], ms=3)
 ax.set_yticks(np.arange(len(order)))
 ax.set_yticklabels([s.replace("_", " ") for s in order.index], fontsize=5)
 ax.axvline(0, color=GREY, lw=0.8)
-ax.set_xlabel("standardized difference, B only minus both")
+ax.set_xlabel("standardized difference")
 ax.set_title("(c)", loc="left")
 fig.savefig(SI / "fig_run_record.pdf")
 plt.close(fig)
@@ -1418,7 +1418,7 @@ om = pd.DataFrame({"mae": v2.groupby("set_id")["mae"].mean(), "rmse": v2.groupby
                    "runtime": a100.groupby("set_id")["runtime"].mean(), "model_size": v2.groupby("set_id")["model_size"].first()})  # fmt: skip
 XY = sets[NUM].join(om)
 rho_io = XY.corr(method="spearman").loc[NUM, list(OUTS)]
-rows = [[tt(n)] + [f"{rho_io.loc[n, o]:.2f}".replace("-", "$-$") for o in OUTS] for n in NUM]
+rows = [[tt(n)] + [num(rho_io.loc[n, o]) for o in OUTS] for n in NUM]
 table("correlations", "@{}lrrrr@{}", ["Input"] + list(OUTS.values()), rows)
 put("corr_sets", len(XY))
 put("corr_rt_sets", int(om["runtime"].notna().sum()))
@@ -1459,8 +1459,8 @@ table("categorical", "@{}llrrrrrrr@{}", ["Input", "Level", "Sets", "Share", "Cha
 psum = json.loads((REV / "analysis" / "pareto_summary.json").read_text())
 PAIR = {"mae-rmse": "MAE, RMSE", "mae-runtime": "MAE, runtime", "mae-model_size": "MAE, model size", "rmse-runtime": "RMSE, runtime",
         "rmse-model_size": "RMSE, model size", "runtime-model_size": "runtime, model size"}  # fmt: skip
-rows = [[lab, f"{psum['rawdata'][k]['spearman']:.2f}".replace("-", "$-$"), psum["rawdata"][k]["n_front"],
-         f"{psum['surrogate'][k]['spearman']:.2f}".replace("-", "$-$"), psum["surrogate"][k]["n_front"]] for k, lab in PAIR.items()]  # fmt: skip
+rows = [[lab, num(psum['rawdata'][k]['spearman']), psum["rawdata"][k]["n_front"],
+         num(psum['surrogate'][k]['spearman']), psum["surrogate"][k]["n_front"]] for k, lab in PAIR.items()]  # fmt: skip
 table("pareto", "@{}lrrrr@{}", ["Outputs", "$\\rho$, data", "Front, data", "$\\rho$, surrogate", "Front, surrogate"], rows)
 put("pareto_sets", psum["n_sets"])
 put("pareto_rho_diff", psum["max_abs_spearman_difference"], "{:.3f}")
@@ -1520,9 +1520,10 @@ MAP = [  # item, file, script, inputs
 rows = []
 for item, f_, s_, d_ in MAP:
     txt = lambda x: x if " " in x or x == "typed" else path_(x)
+    src_ = d_ if f_.endswith("manuscript.tex") else f_  # a table typed in the manuscript: the commit of its input
     rows.append([item, path_(f_.replace(IMMI + "/", "")), txt(s_.replace(IMMI + "/", "").replace(SCR + "/", "")),
-                 txt(d_.replace(IMMI + "/", "")), "\\texttt{" + last(f_) + "}"])  # fmt: skip
-table("map", "@{}>{\\raggedright}p{0.13\\linewidth}>{\\raggedright}p{0.27\\linewidth}>{\\raggedright}p{0.19\\linewidth}>{\\raggedright}p{0.26\\linewidth}l@{}",
+                 txt(d_.replace(IMMI + "/", "")), "" if " " in src_ else "\\texttt{" + last(src_) + "}"])  # fmt: skip
+table("map", "@{}>{\\raggedright}p{0.07\\linewidth}>{\\raggedright}p{0.27\\linewidth}>{\\raggedright}p{0.25\\linewidth}>{\\raggedright}p{0.28\\linewidth}l@{}",
       ["Item", "File", "Script", "Inputs", "Commit"], rows)  # fmt: skip
 put("map_make_si_commit", last(f"{IMMI}/make_si.py"), "{}")
 for s_ in sorted({m_[2] for m_ in MAP if m_[2] != "typed"}):

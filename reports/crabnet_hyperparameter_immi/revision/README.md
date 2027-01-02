@@ -77,6 +77,8 @@ excludes 0 (`noise_effect.csv`, baseline `gauss`).
 | `analysis/` | JSON/CSV numbers behind the figures (data checks, Pareto fronts, fidelity, noise ablation, marginals, surrogate held-out accuracy, optimizer comparison). |
 | `paired_fidelity/` | Paired runs at `train_frac` = 1/9, 1/3 and 1: the surrogate selection rule (`selection_rule.md`, written before the analysis) and its result on the 3,996 runs finished when it was applied (`selection_result.json`), the measured correlations, noise ceilings and cost ratios on the 4,500 A100 runs (`measured.json`, `set_means.csv`), every result on the A100 and on CPUs (`paired_runs_all.csv.gz`), and the comparison of the candidate surrogates with the runs (`surrogate_comparison.json` on the 4,500 A100 runs, `surrogate_comparison_4252.json` on the earlier mix of 4,252 CPU and A100 runs, `surrogate_curves.csv`). Made with `scripts/crabnet_hyperparameter/paired_fidelity.py`. |
 | `response-to-reviewers.tex` (+ `.pdf`) | Point-by-point response to the editor and the three reviewers. |
+| `../supplementary.tex` (+ `.pdf`) | Supplementary Information (IMMI electronic supplementary material): S-numbered sections, figures, tables and equations, cross-referenced with the manuscript through `xr-hyper`. |
+| `../make_si.py`, `../si/` | Writes every table, figure and number of the Supplementary Information into `../si/` from committed and deposited files (usage in its header). |
 | `manuscript_v0_submitted.tex` (+ `.pdf`) | Submitted version, latexdiff baseline. |
 | `manuscript_diff.tex`, `manuscript_diff.pdf` | Tracked changes, submitted vs revision (source and PDF). |
 | `make-tracked-changes.sh` | Rebuilds `manuscript_diff.tex` and `manuscript_diff.pdf`. |
@@ -109,6 +111,7 @@ the Zenodo record, cite scripts and files that are only on this branch until the
    | LaTeX source files | `upload/manuscript.bbl`, `upload/references.bib`, `upload/sn-jnl.cls`, `upload/sn-mathphys-num.bst` | needed to compile `manuscript.tex` |
    | Figure | `upload/histograms_panel.pdf` (Fig. 1), `pareto_rawdata.pdf` and `pareto_surrogate.pdf` (Fig. 2), `fidelity_measured.pdf` (Fig. 3), `noise_ablation.pdf` (Fig. 4), `optimizer_crabnet_convergence.pdf` (Fig. 5), `optimizer_comparison.pdf` (Fig. 6), `optimizer_crabnet_mf_mo.pdf` (Fig. 7) | vector PDF, as the editor asked |
    | Supplementary Material | `upload/manuscript_diff.pdf` | the tracked-changes version; the journal asks for it as Supplementary Material. Its source is `manuscript_diff.tex` with `manuscript_diff.bbl` |
+   | Supplementary Material | `../supplementary.pdf`, renamed `ESM_1.pdf` | the Supplementary Information; IMMI asks for one PDF with all supplementary text, figures and tables, named consecutively (`ESM_1.pdf`). Not yet in `upload/` |
 
    `response-to-reviewers.tex` (with `marginals.pdf` and `constraint_duck_test_scorecard.png`,
    which are not manuscript figures) is the source of the letter; upload it only if asked.
@@ -161,6 +164,22 @@ the script builds inside the manuscript directory so the relative
 bash make-tracked-changes.sh                      # baseline vs ../manuscript.tex
 bash make-tracked-changes.sh OLD.tex NEW.tex      # explicit pair
 ```
+
+Rebuild the Supplementary Information. The manuscript and the SI cite each other through
+`xr-hyper`, so each needs the other's `.aux` file: build the manuscript, then the SI, then the
+manuscript again (from `reports/crabnet_hyperparameter_immi/`):
+
+```
+python make_si.py
+latexmk manuscript.tex
+pdflatex supplementary.tex && pdflatex supplementary.tex
+latexmk -g manuscript.tex
+```
+
+The letter also cites the SI (`\externaldocument[si-]{../supplementary}`), so build it after
+the SI. `make-upload-folder.sh` does not yet copy `supplementary.aux` or the SI into
+`upload/`, so a rebuilt upload copy of the manuscript would show `??` for the SI references
+until the script is updated.
 
 Assemble the upload folder and check that each document compiles on its own:
 
