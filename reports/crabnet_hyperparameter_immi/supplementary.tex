@@ -295,7 +295,110 @@ After the rule was applied, we found that the runtime model of the chosen surrog
 
 \section{Optimizer comparison}\label{sec:si-optimizers}
 
+\subsection{Design}
+
+The comparison of Section~\ref{ms-sec:tech-validation} of the main text ran the eight strategies of Table~\ref{tab:si-strategies} on the nine benchmarks of Table~\ref{ms-tab:benchmarks} of the main text: \sival{opt_campaigns} campaigns of \sival{opt_budget} evaluations, 20 per strategy, benchmark and noise setting (seeds 0 to 19), each benchmark once with its own noise and once without, and CrabNet also with constant Gaussian noise of the same root-mean-square size. The model-based strategies start from \sival{opt_init} initial points. Seed $s$ fixes the design, the initial points and the strategy's own random state and is shared by all strategies, benchmarks and noise settings; on CrabNet and particle packing the noise of evaluation $i$ of campaign $s$ comes from \texttt{numpy.random.default\_rng([1000 s + i, 2023])}, so every strategy sees the same noise draw at the same evaluation number. The Olympus emulators draw their network weights from TensorFlow's unseeded generator, so their noisy values would not repeat on a rerun. A campaign is scored by the best noise-free value among its 50 points (``found'') or, for the non-adaptive designs, also by the noise-free value of the best observation (``picked''). Versions: \sival{opt_versions} Settings, benchmark sources and commands are in \path{reports/crabnet_hyperparameter_immi/revision/optimizer_comparison/README.md}.
+
+\begin{table}[htbp]
+\caption{The eight strategies (from the README of the comparison). Every strategy uses its library's defaults; CrabNet's integer inputs are searched as continuous values and rounded before evaluation.}\label{tab:si-strategies}
+\centering\scriptsize
+\input{si/tab_strategies.tex}
+\end{table}
+
+\subsection{Scoring and statistics}
+
+The gain over random search is $g = (R - y)/(R - y^{*})$ for a loss $y$ (maximized objectives are negated), where $R$ is the median of the 20 random-search campaigns on the same benchmark and noise setting and $y^{*}$ the best value known for the benchmark (Table~\ref{tab:si-references}). Intervals for means and differences are 95\% bootstrap intervals over campaigns, paired by seed for differences; $\varepsilon^2$ is the rank-based effect size of the Kruskal-Wallis test across strategies, ``Pairs'' the number of the 28 pairs of strategies whose difference is significant, and Kendall's $W$ the agreement of the strategy rankings across benchmarks, with a bootstrap interval over campaigns. With each benchmark's own noise, $W = \sival{kw_noisy}$ (95\% interval \sival{kw_noisy_lo} to \sival{kw_noisy_hi}) over the nine benchmarks and \sival{kw_noisy_wo} without CrabNet, and CrabNet's ranking has Spearman $\rho$ = \sival{kw_noisy_consensus} with the consensus of the other eight; without noise the values are \sival{kw_none}, \sival{kw_none_wo} and \sival{kw_none_consensus}.
+
+\begin{table}[htbp]
+\caption{Reference values in each benchmark's units: $y^{*}$ (best value known), $R$ (median best of random search with the benchmark's own noise), the best value of the whole study, of a 16,384-point scrambled Sobol sample of the feasible space, and of the benchmark evaluated at its dataset's points (for CrabNet, the surrogate at the \sival{v2_sets} deposited sets at \texttt{train\_frac} = 1), and the known optimum of the test functions. For scale, the best measured CrabNet set mean at \texttt{train\_frac} $\ge 0.99$ is \sival{ref_crabnet_measured}~eV.}\label{tab:si-references}
+\centering\footnotesize
+\input{si/tab_references.tex}
+\end{table}
+
+\subsection{Full rankings}
+
+Tables~\ref{tab:si-gain-own} and~\ref{tab:si-gain-none} give the mean gain of every strategy on every benchmark after 50 evaluations, with and without noise, and Fig.~\ref{fig:si-convergence} the gain as the campaigns progress. Bootstrap intervals, ranks with their intervals and the probability of ranking first are in \path{results/rankings.csv} of the comparison. On CrabNet with its measured noise, Ax reached $g = \sival{cr_gain_ax}$ (\sival{cr_gain_ax_lo} to \sival{cr_gain_ax_hi}), Ax with SAASBO \sival{cr_gain_ax_saasbo} (\sival{cr_gain_ax_saasbo_lo} to \sival{cr_gain_ax_saasbo_hi}) and BoFire \sival{cr_gain_bofire} (\sival{cr_gain_bofire_lo} to \sival{cr_gain_bofire_hi}); their intervals overlap, so the three are indistinguishable on CrabNet. The genetic algorithm (\sival{cr_gain_ga}), the Sobol and Latin hypercube designs and random search are indistinguishable from each other, and grid search is worst (\sival{cr_gain_grid}).
+
+\begin{table}[htbp]
+\caption{Mean gain over random search after 50 evaluations, with each benchmark's own noise (CrabNet: measured rank noise), 20 campaigns per cell. Bold: rank 1 by mean gain. $\varepsilon^2$: share of the rank variance of the gain explained by the strategy; Pairs: pairs of strategies (of 28) that differ significantly. LHS: Latin hypercube; GA: genetic algorithm; SAASBO: Ax with SAASBO.}\label{tab:si-gain-own}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\input{si/tab_gain_own.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{As Table~\ref{tab:si-gain-own}, without noise.}\label{tab:si-gain-none}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\input{si/tab_gain_none.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{optimizer_convergence.pdf}
+\caption{Mean gain over random search of the best noise-free value found so far against the number of evaluations, on every benchmark with its own noise model (20 campaigns per strategy; no bands; values below $-3$ are cut off). Dashed lines: non-adaptive designs; solid lines: adaptive strategies. Dotted lines at $g = 0$ (median random campaign after 50 evaluations) and $g = 1$ (best known value). The spread between campaigns is not shown; Tables~\ref{tab:si-gain-own} and~\ref{tab:si-gain-none} give the final values.}\label{fig:si-convergence}
+\end{figure}
+
+\subsection{SAASBO check and noise}
+
+Table~\ref{tab:si-saasbo} gives the paired comparisons behind the SAASBO paragraph of the main text, and Table~\ref{tab:si-noiseeffect} the effect of CrabNet's noise on each strategy. Table~\ref{tab:si-importance} gives the variance shares of the surrogate's MAE over 200,000 feasible random sets at \texttt{train\_frac} = 1, behind the statement that \sival{imp_small} of the \sival{imp_n} inputs each have a total effect below 0.5\%.
+
+\begin{table}[htbp]
+\caption{Ax with SAASBO against Ax, BoFire and random search, paired by seed (20 pairs): mean gains, mean difference with 95\% bootstrap interval, number of seeds on which SAASBO did better (Better), and Wilcoxon signed-rank $p$. Noise: measured (rank-conditioned), Gaussian with the same root-mean-square size, none, or the benchmark's own.}\label{tab:si-saasbo}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{si/tab_saasbo.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Effect of noise on CrabNet, paired by seed (20 pairs): change in gain with the measured (rank) noise against no noise and against Gaussian noise of the same root-mean-square size, with 95\% bootstrap interval and Wilcoxon $p$. Adaptive strategies are scored by the best point found, the non-adaptive designs, whose points do not depend on the noise, by the best observation (picked).}\label{tab:si-noiseeffect}
+\centering\footnotesize
+\input{si/tab_noiseeffect.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{First-order and total Sobol indices of the surrogate's noise-free MAE over feasible random hyperparameter sets at \texttt{train\_frac} = 1 (the categorical inputs as single inputs), sorted by total index. No intervals were computed.}\label{tab:si-importance}
+\centering\footnotesize
+\input{si/tab_importance.tex}
+\end{table}
+
 \section{Multi-fidelity and multi-objective tests}\label{sec:si-mfmo}
+
+\subsection{Settings and costs}
+
+Both tests ran on the monotone surrogate with rank noise on MAE and runtime (the two ranks drawn independently for every evaluation), scored the noise-free values, and ran 20 campaigns per strategy with seeds shared across strategies. In the multi-fidelity test every evaluation was charged the noise-free A100 runtime that the runtime model predicts at its \texttt{train\_frac}, and each campaign ran until it had spent $B = \sival{mf_B}$~s (\sival{mf_B_h} GPU hours), 50 times the median runtime at \texttt{train\_frac} = 1 of 4,000 feasible random sets (\sival{mf_median_rt}~s); the second run of the test used $3B$. A campaign's recommendation is its best observation at the highest \texttt{train\_frac} it evaluated. Hyperband and TPE with Hyperband (Optuna 5.1.0) used the rungs 1/9, 1/3 and 1; two-stage screening ran random sets at 1/9 until half of the budget was spent and then ran them at full fidelity in order of their MAE at 1/9; BoFire's multi-fidelity strategy chose among the three fidelities itself and ran \sival{bmf_share_19_proposals} of its proposals after the 10 initial points at 1/9.
+
+\subsection{Results}
+
+Tables~\ref{tab:si-mf} and~\ref{tab:si-mf3x} give the full results at both budgets, scored by the recommended set and by the best set a campaign ran at any fidelity (which an optimizer could identify only by running it at full fidelity). Table~\ref{tab:si-mffail} lists the \sival{mf_failed_n} campaigns of BoFire's multi-fidelity strategy that stopped when BoTorch could not fit the Gaussian process (\texttt{ModelFittingError}). They are scored by the set they recommended when they stopped. BoFire at full fidelity and the other strategies finished every campaign.
+
+\begin{table}[htbp]
+\caption{Multi-fidelity test at $B$ = \sival{mf_B_h} GPU hours, 20 campaigns per strategy (Camp.): mean noise-free MAE (eV) at \texttt{train\_frac} = 1 of the recommended set and of the best set run at any fidelity, their differences from random search paired by seed with 95\% bootstrap intervals, and the mean number of runs per campaign at each fidelity.}\label{tab:si-mf}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{si/tab_mf.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{As Table~\ref{tab:si-mf}, at $3B$. BoFire's multi-fidelity strategy was not run at this budget.}\label{tab:si-mf3x}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{si/tab_mf3x.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Campaigns of BoFire's multi-fidelity strategy that stopped with a model-fitting error at budget $B$: evaluations before the error, share of the budget spent, and the noise-free MAE of the set recommended at that point.}\label{tab:si-mffail}
+\centering\footnotesize
+\input{si/tab_mffail.tex}
+\end{table}
+
+In the multi-objective test the strategies minimized MAE and $\log_{10}$ runtime at \texttt{train\_frac} = 1 for 50 evaluations. The hypervolume of each campaign's noise-free points is given as a share of that of the best front known, \sival{mo_front_points} points from the surrogate at the \sival{v2_sets} deposited sets and every point evaluated in the test (\sival{mo_front_from_sets} of them deposited sets), with the reference point at \sival{mo_ref_mae}~eV and $\log_{10}$ runtime \sival{mo_ref_logrt} (\sival{mo_ref_rt}~s), the worst values of the deposited sets' front plus 10\% of its range (Table~\ref{tab:si-mo}). Other reference points were not tried.
+
+\begin{table}[htbp]
+\caption{Multi-objective test (MAE and $\log_{10}$ runtime, 50 evaluations, 20 campaigns per strategy): hypervolume share of the best known front with 95\% bootstrap interval, difference from random search paired by seed, and mean number of front points per campaign. NSGA-II: pymoo, population 10.}\label{tab:si-mo}
+\centering\footnotesize
+\input{si/tab_mo.tex}
+\end{table}
 
 \section{Marginals, correlations and Pareto fronts}\label{sec:si-marginals}
 

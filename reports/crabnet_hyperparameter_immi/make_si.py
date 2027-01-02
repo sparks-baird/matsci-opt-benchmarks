@@ -217,6 +217,13 @@ def git(*args):
     return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True).stdout
 
 
+def num(x, f="{:.2f}"):
+    s = f.format(x)
+    if float(s) == 0:
+        s = s.lstrip("-")
+    return s.replace("-", "$-$")
+
+
 def pct(x, d=1):
     return f"{100 * x:.{d}f}\\%"
 
@@ -1072,6 +1079,205 @@ for ax, (name, o, lab, logs) in zip(
         ax.set_ylabel("held-out prediction", fontsize=7)
 fig.savefig(SI / "fig_parity.pdf")
 plt.close(fig)
+
+# %% S-8 optimizer comparison
+readme = (REV / "optimizer_comparison/README.md").read_text()
+
+
+def md_table(text, heading):
+    block = text.split(heading, 1)[1].split("\n## ")[0]
+    lines_ = [s for s in block.splitlines() if s.startswith("|")]
+    rows_ = [[c.strip() for c in s.strip().strip("|").split("|")] for s in lines_]
+    return [r for r in rows_ if not set("".join(r)) <= set("-: ")]
+
+
+def md_inline(s):
+    s = s.replace("%", "\\%").replace("&", "\\&").replace("<=", "$\\le$").replace(">=", "$\\ge$")
+    parts = s.split("`")
+    return "".join(p.replace("_", "\\_") if i % 2 == 0 else tt(p) for i, p in enumerate(parts))
+
+
+strat = md_table(readme, "## Strategies, constraints and mixed spaces")
+table(
+    "strategies",
+    "@{}>{\\raggedright\\arraybackslash}p{0.12\\linewidth}>{\\raggedright\\arraybackslash}p{0.3\\linewidth}>{\\raggedright\\arraybackslash}p{0.3\\linewidth}>{\\raggedright\\arraybackslash}p{0.2\\linewidth}@{}",
+    [md_inline(c) for c in strat[0]],
+    [[md_inline(c) for c in r] for r in strat[1:]],
+)
+ver = re.search(r"Versions: (.*?)\n\n", readme, re.S).group(1).replace("\n", " ")
+put("opt_versions", md_inline(ver), "{}")
+summ = json.loads((OPT / "summary.json").read_text())
+put("opt_budget", summ["budget"])
+put("opt_init", summ["initial_points_model_based"])
+put("opt_campaigns", summ["campaigns"])
+for cond in ["noisy", "none"]:
+    kw = summ["kendall_w"][cond]
+    put(f"kw_{cond}", kw["kendall_w"], "{:.2f}")
+    put(f"kw_{cond}_lo", kw["ci"][0], "{:.2f}")
+    put(f"kw_{cond}_hi", kw["ci"][1], "{:.2f}")
+    put(f"kw_{cond}_wo", kw["kendall_w_without_crabnet"], "{:.2f}")
+    put(f"kw_{cond}_consensus", kw["spearman_crabnet_vs_consensus_of_others"], "{:.2f}")
+BENCH = ["crabnet", "particle_packing", "fullerenes", "suzuki_i", "hplc", "oer_plate_3496", "branin", "levy", "styblinski_tang"]
+BNAME = {"crabnet": "CrabNet", "particle_packing": "Particle packing", "fullerenes": "\\texttt{fullerenes}",
+         "suzuki_i": "\\texttt{suzuki\\_i}", "hplc": "\\texttt{hplc}", "oer_plate_3496": "\\texttt{oer\\_plate\\_3496}",
+         "branin": "Branin", "levy": "Levy", "styblinski_tang": "Styblinski-Tang"}  # fmt: skip
+METH = ["random", "grid", "sobol", "lhs", "ga", "ax", "ax_saasbo", "bofire"]
+MNAME = {"random": "Random", "grid": "Grid", "sobol": "Sobol", "lhs": "LHS", "ga": "GA", "ax": "Ax",
+         "ax_saasbo": "SAASBO", "bofire": "BoFire"}  # fmt: skip
+OWN = {"crabnet": "rank", "particle_packing": "rank", "fullerenes": "bnn", "suzuki_i": "bnn", "hplc": "bnn",
+       "oer_plate_3496": "bnn", "branin": "gauss", "levy": "gauss", "styblinski_tang": "gauss"}  # fmt: skip
+rk = pd.read_csv(OPT / "rankings.csv")
+sep = pd.read_csv(OPT / "separation.csv")
+for cond in ["own", "none"]:
+    rows = []
+    for b in BENCH:
+        nz_ = OWN[b] if cond == "own" else "none"
+        g = rk[(rk["benchmark"] == b) & (rk["noise"] == nz_)].set_index("method")
+        s_ = sep[(sep["benchmark"] == b) & (sep["noise"] == nz_)].iloc[0]
+        cells = []
+        for m__ in METH:
+            r_ = g.loc[m__]
+            txt = num(r_["gain_mean"], "{:.2f}" if r_["gain_mean"] > -10 else "{:.0f}")
+            cells.append(f"\\textbf{{{txt}}}" if r_["rank"] == 1 else txt)
+        rows.append([BNAME[b]] + cells + [f"{s_['epsilon_squared']:.2f}", f"{int(s_['pairs_different'])}"])
+    table(
+        f"gain_{cond}",
+        "@{}lrrrrrrrrrr@{}",
+        ["Benchmark"] + [MNAME[m__] for m__ in METH] + ["$\\varepsilon^2$", "Pairs"],
+        rows,
+    )
+cr = rk[(rk["benchmark"] == "crabnet") & (rk["noise"] == "rank")].set_index("method")
+for m__ in METH:
+    put(f"cr_gain_{m__}", cr.loc[m__, "gain_mean"], "{:.2f}")
+    put(f"cr_gain_{m__}_lo", cr.loc[m__, "gain_ci_lo"], "{:.2f}")
+    put(f"cr_gain_{m__}_hi", cr.loc[m__, "gain_ci_hi"], "{:.2f}")
+    put(f"cr_best_{m__}", cr.loc[m__, "final_best_mean"], "{:.3f}")
+    put(f"cr_rank_{m__}", cr.loc[m__, "rank"], "{:.0f}")
+    put(f"cr_rank_{m__}_lo", cr.loc[m__, "rank_ci_lo"], "{:.0f}")
+    put(f"cr_rank_{m__}_hi", cr.loc[m__, "rank_ci_hi"], "{:.0f}")
+    put(f"cr_p1_{m__}", cr.loc[m__, "p_rank_1"], "{:.2f}")
+sa = pd.read_csv(OPT / "saasbo_check.csv")
+rows = []
+for _, r_ in sa.iterrows():
+    rows.append(
+        [
+            BNAME[r_["benchmark"]], {"rank": "measured", "gauss": "Gaussian", "none": "none"}.get(r_["noise"], "own"),
+            MNAME[r_["versus"]], int(r_["n_pairs"]), num(r_["gain_saasbo"]), num(r_["gain_other"]),
+            f"{num(r_['difference'])} [{num(r_['ci_lo'])}, {num(r_['ci_hi'])}]",
+            int(r_["saasbo_better"]), f"{r_['wilcoxon_p']:.2g}",
+        ]
+    )  # fmt: skip
+table(
+    "saasbo",
+    "@{}lllrrrrrr@{}",
+    ["Benchmark", "Noise", "Versus", "Pairs", "SAASBO", "Other", "Difference [95\\% CI]", "Better", "$p$"],
+    rows,
+)
+refs = pd.read_csv(OPT / "references.csv").set_index("benchmark")
+rows = []
+for b in BENCH:
+    r_ = refs.loc[b]
+
+    def f_(x):
+        if pd.isna(x):
+            return ""
+        return (f"{x:.4g}" if abs(x) < 1e4 else f"{x:.0f}").replace("-", "$-$") if abs(x) > 1e-6 or x == 0 else "$<10^{-6}$"
+
+    rows.append([BNAME[b], r_["direction"], f_(r_["reference"]), f_(r_["random_median"]), f_(r_["study_best"]), f_(r_["sobol_16384_best"]),
+                 f_(r_["dataset_emulated_best"]), f_(r_["known_optimum"])])  # fmt: skip
+table(
+    "references",
+    "@{}llrrrrrr@{}",
+    ["Benchmark", "Direction", "$y^{*}$", "$R$", "Study best", "Sobol best", "At data points", "Known optimum"],
+    rows,
+)
+put("ref_crabnet", refs.loc["crabnet", "reference"], "{:.3f}")
+put("ref_crabnet_measured", refs.loc["crabnet", "dataset_measured_best"], "{:.3f}")
+put("ref_crabnet_random", refs.loc["crabnet", "random_median"], "{:.3f}")
+ne = pd.read_csv(OPT / "noise_effect.csv")
+ne = ne[ne["benchmark"] == "crabnet"]
+rows = []
+for _, r_ in ne.iterrows():
+    if r_["method"] in ["random", "grid", "sobol", "lhs"]:
+        d_, lo_, hi_ = r_["difference_incumbent"], r_["ci_lo_incumbent"], r_["ci_hi_incumbent"]
+        what = "picked"
+    else:
+        d_, lo_, hi_ = r_["difference"], r_["ci_lo"], r_["ci_hi"]
+        what = "found"
+    rows.append([f"{r_['noise']} vs {r_['baseline']}", MNAME[r_["method"]], what,
+                 f"{d_:.3f} [{lo_:.3f}, {hi_:.3f}]".replace("-", "$-$"), f"{r_['wilcoxon_p' if what == 'found' else 'wilcoxon_p_incumbent']:.2g}"])  # fmt: skip
+table("noiseeffect", "@{}llllr@{}", ["Comparison", "Strategy", "Score", "Difference in gain [95\\% CI]", "Wilcoxon $p$"], rows)
+imp = pd.read_csv(OPT / "importance.csv").sort_values("total", ascending=False)
+rows = [[tt(r_["input"]), f"{r_['first_order']:.3f}", f"{r_['total']:.3f}"] for _, r_ in imp.iterrows()]
+half = (len(rows) + 1) // 2
+rows2 = [a + (b if b else ["", "", ""]) for a, b in zip(rows[:half], rows[half:] + [None] * (2 * half - len(rows)))]
+table("importance", "@{}lrrlrr@{}", ["Input", "First order", "Total", "Input", "First order", "Total"], rows2)
+put("imp_small", int((imp["total"] < 0.005).sum()))
+put("imp_n", len(imp))
+
+# %% S-9 multi-fidelity and multi-objective tests
+mfmo = json.loads((OPT / "crabnet_mf_mo.json").read_text())
+put("mf_B", mfmo["budget_B_s"], "{:,.0f}")
+put("mf_B_h", mfmo["budget_B_gpu_hours"], "{:.2f}")
+put("mf_median_rt", mfmo["median_runtime_s_train_frac_1"], "{:.1f}")
+put("mo_ref_mae", mfmo["hv_reference_point"]["mae_eV"], "{:.4f}")
+put("mo_ref_logrt", mfmo["hv_reference_point"]["log10_runtime_s"], "{:.4f}")
+put("mo_ref_rt", 10 ** mfmo["hv_reference_point"]["log10_runtime_s"], "{:.0f}")
+put("mo_front_points", mfmo["best_front_points"])
+put("mo_front_from_sets", mfmo["best_front_points_from_deposited_sets"])
+put("mo_front_hv", mfmo["best_front_hypervolume"], "{:.3f}")
+MF = {"random": "Random", "bofire": "BoFire at 1", "screen": "Screening", "hyperband": "Hyperband",
+      "tpe_hyperband": "TPE + Hyperband", "bofire_mf": "BoFire, multi-fid."}  # fmt: skip
+for tag, fname in [("mf", "crabnet_mf"), ("mf3x", "crabnet_mf3x")]:
+    sm_ = pd.read_csv(OPT / f"{fname}_summary.csv")
+    camp = pd.read_csv(OPT / f"{fname}_campaigns.csv")
+    rows = []
+    for m__, lab in MF.items():
+        rec = sm_[(sm_["method"] == m__) & (sm_["score"] == "recommended_mae")]
+        if rec.empty:
+            continue
+        rec = rec.iloc[0]
+        anyf = sm_[(sm_["method"] == m__) & (sm_["score"] != "recommended_mae")].iloc[0]
+        c_ = camp[camp["method"] == m__]
+
+        def ci(r_, k):
+            return "" if pd.isna(r_[k]) else f"{r_[k]:.3f} [{r_[k + '_ci_lo']:.3f}, {r_[k + '_ci_hi']:.3f}]".replace("-", "$-$")
+
+        runs_ = [f"{c_[f'evaluations_train_frac_{f}'].mean():.1f}" for f in ["1", "1_3", "1_9"]]
+        assert len(c_) == 20
+        rows.append([lab, f"{rec['mean']:.3f}", ci(rec, "minus_random"), f"{anyf['mean']:.3f}", ci(anyf, "minus_random"), *runs_])
+        put(f"{tag}_{m__}_mean", rec["mean"], "{:.3f}")
+    table(
+        tag,
+        "@{}lrrrrrrr@{}",
+        ["Strategy", "Recomm.", "Minus random [95\\% CI]", "Best run", "Minus random [95\\% CI]", "At 1", "1/3", "1/9"],
+        rows,
+    )
+    put(f"{tag}_scores", ", ".join(sorted(sm_["score"].unique())), "{}")
+camp = pd.read_csv(OPT / "crabnet_mf_campaigns.csv")
+fail = camp[camp["failed_after"].notna()].sort_values("seed")
+rows = [[int(r_["seed"]), int(r_["evaluations"]), pct(r_["total_cost_s"] / mfmo["budget_B_s"], 0), f"{r_['recommended_mae']:.3f}",
+         md_inline(str(r_["error"]).split(":")[0])] for _, r_ in fail.iterrows()]  # fmt: skip
+table("mffail", "@{}rrrrl@{}", ["Seed", "Evaluations", "Budget spent", "Recommended MAE (eV)", "Error"], rows)
+put("mf_failed_n", len(fail))
+bmf = camp[camp["method"] == "bofire_mf"]
+put("bmf_share_19", bmf["evaluations_train_frac_1_9"].sum() / bmf["evaluations"].sum(), lambda x: f"{100 * x:.0f}\\%")
+put("bmf_runs_1", bmf["evaluations_train_frac_1"].mean(), "{:.1f}")
+mo_s = pd.read_csv(OPT / "crabnet_mo_summary.csv")
+mo_c = pd.read_csv(OPT / "crabnet_mo_campaigns.csv")
+MO = {"random": "Random search", "sobol": "Sobol", "nsga2": "NSGA-II", "bofire_mobo": "BoFire (qLogNEHVI)"}
+rows = []
+for m__, lab in MO.items():
+    r_ = mo_s[mo_s["method"] == m__].iloc[0]
+    c_ = mo_c[mo_c["method"] == m__]
+    d_ = "" if pd.isna(r_["minus_random"]) else f"{r_['minus_random']:.3f} [{r_['minus_random_ci_lo']:.3f}, {r_['minus_random_ci_hi']:.3f}]".replace("-", "$-$")
+    rows.append([lab, len(c_), f"{r_['mean']:.3f} [{r_['ci_lo']:.3f}, {r_['ci_hi']:.3f}]", d_, f"{c_['front_points'].mean():.1f}"])
+table("mo", "@{}lrrrr@{}", ["Strategy", "Campaigns", "Hypervolume share [95\\% CI]", "Minus random [95\\% CI]", "Front points"], rows)
+# hypervolume reference point: share of the best front's hypervolume with the reference moved by 10% of the range
+ev = pd.read_csv(OPT / "crabnet_mf_mo_evaluations.csv.gz")
+put("mo_evals_rows", len(ev))
+steps = ev[(ev["test"] == "crabnet_mf") & (ev["method"] == "bofire_mf")].groupby("seed").apply(lambda g: g.iloc[10:], include_groups=False)
+put("bmf_share_19_proposals", (steps["train_frac"] < 0.2).mean(), lambda x: f"{100 * x:.0f}\\%")
 
 # %% write values
 (SI / "values.json").write_text(json.dumps(V, indent=1, sort_keys=True) + "\n")
