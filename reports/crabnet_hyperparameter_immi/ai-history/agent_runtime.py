@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Agent sessions and agent runtime, for the AI-use statements (Section 2.6 and S-12).
+"""Agent sessions and agent runtime, for the AI-use statements (Section 2.6 and S-10).
 
 Sessions are the rows of this history in which an agent ran at a person's request:
 Claude Code as a GitHub Action (@claude, and @claude-orc with the connection to BYU's

@@ -34,7 +34,7 @@ version is `paper/si_part2/` of vertical-cloud-lab/powder-doser.
 | [`checks.md`](checks.md) | Result of `check_history.py` |
 | `statement-methods.tex` | Section 2.6 "Use of AI tools" of the manuscript (keeps `\label{sec:methods-llm}`) |
 | `statement-acknowledgment.tex` | The second paragraph of the Acknowledgments, with the thanks to OpenAI kept and the rest moved to Section 2.6 |
-| `statement-si.tex` | Section S-12 "Use of AI tools" of Part 1 (`\label{sec:si-ai}`): pointer to Part 2 and to the companion at its commit, and the table of agent sessions and runtime |
+| `statement-si.tex` | Section S-10 "Use of AI tools" of Part 1 (`\label{sec:si-ai}`): pointer to Part 2 and to the companion at its commit, and the table of agent sessions and runtime |
 | `agent_runtime.py` | Counts the agent sessions started at the authors' request and adds up the agents' runtime (method in its header); writes `data/agent-runtime.csv` and `data/extra-values.json` |
 | `data/agent-runtime.csv` | One row per agent session: route, workflow run and step (Claude Code on GitHub), work-session events (Copilot) or the local count, start and end, hours, and whether it is counted |
 | `data/extra-values.json` | The counts and runtime from `agent_runtime.py` that `build_history.py` fills into the statements and Part 2 (`{{agent_...}}`) |
@@ -148,7 +148,7 @@ files are filled by `build_history.py` from
 their templates in `text/`, so the counts, dates and runtime in them come from
 `data/counts.json` and `data/extra-values.json`. They compile in `sn-jnl`.
 Section 2.6 is copied into `../manuscript.tex` by hand;
-Section S-12 is read by `../supplementary.tex` with `\input`.
+Section S-10 is read by `../supplementary.tex` with `\input`.
 
 `agent_runtime.py` counts the agent sessions started at the authors' request
 (Claude Code as a GitHub Action, with and without the ORC connection, the
@@ -174,7 +174,7 @@ to the bookmarks from `build/part2_toc.json`. Part 2 starts with its own
 heading and has no front page, contents list or page numbers of its own. Its
 tables and figures are numbered S2-1, S2-2 and so on, so that they do not
 clash with Part 1. The companion file is not uploaded; Part 2 (Section 4, and
-the links of its session table and Section 3) and Section S-12 link to it on
+the links of its session table and Section 3) and Section S-10 link to it on
 GitHub at a fixed commit.
 
 ## Rebuild

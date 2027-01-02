@@ -1022,7 +1022,7 @@ def copilot_cli_session(path):
 
 LOCAL_OUT = []   # local AI commits outside the scope, for the count in README.md
 # The local Claude Code session of 2026-12-29 to 2027-01-02 (the one that drafted requests,
-# Section S-12 of Part 1) is one session: its commits form one row, whatever their day.
+# Section S-10 of Part 1) is one session: its commits form one row, whatever their day.
 LOCAL_SESSION = ("2026-12-29", "2027-01-02")
 
 
@@ -1070,7 +1070,7 @@ def local_commit_sessions(commits):
                           + ("its commits of " + " and ".join(sorted({c["author_date"][:10] for c in cs}))
                              + " are in this one row, because they are from the local session of "
                              "2026-12-29 to 2027-01-02, which the authors count as one session "
-                             "(Section S-12 of Part 1)" if one and len({c["author_date"][:10] for c in cs}) > 1
+                             "(Section S-10 of Part 1)" if one and len({c["author_date"][:10] for c in cs}) > 1
                              else "commits are grouped by day because the record does not show where "
                              "one session ends and the next begins"))
         out.append(s)
