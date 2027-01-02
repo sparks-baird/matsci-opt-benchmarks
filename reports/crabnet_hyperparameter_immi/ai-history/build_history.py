@@ -10,6 +10,7 @@ Reads the public records (see sessions.py) and writes, in this folder:
 
   build/ai-history.html       the document the PDF (Part 2) is printed from
   ai-history-outputs.html     companion file: every prompt and posted output in full
+                              (ai-history-outputs-reviews-omitted.html with REVIEWS=omit)
   statement-*.tex             the AI-use statements, filled from text/statement-*.tex
   data/sessions.csv           the session table as data
   data/prompts.jsonl          the exact prompt text of every session (for the checks)
@@ -29,12 +30,12 @@ records.
 
 Two settings, from the environment:
 
-  COMPANION_COMMIT  the commit whose copy of ai-history-outputs.html the PDF and the
+  COMPANION_COMMIT  the commit whose copy of the companion file the PDF and the
                     statements link to (default: the current HEAD). The companion does not
                     depend on it, so commit the companion first, then rebuild with its commit.
   REVIEWS           "keep" (default) prints the editor's and reviewers' comments where a
                     prompt or output quotes them; "omit" replaces them with a pointer to the
-                    response letter (OMIT_RULES).
+                    response letter (OMIT_RULES) and writes the companion under its own name.
 """
 
 import csv
@@ -55,16 +56,18 @@ sys.path.insert(0, HERE)
 import sessions as S  # noqa: E402
 
 ARCHIVE_MD5 = "9fbadbad2a7152bf11cf0e1ba27ac5d5"
-COMPANION = "ai-history-outputs.html"
 TITLE = "Part 2. History of the AI prompts and posted outputs behind this study"
 SHORT = "Part 2"
 REVIEWS = os.environ.get("REVIEWS", "keep")
 if REVIEWS not in ("keep", "omit"):
     raise SystemExit(f"REVIEWS must be keep or omit, not {REVIEWS!r}")
+# each setting has its own companion, so a PDF built with "omit" never links to the comments
+COMPANIONS = {"keep": "ai-history-outputs.html", "omit": "ai-history-outputs-reviews-omitted.html"}
+COMPANION = COMPANIONS[REVIEWS]
 COMPANION_COMMIT = (os.environ.get("COMPANION_COMMIT") or subprocess.run(
     ["git", "-C", ROOT, "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True).stdout.strip())[:7]
 COMPANION_URL = (f"https://github.com/sparks-baird/matsci-opt-benchmarks/blob/{COMPANION_COMMIT}/"
-                 "reports/crabnet_hyperparameter_immi/ai-history/ai-history-outputs.html")
+                 f"reports/crabnet_hyperparameter_immi/ai-history/{COMPANION}")
 COMPANION_LINE = {}  # row -> line of its section in the companion, for links to GitHub's view
 # The comment on PR #54 that brought the editor's and reviewers' comments into the
 # record (2026-09-18). Rows whose prompt or output repeats a run of QUOTE_WORDS words
@@ -729,7 +732,8 @@ def shingles(text, n=QUOTE_WORDS):
 def review_shingles(rec):
     """The runs of QUOTE_WORDS words of the editor's and reviewers' comments: the quoted
     blocks of the comment that posted the reviews (REVIEWS_ITEM) and the comments as the
-    response letter quotes them, leaving out runs that are also in the manuscript."""
+    response letter quotes them, leaving out runs that are also in the manuscript or in the
+    submitted version the reviewers read."""
     src = rec.items.get(REVIEWS_ITEM)
     if src is None:
         raise SystemExit(f"the comment with the reviews, {REVIEWS_ITEM}, is not in the record")
@@ -740,7 +744,8 @@ def review_shingles(rec):
     letter = open(os.path.join(HERE, "..", "revision", "response-to-reviewers.tex"), encoding="utf-8").read()
     ref |= shingles("\n".join(re.findall(r"\\begin\{comment\}([\s\S]*?)\\end\{comment\}", letter)))
     # phrases of the manuscript itself (its title, the task it uses) are not the reviewers' words
-    ref -= shingles(open(os.path.join(HERE, "..", "manuscript.tex"), encoding="utf-8").read())
+    for f in ("manuscript.tex", os.path.join("revision", "manuscript_v0_submitted.tex")):
+        ref -= shingles(open(os.path.join(HERE, "..", f), encoding="utf-8").read())
     return ref
 
 
@@ -1162,6 +1167,7 @@ def main():
             values[k + "_month"] = f"{month} {v[:4]}"
     # the companion's fixed-commit link, and the wording that depends on REVIEWS
     values["companion_commit"], values["companion_url"] = COMPANION_COMMIT, COMPANION_URL
+    values["companion_file"] = COMPANION
     values["reviews_mode"] = REVIEWS
     if REVIEWS == "keep":
         values["reviews_sentence"] = ("The comments of the editor and the reviewers are kept where a prompt "

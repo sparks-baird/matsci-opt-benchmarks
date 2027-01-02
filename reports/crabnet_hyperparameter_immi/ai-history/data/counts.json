@@ -201,6 +201,7 @@
   "build_date_text": "2 January 2027",
   "cli_sid": "not in the record",
   "companion_commit": "5c78af0",
+  "companion_file": "ai-history-outputs.html",
   "companion_url": "https://github.com/sparks-baird/matsci-opt-benchmarks/blob/5c78af0/reports/crabnet_hyperparameter_immi/ai-history/ai-history-outputs.html",
   "edison_nofile_date": "2026-05-06",
   "edison_nofile_date_text": "6 May 2026",

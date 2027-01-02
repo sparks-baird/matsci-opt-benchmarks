@@ -90,6 +90,7 @@ def main():
                                            newline="").read().split("\n") if l.strip()]
     rows = list(csv.DictReader(open(os.path.join(HERE, "data", "sessions.csv"), encoding="utf-8")))
     mode = json.load(open(os.path.join(HERE, "data", "counts.json"), encoding="utf-8"))["values"]["reviews_mode"]
+    comp_file = B.COMPANIONS[mode]  # the companion this build wrote
     ref = B.review_shingles(rec)  # from the records as archived, before any replacement
     # the text each prompt should have: the record's, with the REVIEWS=omit replacements if set
     omit = (lambda key, t: B.omit_text(key, t)) if mode == "omit" else (lambda key, t: t)
@@ -221,7 +222,7 @@ def main():
     # rendered copies
     # newline="" keeps "\r\n" in prompts as written; universal newlines would turn them into "\n"
     main_html = open(os.path.join(HERE, "build", "ai-history.html"), encoding="utf-8", newline="").read()
-    comp = open(os.path.join(HERE, "ai-history-outputs.html"), encoding="utf-8", newline="").read()
+    comp = open(os.path.join(HERE, comp_file), encoding="utf-8", newline="").read()
     by_row = {p["row"]: p for p in prompts}
     mism_main, mism_comp, n_r = [], [], 0
     for m in re.finditer(r'<div class="prompt" id="p-(S\d+)">([\s\S]*?)</div></div>', main_html):
@@ -364,7 +365,7 @@ def main():
 
     # ---------------------------------------------------------- 5 privacy
     section("5. Credentials, private links and personal details")
-    files = ["ai-history-outputs.html", "build/ai-history.html", "data/sessions.csv", "data/prompts.jsonl",
+    files = [*B.COMPANIONS.values(), "build/ai-history.html", "data/sessions.csv", "data/prompts.jsonl",
              "data/post-archive.jsonl", "data/commits.tsv", "data/session-commits.tsv", "data/pr-heads.tsv",
              "data/counts.json", "data/edison-tasks.jsonl", "data/paper-file-commits.tsv", "README.md",
              "statement-methods.tex", "statement-declaration.tex", "statement-acknowledgment.tex",
@@ -486,7 +487,7 @@ def main():
     low = others.lower()
     names = {c for c in cand if c.lower() not in low and c.split()[1].lower() not in low}
     pub = {f: open(os.path.join(HERE, f), encoding="utf-8", errors="replace").read() for f in
-           ["ai-history-outputs.html", "build/ai-history.html", "README.md"]
+           [*B.COMPANIONS.values(), "build/ai-history.html", "README.md"]
            + [os.path.join("data", x) for x in sorted(os.listdir(os.path.join(HERE, "data")))]
            + [os.path.join("text", x) for x in sorted(os.listdir(os.path.join(HERE, "text")))]
            + [x for x in sorted(os.listdir(HERE)) if x.startswith("statement-")]
@@ -506,7 +507,7 @@ def main():
     # ---------------------------------------------------------- 9 reviewers' comments
     section("9. The editor's and reviewers' comments")
     flagged = [r["row"] for r in rows if r["quotes_reviewers"] == "yes"]
-    printed = {"build/ai-history.html": main_html, "ai-history-outputs.html": comp}
+    printed = {"build/ai-history.html": main_html, comp_file: comp}
     if flat is not None:
         printed["ai-history.pdf (text)"] = pdf_text
     hits = {f: len(B.shingles(html.unescape(re.sub(r"<[^>]+>", " ", t))) & ref) for f, t in printed.items()}
