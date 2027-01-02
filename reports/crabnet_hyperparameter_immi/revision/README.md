@@ -178,6 +178,10 @@ bash make-tracked-changes.sh                      # baseline vs ../manuscript.te
 bash make-tracked-changes.sh OLD.tex NEW.tex      # explicit pair
 ```
 
+With MiKTeX, install the Type 1 fonts of cm-super first (`miktex packages install cm-super`);
+without them, the bullets of the lists in the manuscript and the letter are drawn from a bitmap
+(Type 3) font.
+
 Rebuild the Supplementary Information. The manuscript and the SI cite each other through
 `xr-hyper`, so each needs the other's `.aux` file: build the manuscript, then the SI, then the
 manuscript again (from `reports/crabnet_hyperparameter_immi/`):
