@@ -1675,7 +1675,7 @@ MAP = [  # item, file, script, inputs
     ("Table~\\ref{ms-tab:dictionary}", f"{IMMI}/manuscript.tex", "typed", "data/processed/crabnet_hyperparameter/data_dictionary.csv"),
     ("Table~\\ref{ms-tab:benchmarks}", f"{OC}/feature_table.tex", "typed", "the benchmarks' sources"),
     ("Table~\\ref{ms-tab:mf}", f"{IMMI}/manuscript.tex", f"{OC}/tools/fill.py", f"{OC}/results/crabnet_mf_summary.csv"),
-    ("Fig.~\\ref{fig:si-scorecard}", f"{IMMI}/figures/constraint_duck_test_scorecard.pdf", f"{SCR}/plot_constraint_scorecard.py", "metrics from constraint_duck_test.py (monotone surrogate, Materials Project 2026.04.13)"),
+    ("Fig.~\\ref{fig:si-scorecard}", f"{IMMI}/figures/constraint_duck_test_scorecard.pdf", f"{SCR}/plot_constraint_scorecard.py", "metrics from \\texttt{constraint\\_duck\\_test.py} (monotone surrogate, Materials Project 2026.04.13)"),
     ("Fig.~\\ref{fig:si-convergence}", f"{IMMI}/figures/optimizer_convergence.pdf", f"{SCR}/optimizer_benchmark.py", f"{OC}/results/"),
     ("Fig.~\\ref{fig:si-zoom}", f"{IMMI}/figures/pareto_mae_rmse_zoom.pdf", f"{SCR}/plot_pareto_fronts.py", "table v2, monotone surrogate"),
 ]  # fmt: skip
