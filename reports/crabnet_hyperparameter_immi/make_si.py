@@ -172,6 +172,7 @@ import subprocess
 
 import matplotlib
 
+os.environ.setdefault("SOURCE_DATE_EPOCH", "0")  # figures without a creation date, so rebuilds do not change them
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from scipy import stats  # noqa: E402
@@ -398,6 +399,89 @@ ax.set_ylabel("points")
 ax.legend(loc="upper left")
 fig.savefig(SI / "fig_design_nn.pdf")
 plt.close(fig)
+
+# %% S-1 tests of the sum constraint (figures/ and the scripts that wrote them)
+FIG = HERE / "figures"
+SCR1 = "scripts/crabnet_hyperparameter"
+dm = pd.read_csv(FIG / "constraint_duck_test_metrics.csv")
+PROP = {"E_form": "formation energy", "E_hull": "energy above hull", "E_gap": "band gap", "density": "density",
+        "magnetization": "magnetization", "mae": "MAE", "runtime": "runtime", "model_size": "model size"}  # fmt: skip
+rows, last = [], None
+for _, r_ in dm.iterrows():
+    fam = r_["dataset"].rsplit(" ", 1)[0] if r_["dataset"].startswith("CrabNet on") else r_["dataset"]
+    if last is not None and fam != last:
+        rows.append("\\midrule")
+    last = fam
+    ws = "" if pd.isna(r_["within_share"]) else f"{r_['within_share']:.3f}"
+    rows.append([r_["dataset"].replace("≤", "$\\le$").replace("CrabNet on MP alloys", "CrabNet, alloys").replace("CrabNet no constraint", "CrabNet, box").replace("CrabNet sum", "CrabNet, sum"),
+                 PROP[r_["target"]], f"{r_['n']:,}", f"{r_['r2_hgb']:.2f}", f"{r_['lin_share']:.2f}",
+                 f"{r_['n_eff']:.1f}", f"{r_['top_share']:.2f}", f"{r_['nn_autocorr']:.2f}", ws])  # fmt: skip
+table("constraint", "@{}llrrrrrrr@{}",
+      ["Data", "Output", "$n$", "$R^2$", "Linear", "Eff.\\ inputs", "Top share", "NN corr.", "Fixed input"], rows)  # fmt: skip
+mp_ = dm[dm["family"] == "MP"]
+put("ct_mp_n", len(mp_))
+put("ct_mp_rows_lo", mp_["n"].min())
+put("ct_mp_rows_hi", mp_["n"].max())
+put("ct_mp_neff_lo", mp_["n_eff"].min(), "{:.1f}")
+put("ct_mp_neff_hi", mp_["n_eff"].max(), "{:.1f}")
+put("ct_mp_top_hi", mp_["top_share"].max(), "{:.2f}")
+dmi = dm.set_index(["dataset", "target"])
+for key, ds in [("sum", "CrabNet sum ≤ 1"), ("box", "CrabNet no constraint")]:
+    for o in ["mae", "runtime", "model_size"]:
+        put(f"ct_{key}_{o}_neff", dmi.loc[(ds, o), "n_eff"], "{:.1f}")
+    put(f"ct_{key}_mae_top", dmi.loc[(ds, "mae"), "top_share"], lambda x: f"{100 * x:.0f}\\%")
+alloy_ = dm[dm["dataset"].str.startswith("CrabNet on") & (dm["target"] == "mae")]["n_eff"]
+put("ct_alloy_mae_neff_lo", alloy_.min(), "{:.1f}")
+put("ct_alloy_mae_neff_hi", alloy_.max(), "{:.1f}")
+di = pd.read_csv(FIG / "constraint_duck_test_importance.csv").set_index(["design", "objective"])
+for k_ in ["3", "4", "6", "10", "21"]:
+    put(f"ct_k{k_}_mae_neff", di.loc[(k_, "mae"), "n_eff_surrogate"], "{:.1f}")
+put("ct_commit", git("log", "-1", "--format=%h", "--", "reports/crabnet_hyperparameter_immi/figures/constraint_duck_test_metrics.csv").strip(), "{}")
+# earlier tests on the version 1 surrogate of the HuggingFace Space
+al = pd.read_csv(FIG / "alpha_log_scale_metrics.csv")
+iv = pd.read_csv(FIG / "invert_inputs_metrics.csv")
+cm = pd.read_csv(FIG / "composition_mappings_metrics.csv")
+rows = []
+for _, r_ in al[(al["design"] == "sum-to-one") & (al["objective"] == "mae")].iterrows():
+    rows.append(["$\\alpha$ scale", r_["alpha_mapping"].replace(" (current)", ", used"), f"{r_['n_eff']:.1f}",
+                 f"{r_['alpha_share']:.2f}", f"{r_['median']:.3f}", f"{r_['best']:.3f}"])  # fmt: skip
+rows.append("\\midrule")
+for _, r_ in iv[iv["objective"] == "mae"].iterrows():
+    if r_["orientation"].startswith("box"):
+        continue
+    lab = {"current": "none (used)", "neg_alpha": "$\\alpha$", "+ neg_emb_scaler": "$\\alpha$, emb\\_scaler",
+           "+ neg_epochs_step": "$\\alpha$, emb\\_scaler, epochs\\_step"}[r_["orientation"]]  # fmt: skip
+    top = r_["top3"].split(",")[0]
+    rows.append(["Inverted inputs", lab, f"{r_['n_eff']:.1f}", top.replace("_", "\\_").replace("%", "\\%"), f"{r_['median']:.3f}", f"{r_['best']:.3f}"])
+rows.append("\\midrule")
+cmm = cm[cm["objective"] == "mae"]
+for fam, g in cmm.groupby("family", sort=False):
+    rng_ = (lambda c, f: f"{g[c].min():{f}}-{g[c].max():{f}}" if len(g) > 1 else f"{g[c].iloc[0]:{f}}")
+    rows.append(["Mapping", fam + (f" ({len(g)} seeds)" if len(g) > 1 else ""), rng_("n_eff", ".1f"), rng_("top_share", ".2f"),
+                 rng_("median", ".3f"), rng_("best", ".3f")])  # fmt: skip
+table("constrainttests", "@{}llrlrr@{}", ["Test", "Variant", "Eff.\\ inputs", "Top share", "Median MAE", "Best MAE"], rows)
+put("ct_box_v1_mae_neff", iv.set_index(["orientation", "objective"]).loc[("box, no constraint", "mae"), "n_eff"], "{:.1f}")
+for f_ in ["alpha_log_scale", "invert_inputs", "composition_mappings"]:
+    put(f"ct_{f_}_n", int(re.search(r"^n_samples = ([\d_]+)", (ROOT / SCR1 / f"{f_}.py").read_text(), re.M).group(1)))
+n_init_, budget_, n_forest_, n_random_ = map(int, re.search(r"^n_init, budget, n_forest, n_random = (\d+), (\d+), (\d+), (\d+)",
+                                                            (ROOT / SCR1 / "capped_walk_test.py").read_text(), re.M).groups())  # fmt: skip
+put("cw_budget", budget_)
+put("cw_init", n_init_)
+put("cw_forest_campaigns", n_forest_)
+put("cw_random_campaigns", n_random_)
+put("ct_crab_n", int(dmi.loc[("CrabNet sum ≤ 1", "mae"), "n"]))
+put("ct_alloy_n", int(dmi.loc[("CrabNet on MP alloys 0", "mae"), "n"]))
+cw = pd.read_csv(FIG / "capped_walk_test.csv")
+cw50 = cw[cw["evaluations"] == 50].pivot_table(index=["setting", "problem", "cap"], columns="optimizer", values="gap_closed")
+put("cw_n", len(cw50))
+put("cw_forest_better", int((cw50["forest"] > cw50["random"]).sum()))
+for key, ix_ in [("simplex_id", ("simplex", "CrabNet MAE, identity", "none")), ("mp_fe", ("MP compositions", "MP formation energy", "none")),
+                 ("simplex_rt10", ("simplex", "CrabNet MAE, identity", "runtime cap, 10% meet it")),
+                 ("mp_dens10", ("MP compositions", "MP formation energy", "density cap, 10% meet it"))]:  # fmt: skip
+    put(f"cw_{key}_forest", cw50.loc[ix_, "forest"], "{:.2f}")
+    put(f"cw_{key}_random", cw50.loc[ix_, "random"], "{:.2f}")
+for f_ in ["constraint_duck_test_scorecard.png", "alpha_log_scale.png", "invert_inputs.png", "composition_mappings.png", "capped_walk_test.png"]:
+    put("commit_" + f_.split(".")[0], git("log", "-1", "--format=%h", "--", f"reports/crabnet_hyperparameter_immi/figures/{f_}").strip(), "{}")
 
 # %% S-2 and S-3: the two version 1 sessions and their run record
 SCRIPT = "scripts/crabnet_hyperparameter/crabnet_hyperparameter_submitit.py"
@@ -877,6 +961,7 @@ put("mono_random_state", mono["mae"].get_params()["random_state"])
 cv = pd.read_parquet(DATA / "cv_heldout.parquet")
 assert (cv["run_id"].to_numpy() == v2["run_id"].to_numpy()).all()
 sel = json.loads((REV / "paired_fidelity/selection_result.json").read_text())
+put("sel_sets", sum(sel["n_sets_complete"].values()))
 comp = json.loads((REV / "paired_fidelity/surrogate_comparison.json").read_text())
 comp4252 = json.loads((REV / "paired_fidelity/surrogate_comparison_4252.json").read_text())
 acc = pd.read_csv(REV / "analysis/surrogate_heldout_accuracy.csv")
@@ -1278,6 +1363,191 @@ ev = pd.read_csv(OPT / "crabnet_mf_mo_evaluations.csv.gz")
 put("mo_evals_rows", len(ev))
 steps = ev[(ev["test"] == "crabnet_mf") & (ev["method"] == "bofire_mf")].groupby("seed").apply(lambda g: g.iloc[10:], include_groups=False)
 put("bmf_share_19_proposals", (steps["train_frac"] < 0.2).mean(), lambda x: f"{100 * x:.0f}\\%")
+
+# %% S-10 marginals, correlations and Pareto fronts
+msum = json.loads((REV / "analysis" / "marginals_summary.json").read_text())
+jx = {n: i for i, n in enumerate(NUM)}
+ref16 = u[ok][: 2**16].copy()  # the reference of plot_marginals.py: first 65,536 accepted scrambled Sobol points
+for n in INT:
+    lo, hi = BOUNDS[n]
+    ref16[:, jx[n]] = (np.round(lo + ref16[:, jx[n]] * (hi - lo)) - lo) / (hi - lo)
+data_u, chain_u = unit(sets), unit(design[design["kept_in_param_df"]])
+rows, kc, kdr, kdc = [], {}, {}, {}
+for r_ in sorted(msum["ks_table"], key=lambda r: NUM.index(r["hyperparameter"])):
+    n = r_["hyperparameter"]
+    j = jx[n]
+    kdr[n] = stats.ks_2samp(data_u[:, j], ref16[:, j]).statistic
+    assert abs(kdr[n] - r_["ks_data_vs_reference"]) < 1e-9, n
+    kc[n] = stats.ks_2samp(chain_u[:, j], ref16[:, j]).statistic
+    kdc[n] = stats.ks_2samp(data_u[:, j], chain_u[:, j]).statistic
+    rows.append([tt(n), f"{r_['ks_data_vs_uniform']:.3f}", f"{r_['ks_reference_vs_uniform']:.3f}", f"{kdr[n]:.3f}", f"{kc[n]:.3f}", f"{kdc[n]:.3f}"])
+table("marginals", "@{}lrrrrr@{}", ["Input", "Sets vs uniform", "Sobol vs uniform", "Sets vs Sobol", "Chain vs Sobol", "Sets vs chain"], rows)
+for key, d_ in [("dr", kdr), ("cr", kc), ("dc", kdc)]:
+    put(f"mg_{key}_median", np.median(list(d_.values())), "{:.3f}")
+    put(f"mg_{key}_max", max(d_.values()), "{:.3f}")
+    put(f"mg_{key}_max_name", tt(max(d_, key=d_.get)), "{}")
+put("mg_dr_N", kdr["N"], "{:.3f}")
+put("mg_cr_N", kc["N"], "{:.3f}")
+put("mg_chain_n", len(chain_u))
+put("mg_ref_n", len(ref16))
+put("mg_chain_beats", sum(kc[n] >= kdr[n] for n in NUM))
+n1_, n2_ = len(data_u), len(ref16)
+put("ks_crit01", stats.kstwo.ppf(0.99, round(n1_ * n2_ / (n1_ + n2_))), "{:.3f}")  # two-sample KS, 1% level
+put("rho_se", 1 / np.sqrt(len(sets) - 3), "{:.3f}")
+fig, axes = plt.subplots(7, 3, figsize=(6.7, 8.2), sharex=True)
+edges_ = np.linspace(0, 1, 21)
+for ax, n in zip(axes.ravel(), NUM):
+    j = jx[n]
+    for X_, c, lab in [(data_u, C[0], "deposited sets"), (chain_u, C[1], "hit-and-run chain, regenerated"), (ref16, C[2], "Sobol with rejection")]:
+        ax.hist(np.clip(X_[:, j], 0, 1), bins=edges_, histtype="step", density=True, color=c, lw=1.2, label=lab)
+    ax.set_title(n, pad=2)
+    ax.tick_params(length=2, pad=1)
+for ax in axes[-1]:
+    ax.set_xlabel("scaled value")
+for ax in axes[:, 0]:
+    ax.set_ylabel("density")
+fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="upper center", bbox_to_anchor=(0.5, 1.0), ncol=3)
+fig.tight_layout(rect=(0, 0, 1, 0.975), h_pad=0.6, w_pad=0.8)
+fig.savefig(SI / "fig_marginals.pdf")
+plt.close(fig)
+
+# correlations between inputs and outputs (set means; runtime on the A100)
+a100 = v2[v2["gpu"].str.contains("A100")]
+OUTS = {"mae": "MAE", "rmse": "RMSE", "runtime": "Runtime", "model_size": "Model size"}
+om = pd.DataFrame({"mae": v2.groupby("set_id")["mae"].mean(), "rmse": v2.groupby("set_id")["rmse"].mean(),
+                   "runtime": a100.groupby("set_id")["runtime"].mean(), "model_size": v2.groupby("set_id")["model_size"].first()})  # fmt: skip
+XY = sets[NUM].join(om)
+rho_io = XY.corr(method="spearman").loc[NUM, list(OUTS)]
+rows = [[tt(n)] + [f"{rho_io.loc[n, o]:.2f}".replace("-", "$-$") for o in OUTS] for n in NUM]
+table("correlations", "@{}lrrrr@{}", ["Input"] + list(OUTS.values()), rows)
+put("corr_sets", len(XY))
+put("corr_rt_sets", int(om["runtime"].notna().sum()))
+for o in OUTS:
+    top_ = rho_io[o].abs().sort_values(ascending=False)
+    put(f"corr_{o}_top", tt(top_.index[0]), "{}")
+    put(f"corr_{o}_top_rho", rho_io.loc[top_.index[0], o], "{:.2f}")
+    put(f"corr_{o}_n_above_01", int((top_ > 0.1).sum()))
+cc_ = sets[NUM].corr(method="spearman").where(~np.eye(len(NUM), dtype=bool))
+constrained_pairs = {("betas1", "betas2"), ("emb_scaler", "pos_scaler")}
+pairs_ = [(a, b, cc_.loc[a, b]) for i_, a in enumerate(NUM) for b in NUM[i_ + 1 :]]
+free_ = [p_ for p_ in pairs_ if (p_[0], p_[1]) not in constrained_pairs]
+worst = max(free_, key=lambda p_: abs(p_[2]))
+put("inp_pairs", len(free_))
+put("inp_corr_max", abs(worst[2]), "{:.3f}")
+put("inp_corr_max_pair", f"{tt(worst[0])} and {tt(worst[1])}", "{}")
+for key, X_ in [("sets", data_u), ("chain", chain_u), ("sobol", ref16)]:
+    r_ = pd.DataFrame(X_, columns=NUM).corr(method="spearman")
+    a_ = np.array([abs(r_.loc[a, b]) for a, b, _ in free_])
+    put(f"inp_{key}_max", a_.max(), "{:.3f}")
+    put(f"inp_{key}_n05", int((a_ > 0.05).sum()))
+put("inp_corr_betas", cc_.loc["betas1", "betas2"], "{:.2f}")
+put("inp_corr_scalers", cc_.loc["emb_scaler", "pos_scaler"], "{:.2f}")
+# categorical inputs: medians of the set means per level
+rows, cat_dev = [], []
+cat_sets = v2.drop_duplicates("set_id").set_index("set_id")[["bias", "criterion", "elem_prop"]].join(om)
+for c_ in ["bias", "criterion", "elem_prop"]:
+    for lev, g in cat_sets.groupby(c_):
+        chain_share = (design.loc[design["kept_in_param_df"], c_].astype(str) == str(lev)).mean()
+        cat_dev.append((abs(len(g) / len(cat_sets) - 1 / cat_sets[c_].nunique()), abs(chain_share - 1 / cat_sets[c_].nunique())))
+        rows.append([tt(c_), tt(lev), f"{len(g):,}", pct(len(g) / len(cat_sets)), pct(chain_share), f"{g['mae'].median():.3f}",
+                     f"{g['rmse'].median():.3f}", f"{g['runtime'].median():.0f}", f"{g['model_size'].median() / 1e6:.2f}"])  # fmt: skip
+    rows.append("\\midrule")
+put("cat_dev_sets", 100 * max(d_[0] for d_ in cat_dev), "{:.1f}")
+put("cat_dev_chain", 100 * max(d_[1] for d_ in cat_dev), "{:.1f}")
+table("categorical", "@{}llrrrrrrr@{}", ["Input", "Level", "Sets", "Share", "Chain", "MAE (eV)", "RMSE (eV)", "Runtime (s)", "Size (M)"], rows[:-1])
+# Pareto fronts of all pairs of outputs (plot_pareto_fronts.py)
+psum = json.loads((REV / "analysis" / "pareto_summary.json").read_text())
+PAIR = {"mae-rmse": "MAE, RMSE", "mae-runtime": "MAE, runtime", "mae-model_size": "MAE, model size", "rmse-runtime": "RMSE, runtime",
+        "rmse-model_size": "RMSE, model size", "runtime-model_size": "runtime, model size"}  # fmt: skip
+rows = [[lab, f"{psum['rawdata'][k]['spearman']:.2f}".replace("-", "$-$"), psum["rawdata"][k]["n_front"],
+         f"{psum['surrogate'][k]['spearman']:.2f}".replace("-", "$-$"), psum["surrogate"][k]["n_front"]] for k, lab in PAIR.items()]  # fmt: skip
+table("pareto", "@{}lrrrr@{}", ["Outputs", "$\\rho$, data", "Front, data", "$\\rho$, surrogate", "Front, surrogate"], rows)
+put("pareto_sets", psum["n_sets"])
+put("pareto_rho_diff", psum["max_abs_spearman_difference"], "{:.3f}")
+for p_ in ["(a)", "(b)", "(c)", "(d)"]:
+    z_ = psum["zoom"][p_]
+    k_ = p_.strip("()")
+    put(f"zoom_{k_}_n", z_["n_shown"])
+    put(f"zoom_{k_}_front", z_["n_front"])
+    put(f"zoom_{k_}_rho", z_["spearman_shown"], "{:.2f}")
+put("zoom_mae_lo", psum["zoom"]["window_mae"][0], "{:.2f}")
+put("zoom_mae_hi", psum["zoom"]["window_mae"][1], "{:.2f}")
+put("zoom_rmse_lo", psum["zoom"]["window_rmse"][0], "{:.2f}")
+put("zoom_rmse_hi", psum["zoom"]["window_rmse"][1], "{:.2f}")
+b_ = psum["best_sets_by_mae"]
+for i_ in range(2):
+    put(f"best{i_}_set", b_[i_]["set_id"], "{}")
+    put(f"best{i_}_mae", b_[i_]["mae"], "{:.3f}")
+    put(f"best{i_}_rmse", b_[i_]["rmse"], "{:.3f}")
+    put(f"best{i_}_tf", b_[i_]["train_frac"], "{:.2f}")
+put("best_l2_mae", psum["best_by_loss"]["RobustL2"]["mae"], "{:.3f}")
+put("best_l2_rmse", psum["best_by_loss"]["RobustL2"]["rmse"], "{:.3f}")
+put("best_rmse_set", psum["best_sets_by_rmse"][0]["set_id"], "{}")
+put("commit_pareto_zoom", git("log", "-1", "--format=%h", "--", "reports/crabnet_hyperparameter_immi/figures/pareto_mae_rmse_zoom.pdf").strip(), "{}")
+
+# %% S-11 data and code map
+IMMI = "reports/crabnet_hyperparameter_immi"
+SCR = "scripts/crabnet_hyperparameter"
+OC = f"{IMMI}/revision/optimizer_comparison"
+
+
+def path_(p):
+    return "\\path{" + p + "}"
+
+
+def last(p):
+    return git("log", "-1", "--format=%h", "--", p).strip()
+
+
+MAP = [  # item, file, script, inputs
+    ("Fig.~\\ref{ms-fig:histograms}", f"{IMMI}/figures/histograms_panel.pdf", f"{SCR}/plot_histograms.py", "table v2, v1 CSV"),
+    ("Fig.~\\ref{ms-fig:pareto}", f"{IMMI}/figures/pareto_rawdata.pdf", f"{SCR}/plot_pareto_fronts.py", "table v2"),
+    ("", f"{IMMI}/figures/pareto_surrogate.pdf", f"{SCR}/plot_pareto_fronts.py", "table v2, monotone surrogate"),
+    ("Fig.~\\ref{ms-fig:fidelity}", f"{IMMI}/figures/fidelity_measured.pdf", f"{SCR}/paired_fidelity.py", f"{IMMI}/revision/paired_fidelity/paired_runs_all.csv.gz"),
+    ("Fig.~\\ref{ms-fig:noise}", f"{IMMI}/figures/noise_ablation.pdf", f"{SCR}/noise_ablation.py", "table v2"),
+    ("Fig.~\\ref{ms-fig:optimizers}", f"{IMMI}/figures/optimizer_crabnet_convergence.pdf", f"{SCR}/optimizer_benchmark.py", f"{OC}/results/"),
+    ("Fig.~\\ref{ms-fig:comparison}", f"{IMMI}/figures/optimizer_comparison.pdf", f"{SCR}/optimizer_benchmark.py", f"{OC}/results/"),
+    ("Fig.~\\ref{ms-fig:mfmo}", f"{IMMI}/figures/optimizer_crabnet_mf_mo.pdf", f"{SCR}/optimizer_benchmark.py", f"{OC}/results/crabnet_mf*"),
+    ("Table~\\ref{ms-tab:records}", f"{IMMI}/manuscript.tex", "typed", "Zenodo records 2 and 3"),
+    ("Table~\\ref{ms-tab:dictionary}", f"{IMMI}/manuscript.tex", "typed", "data/processed/crabnet_hyperparameter/data_dictionary.csv"),
+    ("Table~\\ref{ms-tab:benchmarks}", f"{OC}/feature_table.tex", "typed", "the benchmarks' sources"),
+    ("Table~\\ref{ms-tab:mf}", f"{IMMI}/manuscript.tex", f"{OC}/tools/fill.py", f"{OC}/results/crabnet_mf_summary.csv"),
+    ("Table~\\ref{ms-tab:surrogates}", f"{IMMI}/manuscript.tex", "typed", f"{IMMI}/revision/paired_fidelity/selection_result.json"),
+    ("Fig.~\\ref{fig:si-scorecard}", f"{IMMI}/figures/constraint_duck_test_scorecard.png", f"{SCR}/constraint_duck_test.py", "monotone surrogate, Materials Project 2026.04.13"),
+    ("Fig.~\\ref{fig:si-convergence}", f"{IMMI}/figures/optimizer_convergence.pdf", f"{SCR}/optimizer_benchmark.py", f"{OC}/results/"),
+    ("Fig.~\\ref{fig:si-zoom}", f"{IMMI}/figures/pareto_mae_rmse_zoom.pdf", f"{SCR}/plot_pareto_fronts.py", "table v2, monotone surrogate"),
+]  # fmt: skip
+rows = []
+for item, f_, s_, d_ in MAP:
+    txt = lambda x: x if " " in x or x == "typed" else path_(x)
+    rows.append([item, path_(f_.replace(IMMI + "/", "")), txt(s_.replace(IMMI + "/", "").replace(SCR + "/", "")),
+                 txt(d_.replace(IMMI + "/", "")), "\\texttt{" + last(f_) + "}"])  # fmt: skip
+table("map", "@{}>{\\raggedright}p{0.13\\linewidth}>{\\raggedright}p{0.27\\linewidth}>{\\raggedright}p{0.19\\linewidth}>{\\raggedright}p{0.26\\linewidth}l@{}",
+      ["Item", "File", "Script", "Inputs", "Commit"], rows)  # fmt: skip
+put("map_make_si_commit", last(f"{IMMI}/make_si.py"), "{}")
+for s_ in sorted({m_[2] for m_ in MAP if m_[2] != "typed"}):
+    put("last_" + Path(s_).stem, last(s_), "{}")
+# deposited files with their MD5 sums, from the Zenodo record metadata
+rows = []
+for version in ["v1", "v2", "v3"]:
+    path = CACHE / version / "record.json"
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        urllib.request.urlretrieve(f"https://zenodo.org/api/records/{RECORDS[version]}", path)
+    rec = json.loads(path.read_text())
+    put(f"rec_{version}_date", rec["metadata"]["publication_date"], "{}")
+    put(f"rec_{version}_files", len(rec["files"]))
+    prev = {} if version == "v1" else {f_["key"]: f_["checksum"] for f_ in json.loads((CACHE / {"v2": "v1", "v3": "v2"}[version] / "record.json").read_text())["files"]}
+    for f_ in sorted(rec["files"], key=lambda f_: f_["key"]):
+        if prev.get(f_["key"]) == f_["checksum"]:
+            continue  # unchanged from the previous version
+        size = f_["size"]
+        size_ = f"{size / 1e9:.2f} GB" if size > 1e9 else f"{size / 1e6:.1f} MB" if size > 1e6 else f"{size / 1e3:.1f} kB"
+        rows.append([f"{version[1]} ({RECORDS[version]})", tt(f_["key"]), size_, "\\texttt{" + f_["checksum"].split(":")[1] + "}"])
+    rows.append("\\midrule")
+table("deposits", "@{}llrl@{}", ["Version (record)", "File", "Size", "MD5"], rows[:-1])
+put("rec_v3_unchanged", sum(1 for f_ in json.loads((CACHE / "v3/record.json").read_text())["files"]
+                            if f_["checksum"] in {g["checksum"] for g in json.loads((CACHE / "v2/record.json").read_text())["files"]}))  # fmt: skip
 
 # %% write values
 (SI / "values.json").write_text(json.dumps(V, indent=1, sort_keys=True) + "\n")

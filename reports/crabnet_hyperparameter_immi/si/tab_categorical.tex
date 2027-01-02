@@ -1,0 +1,15 @@
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+Input & Level & Sets & Share & Chain & MAE (eV) & RMSE (eV) & Runtime (s) & Size (M) \\
+\midrule
+\texttt{bias} & \texttt{False} & 19,982 & 48.1\% & 49.6\% & 0.607 & 1.110 & 90 & 23.07 \\
+\texttt{bias} & \texttt{True} & 21,561 & 51.9\% & 50.4\% & 0.607 & 1.115 & 82 & 22.50 \\
+\midrule
+\texttt{criterion} & \texttt{RobustL1} & 22,264 & 53.6\% & 49.0\% & 0.549 & 1.100 & 85 & 21.61 \\
+\texttt{criterion} & \texttt{RobustL2} & 19,279 & 46.4\% & 51.0\% & 0.676 & 1.123 & 87 & 24.33 \\
+\midrule
+\texttt{elem\_prop} & \texttt{magpie} & 13,981 & 33.7\% & 31.6\% & 0.593 & 1.109 & 80 & 22.64 \\
+\texttt{elem\_prop} & \texttt{mat2vec} & 14,169 & 34.1\% & 32.9\% & 0.606 & 1.114 & 89 & 22.75 \\
+\texttt{elem\_prop} & \texttt{onehot} & 13,393 & 32.2\% & 35.5\% & 0.623 & 1.115 & 87 & 23.08 \\
+\bottomrule
+\end{tabular}

@@ -102,7 +102,7 @@ For users this means that the deposited sets are a Markov-chain sample of the co
 
 \subsection{The optional sum constraint}\label{sec:si-tiers}
 
-The sum constraint of Section~\ref{ms-sec:methods-search-space} of the main text is implemented in the \texttt{PseudoCrab} classes (\path{src/matsci_opt_benchmarks/crabnet_hyperparameter/core.py}). A query has $n$ inputs $x_1, \dots, x_n \in [0, 1]$ and up to three categorical inputs; it is valid if $x_1 + \dots + x_n \le 1 + 10^{-6}$ (\texttt{sum\_constraint\_fn} in \path{utils/validation.py}). The function \texttt{userparam\_to\_crabnetparam} maps $x_1$ to $x_n$ onto $n$ of the 21 numerical inputs (the 20 hyperparameters and \texttt{train\_frac}), chosen with \texttt{numpy.random.default\_rng(50)}, so every query of a class uses the same inputs; it scales each $x_i$ linearly to the input's range and leaves the other inputs at their defaults (Table~\ref{tab:si-space}). Table~\ref{tab:si-tiers} lists the four classes. Three details of this mapping matter for users of these classes. First, it scales \texttt{fudge} to 0 to \sival{fudge_user_max}, while the data cover 0 to \sival{fudge_max}. Second, \sival{tiers_scalers_both} of the four classes set both \texttt{emb\_scaler} and \texttt{pos\_scaler}, so the one left at its default of 1 puts almost every query outside the native constraint $\texttt{emb\_scaler} + \texttt{pos\_scaler} \le 1$, and \sival{tiers_betas_both} classes set \texttt{betas1} and \texttt{betas2} independently, so about half of their queries have \texttt{betas1} $>$ \texttt{betas2}. Third, the classes evaluate the version 1 surrogate. These classes were not used for any result in the main text.
+The sum constraint of Section~\ref{ms-sec:methods-search-space} of the main text is implemented in the \texttt{PseudoCrab} classes (\path{src/matsci_opt_benchmarks/crabnet_hyperparameter/core.py}). A query has $n$ inputs $x_1, \dots, x_n \in [0, 1]$ and up to three categorical inputs; it is valid if $x_1 + \dots + x_n \le 1 + 10^{-6}$ (\texttt{sum\_constraint\_fn} in \path{utils/validation.py}). The function \texttt{userparam\_to\_crabnetparam} maps $x_1$ to $x_n$ onto $n$ of the 21 numerical inputs (the 20 hyperparameters and \texttt{train\_frac}), chosen with \texttt{numpy.random.default\_rng(50)}, so every query of a class uses the same inputs; it scales each $x_i$ linearly to the input's range and leaves the other inputs at their defaults (Table~\ref{tab:si-space}). Table~\ref{tab:si-tiers} lists the four classes. Three details of this mapping matter for users of these classes. First, it scales \texttt{fudge} to 0 to \sival{fudge_user_max}, while the data cover 0 to \sival{fudge_max}. Second, \sival{tiers_scalers_both} of the four classes set both \texttt{emb\_scaler} and \texttt{pos\_scaler} (\sival{tiers_scalers_none} sets neither). Both default to 1, so a query meets the native constraint $\texttt{emb\_scaler} + \texttt{pos\_scaler} \le 1$ only if the scaler its class sets is 0, and \sival{tiers_betas_both} classes set \texttt{betas1} and \texttt{betas2} independently, so about half of their queries have \texttt{betas1} $>$ \texttt{betas2}. Third, the classes evaluate the version 1 surrogate. These classes were not used for any result in the main text.
 
 \begin{table}[htbp]
 \caption{The \texttt{PseudoCrab} classes. $n$: inputs $x_1$ to $x_n$; Cat.: categorical inputs; Fixed: numerical inputs left at their defaults. The inputs set by $x_1$ to $x_n$ come from \texttt{userparam\_to\_crabnetparam} with seed 50 (NumPy 1.26). Each class allows 100 evaluations.}\label{tab:si-tiers}
@@ -111,7 +111,35 @@ The sum constraint of Section~\ref{ms-sec:methods-search-space} of the main text
 \input{si/tab_tiers.tex}
 \end{table}
 
-\todo{Tests of the sum constraint against Materials Project data (figures/constraint\_duck\_test\_*, capped\_walk\_test, composition\_mappings, alpha\_log\_scale, invert\_inputs): to be summarized here.}
+\subsection{Tests of the sum constraint}\label{sec:si-constraint-tests}
+
+Section~\ref{ms-sec:methods-search-space} of the main text compares the surrogate under the sum constraint with composition-property data from the Materials Project. The script \path{scripts/crabnet_hyperparameter/constraint_duck_test.py} (outputs in \path{figures/constraint_duck_test_*}, commit \sival{ct_commit}) scales all 20 hyperparameters to $x_1, \dots, x_{20} \in [0, 1]$ and draws \sival{ct_crab_n} points with $x_1 + \dots + x_{20} \le 1$, each with as many nonzero inputs as a Materials Project composition has elements (at least 3), and \sival{ct_crab_n} points from the box without the sum constraint, all at \texttt{train\_frac} = 1, \texttt{bias} = False, RobustL1 and mat2vec. It evaluates the surrogate at these points and compares the result with \sival{ct_mp_n} Materials Project data sets: formation energy, energy above hull, band gap, density and magnetization of compositions with at least 3 elements drawn from three fixed 20-element sets (alloys, oxides and a mixed set; summary build 2026.04.13). The same boosted-tree model and the same measures are applied to every data set (Table~\ref{tab:si-constraint}, Fig.~\ref{fig:si-scorecard}). The commit message states that the surrogate was the one chosen by the rule of Section~\ref{sec:si-rule}, but the script's docstring still names \texttt{surrogate\_models\_hgbr\_opt.pkl} \todo{Which pickle file this run loaded is not recorded; Sterling Baird}.
+
+The Materials Project outputs depend on \sival{ct_mp_neff_lo} to \sival{ct_mp_neff_hi} effective inputs, with at most a share of \sival{ct_mp_top_hi} of the importance on one element. The surrogate's MAE depends on \sival{ct_box_mae_neff} effective inputs without the constraint and on \sival{ct_sum_mae_neff} with it, when \sival{ct_sum_mae_top} of the importance is on \texttt{alpha}. With Materials Project alloy compositions used directly as the 20 inputs (three assignments of elements to inputs, \sival{ct_alloy_n} compositions) it depends on \sival{ct_alloy_mae_neff_lo} to \sival{ct_alloy_mae_neff_hi}. The count hardly depends on how many inputs are nonzero: SHAP values computed directly on the surrogate give \sival{ct_k3_mae_neff}, \sival{ct_k4_mae_neff}, \sival{ct_k6_mae_neff}, \sival{ct_k10_mae_neff} and \sival{ct_k21_mae_neff} effective inputs for MAE with 3, 4, 6, 10 and 21 nonzero components, where 21 components (the balance included) is uniform sampling of the region (\path{figures/constraint_duck_test_importance.csv}).
+
+\begin{table}[htbp]
+\caption{Response-surface measures of the surrogate and of the Materials Project (MP) data sets. CrabNet, box: the surrogate without the sum constraint; CrabNet, sum $\le$ 1: with it; CrabNet, alloys 0 to 2: MP alloy compositions used directly as the 20 inputs, three assignments of elements to inputs. $R^2$: five-fold cross-validated $R^2$ of boosted trees fitted from the inputs to the output. Linear: $R^2$ of ridge regression divided by that of the trees. Eff.\ inputs: $1/\sum_i s_i^2$, where $s_i$ are the SHAP importance shares of the trees. Top share: the largest $s_i$. NN corr.: correlation between each point's value and that of its nearest neighbour. Fixed input: share of the variance between repeats at the same input (surrogate, over its noise percentile) or between polymorphs of the same composition (MP). Each measure was computed once, so there are no error bars. From \texttt{figures/constraint\_duck\_test\_metrics.csv}.}\label{tab:si-constraint}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{si/tab_constraint.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{constraint_duck_test_scorecard.png}
+\caption{The measures of Table~\ref{tab:si-constraint} for the surrogate (blue open circles: no constraint; blue filled circles: sum constraint; green: MP alloy compositions used directly as the 20 inputs, mean and range over three assignments of elements to inputs) and for the \sival{ct_mp_n} MP data sets (orange; shaded band: their range). $n$ = \sival{ct_crab_n} points per surrogate design, \sival{ct_alloy_n} per alloy assignment and \sival{ct_mp_rows_lo} to \sival{ct_mp_rows_hi} per MP data set (Table~\ref{tab:si-constraint}). The ranges show the spread across data sets or assignments, not uncertainty. The figure does not show how optimizers behave on these problems. Made by \texttt{constraint\_duck\_test.py} (this figure is Figure R1 of the response letter).}\label{fig:si-scorecard}
+\end{figure}
+
+Four earlier tests, from September 2026, used the version 1 surrogate of the HuggingFace Space (\texttt{surrogate\_models\_hgbr\_opt.pkl} in the Space AccelerationConsortium/crabnet-hyperparameter), which was fitted to the version 1 data with the cross-validation error of Section~\ref{sec:si-cverror}. They were not repeated on the version 2 surrogate, and their MAE values are on the version 1 scale. The first three drew compositions with 3 to 6 nonzero inputs, inactive inputs at 0 (their lowest value), \sival{ct_alpha_log_scale_n} compositions in \path{alpha_log_scale.py} and \path{invert_inputs.py} and \sival{ct_composition_mappings_n} in \path{composition_mappings.py} (Table~\ref{tab:si-constrainttests}). Putting \texttt{alpha} on a logarithmic scale or raising its floor to 0.1 lowers its share of the MAE importance; inverting the inputs whose lowest value is harmful (so that an inactive input sits at the good end) moves the importance to other inputs and lowers the median MAE; and mapping each composition onto the inputs through a mixing matrix, random or built from element properties, gives effective input counts inside the MP range. The package implements only the linear scaling of Section~\ref{sec:si-tiers}.
+
+\begin{table}[htbp]
+\caption{Earlier tests of the sum constraint on the version 1 surrogate of the HuggingFace Space, for MAE (eV, version 1 scale) under the sum constraint. Eff.\ inputs and top share as in Table~\ref{tab:si-constraint} (for the inverted inputs, the input with the top share). Median and best: over the sampled compositions. For the mixing mappings, ranges over three seeds. Each value was computed once. From \texttt{figures/alpha\_log\_scale\_metrics.csv} (commit \sival{commit_alpha_log_scale}), \texttt{figures/invert\_inputs\_metrics.csv} (\sival{commit_invert_inputs}) and \texttt{figures/composition\_mappings\_metrics.csv} (\sival{commit_composition_mappings}).}\label{tab:si-constrainttests}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{si/tab_constrainttests.tex}
+\end{table}
+
+The capped walk test (\path{capped_walk_test.py}, commit \sival{commit_capped_walk_test}) ran random search (\sival{cw_random_campaigns} campaigns) and a random-forest search (\sival{cw_forest_campaigns} campaigns, \sival{cw_init} random starting points) for \sival{cw_budget} evaluations each, minimizing MAE with runtime or model size capped so that 25\% or 10\% of random compositions meet the cap. It used compositions anywhere on the simplex and, as a real reference, the MP alloy compositions with at least 3 elements and at most 0.1~eV/atom above hull, on which the MP formation energy with a cap on density was a second problem. The score is the share of the gap closed between the median random composition that meets the cap and the best known one that meets it. After 50 evaluations the forest search had the higher median score in \sival{cw_forest_better} of the \sival{cw_n} combinations of setting, problem and cap; for example \sival{cw_simplex_id_forest} against \sival{cw_simplex_id_random} for uncapped MAE on the simplex, \sival{cw_simplex_rt10_forest} against \sival{cw_simplex_rt10_random} with the runtime cap met by 10\%, and \sival{cw_mp_fe_forest} against \sival{cw_mp_fe_random} for the MP formation energy (\path{figures/capped_walk_test.csv}). No test of significance was made, and \sival{cw_forest_campaigns} forest campaigns per combination are few.
 
 \section{Training runs}\label{sec:si-runs}
 
@@ -153,7 +181,7 @@ The manuscript as submitted, and the first revision, took every one of the 65,53
 \input{si/tab_binomial.tex}
 \end{table}
 
-Whether a scheduled run completed hardly depended on the expected runtime or on the hyperparameters (Fig.~\ref{fig:si-record}). Among the points completed in A, the share of their B runs that completed was \sival{rt_dec_fast} for the tenth with the shortest A runtime (below \sival{rt_fast_edge}~s) and \sival{rt_dec_slow} for the tenth with the longest (above \sival{rt_slow_edge}~s), with Spearman $\rho = \sival{rt_rho}$ between A runtime and the number of completed B runs. Points completed only in B, whose A run was lost, have a median version 1 runtime of \sival{rt_bonly_median_any}~s, against \sival{rt_both_median_any}~s for points completed in both. Their hyperparameters differ from those of points completed in both by at most \sival{smd_max} standard deviations (for \sival{smd_max_name}); \sival{smd_n_out} of the \sival{smd_n} differences exceed twice their standard error of \sival{smd_se}. Runs were lost mostly by whole batches, when an array task timed out or was preempted, and the batches were random draws from a shuffled list.
+Whether a scheduled run completed hardly depended on the expected runtime or on the hyperparameters (Fig.~\ref{fig:si-record}). Among the points completed in A, the share of their B runs that completed was \sival{rt_dec_fast} for the tenth with the shortest A runtime (below \sival{rt_fast_edge}~s) and \sival{rt_dec_slow} for the tenth with the longest (above \sival{rt_slow_edge}~s), with Spearman $\rho$ = \sival{rt_rho} between A runtime and the number of completed B runs. Points completed only in B, whose A run was lost, have a median version 1 runtime of \sival{rt_bonly_median_any}~s, against \sival{rt_both_median_any}~s for points completed in both. Their hyperparameters differ from those of points completed in both by at most \sival{smd_max} standard deviations (for \sival{smd_max_name}); \sival{smd_n_out} of the \sival{smd_n} differences exceed twice their standard error of \sival{smd_se}. Runs were lost mostly by whole batches, when an array task timed out or was preempted, and the batches were random draws from a shuffled list.
 
 For users, the deposited table therefore has no gaps that depend on the hyperparameters or the runtime. The number of repeats per set (1 to 5) reflects which batches completed, not the hyperparameters, and is not informative about the outputs.
 
@@ -271,7 +299,7 @@ The rule was committed as \path{reports/crabnet_hyperparameter_immi/revision/pai
 \input{si/selection_rule.tex}
 \end{quote}
 
-Table~\ref{tab:si-criteria} gives the seven criteria as applied (to the paired runs of the \sival{ranksum_sel_rf} \todo{check} sets complete at the time) and on all 4,500 A100 runs with the refit runtime model.
+Table~\ref{tab:si-criteria} gives the seven criteria as applied (to the paired runs of the \sival{sel_sets} sets complete at the time) and on all 4,500 A100 runs with the refit runtime model.
 
 \begin{table}[htbp]
 \caption{The seven criteria of the selection rule for the three candidates (lower is better), as applied and on all 4,500 A100 runs. The monotone model's runtime criterion on the right uses the runtime model refit on log runtime (Section~\ref{sec:si-refit}).}\label{tab:si-criteria}
@@ -402,7 +430,75 @@ In the multi-objective test the strategies minimized MAE and $\log_{10}$ runtime
 
 \section{Marginals, correlations and Pareto fronts}\label{sec:si-marginals}
 
+\subsection{Marginal distributions}
+
+Table~\ref{tab:si-marginals} and Fig.~\ref{fig:si-marginals} compare the marginal distribution of each numerical input over the \sival{v2_sets} deposited sets with the uniform distribution, with \sival{mg_ref_n} scrambled Sobol points that satisfy the two constraints (\path{scripts/crabnet_hyperparameter/plot_marginals.py}: the accepted points among $2^{18}$, SciPy seed 0, integers rounded as Ax rounds them; \path{revision/analysis/marginals_summary.json}), and with the \sival{mg_chain_n} points of the regenerated hit-and-run chain that \texttt{param\_df} keeps (Section~\ref{sec:si-design}). The four constrained inputs have the triangular marginals that the constraints imply, and the integer inputs differ from the continuous uniform because they are rounded. The deposited sets differ from the Sobol points by a median Kolmogorov-Smirnov statistic of \sival{mg_dr_median} (largest \sival{mg_dr_max}, \sival{mg_dr_max_name}). The regenerated chain differs from them by \sival{mg_cr_median} (largest \sival{mg_cr_max}, \sival{mg_cr_max_name}), by at least as much as the deposited sets for \sival{mg_chain_beats} of the 21 inputs, and the two chains differ from each other by \sival{mg_dc_median} (largest \sival{mg_dc_max}, \sival{mg_dc_max_name}). Deviations of this size are what the sampler produces on its own. They do not need unequal completion rates to explain them, and Section~\ref{sec:si-record} found no such dependence.
+
+\begin{table}[htbp]
+\caption{Kolmogorov-Smirnov statistics of the marginal distributions: the \sival{v2_sets} deposited sets, the \sival{mg_ref_n} constrained Sobol points and the \sival{mg_chain_n} points of the regenerated hit-and-run chain, against the uniform distribution and against each other. Between two independent samples of these sizes from the same continuous distribution, a statistic above \sival{ks_crit01} has a probability of 1\%. The first three columns are those of \texttt{marginals\_summary.json}.}\label{tab:si-marginals}
+\centering\footnotesize
+\input{si/tab_marginals.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_marginals.pdf}
+\caption{Marginal distributions of the 21 numerical inputs, scaled to $[0, 1]$: \sival{v2_sets} deposited sets, \sival{mg_chain_n} points of a hit-and-run chain regenerated with Ax 0.2.10, and \sival{mg_ref_n} scrambled Sobol points that satisfy the two constraints. Density in 20 equal bins; no error bars. The figure does not show the categorical inputs (Table~\ref{tab:si-categorical}) or the dependence between inputs.}\label{fig:si-marginals}
+\end{figure}
+
+\subsection{Correlations}
+
+The sampler also leaves the inputs correlated with each other. Among the \sival{inp_pairs} pairs of numerical inputs that no constraint links, \sival{inp_sets_n05} have a Spearman correlation above 0.05 in absolute value over the deposited sets (largest \sival{inp_corr_max}, \sival{inp_corr_max_pair}), \sival{inp_chain_n05} over the regenerated chain (largest \sival{inp_chain_max}) and \sival{inp_sobol_n05} over the Sobol points (largest \sival{inp_sobol_max}). The two constrained pairs have correlations of \sival{inp_corr_betas} (\texttt{betas1} and \texttt{betas2}) and \sival{inp_corr_scalers} (\texttt{emb\_scaler} and \texttt{pos\_scaler}). The shares of the categorical levels differ from equal shares by up to \sival{cat_dev_sets} percentage points over the deposited sets and \sival{cat_dev_chain} over the regenerated chain (Table~\ref{tab:si-categorical}).
+
+Table~\ref{tab:si-correlations} gives the Spearman correlation between each numerical input and the set means of the four outputs (\sival{corr_sets} sets; runtime on the A100). \sival{corr_mae_top} has the largest correlation with MAE (\sival{corr_mae_top_rho}), RMSE (\sival{corr_rmse_top_rho}) and runtime (\sival{corr_runtime_top_rho}), and \sival{corr_model_size_top} with model size (\sival{corr_model_size_top_rho}). \sival{corr_mae_n_above_01} inputs have a correlation above 0.1 in absolute value with MAE. These are marginal correlations. Because the inputs are correlated with each other, a correlation of a few hundredths between an input and an output can come from another input, so the smaller values in the table are not effects. Table~\ref{tab:si-categorical} gives the medians of the set means for each level of the categorical inputs.
+
+\begin{table}[htbp]
+\caption{Spearman correlation between each numerical input and the set means of the outputs, over the \sival{corr_sets} deposited sets (runtime: mean of the A100 runs of each set). No intervals are given; with this many sets, the standard error of each value is about \sival{rho_se}, smaller than the correlations between inputs described in the text.}\label{tab:si-correlations}
+\centering\footnotesize
+\input{si/tab_correlations.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Categorical inputs: number and share of the deposited sets with each level, share among the \sival{mg_chain_n} points of the regenerated chain, and medians over the sets with that level of the set-mean MAE, RMSE, A100 runtime and model size (millions of parameters).}\label{tab:si-categorical}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{si/tab_categorical.tex}
+\end{table}
+
+\subsection{Pareto fronts}
+
+Figure~\ref{ms-fig:pareto} of the main text shows the Pareto fronts of the set means and of the surrogate. Table~\ref{tab:si-pareto} gives, for each pair of outputs, the Spearman correlation and the number of Pareto-optimal sets, from the set means and from the surrogate at the median noise percentile at the same \sival{pareto_sets} sets (\path{revision/analysis/pareto_summary.json}). The correlations from the surrogate differ from those of the data by at most \sival{pareto_rho_diff}. Figure~\ref{fig:si-zoom} shows the low-error corner of MAE against RMSE. The two sets with the lowest mean MAE are \sival{best0_set} (MAE \sival{best0_mae}~eV, RMSE \sival{best0_rmse}~eV, \texttt{train\_frac} \sival{best0_tf}) and \sival{best1_set} (\sival{best1_mae} and \sival{best1_rmse}~eV, \texttt{train\_frac} \sival{best1_tf}), both with RobustL1; set \sival{best1_set} also has the lowest mean RMSE. The best set with RobustL2 has a mean MAE of \sival{best_l2_mae}~eV.
+
+\begin{table}[htbp]
+\caption{Spearman correlation ($\rho$) and number of Pareto-optimal sets (Front) for each pair of outputs, from the set means of the \sival{pareto_sets} sets and from the monotone surrogate at the median noise percentile at the same sets. All outputs are minimized. No intervals.}\label{tab:si-pareto}
+\centering\footnotesize
+\input{si/tab_pareto.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{pareto_mae_rmse_zoom.pdf}
+\caption{MAE against RMSE. (a) The set means of all \sival{zoom_a_n} sets, with the window of the other panels (MAE \sival{zoom_mae_lo} to \sival{zoom_mae_hi}~eV, RMSE \sival{zoom_rmse_lo} to \sival{zoom_rmse_hi}~eV). (b) The \sival{zoom_b_n} set means in the window. (c) The \sival{zoom_c_n} individual runs in the window. (d) The monotone surrogate at the median noise percentile, \sival{zoom_d_n} sets in the window. Colour: loss function. Pareto fronts of \sival{zoom_a_front}, \sival{zoom_b_front}, \sival{zoom_c_front} and \sival{zoom_d_front} points; Spearman $\rho$ \sival{zoom_a_rho} over all sets and \sival{zoom_b_rho}, \sival{zoom_c_rho} and \sival{zoom_d_rho} within the window. No error bars: (b) averages the repeats of each set, (c) shows the run-to-run spread that (b) averages away, and (d) has no noise. The figure does not show runtime or model size. Made by \texttt{plot\_pareto\_fronts.py} (commit \sival{commit_pareto_zoom}).}\label{fig:si-zoom}
+\end{figure}
+
 \section{Data and code map}\label{sec:si-map}
+
+Table~\ref{tab:si-map} lists the script, inputs and last commit behind each figure and table of the main text, and behind the three SI figures that reuse a figure of the repository's \path{figures/} folder. Every other table, figure and number of this document is written by \path{make_si.py} (last commit \sival{map_make_si_commit}) into \path{si/}, from files committed to the repository and from the deposited files of Table~\ref{tab:si-deposits}, which it downloads and checks against their MD5 sums. Its header gives the commands and the package versions. The design mode (Section~\ref{sec:si-design}) needs ax-platform 0.2.10 and writes \path{si/data/v1_design.csv.gz}; the cross-validation mode (Section~\ref{sec:si-surrogates}) writes \path{si/data/cv_heldout.parquet}. Both outputs are committed. Paths in the table are relative to \path{reports/crabnet_hyperparameter_immi/}, scripts to \path{scripts/crabnet_hyperparameter/}. ``Table v2'' is \path{data/processed/crabnet_hyperparameter/crabnet_hyperparameter_v2.parquet}, identical to the deposited file; ``v1 CSV'' is \texttt{sobol\_regression.csv} of version 1; the monotone surrogate is \texttt{surrogate\_models\_hgbr\_mono.pkl} of version 3.
+
+\begin{table}[htbp]
+\caption{Script, inputs and last commit of each figure and table of the main text and of the SI figures that reuse a repository figure. ``Typed'': written by hand in the file named.}\label{tab:si-map}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{si/tab_map.tex}
+\end{table}
+
+Table~\ref{tab:si-deposits} lists the deposited files with the MD5 sums of the Zenodo records (version 1, \sival{rec_v1_date}; version 2, \sival{rec_v2_date}; version 3, \sival{rec_v3_date}). Version 3 has \sival{rec_v3_files} files, \sival{rec_v3_unchanged} of them identical to those of version 2; the table lists only the files that are new in each version.
+
+\begin{table}[htbp]
+\caption{Deposited files and their MD5 sums, from the metadata of the three Zenodo records (record numbers in parentheses). Files of version 3 that are identical to those of version 2 are not repeated.}\label{tab:si-deposits}
+\centering\scriptsize
+\input{si/tab_deposits.tex}
+\end{table}
 
 \section{Use of AI tools}\label{sec:si-ai}
 

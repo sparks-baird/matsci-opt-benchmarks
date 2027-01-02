@@ -1,0 +1,22 @@
+\begin{tabular}{@{}>{\raggedright}p{0.13\linewidth}>{\raggedright}p{0.27\linewidth}>{\raggedright}p{0.19\linewidth}>{\raggedright}p{0.26\linewidth}l@{}}
+\toprule
+Item & File & Script & Inputs & Commit \\
+\midrule
+Fig.~\ref{ms-fig:histograms} & \path{figures/histograms_panel.pdf} & \path{plot_histograms.py} & table v2, v1 CSV & \texttt{78e7972} \\
+Fig.~\ref{ms-fig:pareto} & \path{figures/pareto_rawdata.pdf} & \path{plot_pareto_fronts.py} & table v2 & \texttt{78e7972} \\
+ & \path{figures/pareto_surrogate.pdf} & \path{plot_pareto_fronts.py} & table v2, monotone surrogate & \texttt{2048816} \\
+Fig.~\ref{ms-fig:fidelity} & \path{figures/fidelity_measured.pdf} & \path{paired_fidelity.py} & \path{revision/paired_fidelity/paired_runs_all.csv.gz} & \texttt{cb7d88e} \\
+Fig.~\ref{ms-fig:noise} & \path{figures/noise_ablation.pdf} & \path{noise_ablation.py} & table v2 & \texttt{c47ba6e} \\
+Fig.~\ref{ms-fig:optimizers} & \path{figures/optimizer_crabnet_convergence.pdf} & \path{optimizer_benchmark.py} & \path{revision/optimizer_comparison/results/} & \texttt{9f77bfe} \\
+Fig.~\ref{ms-fig:comparison} & \path{figures/optimizer_comparison.pdf} & \path{optimizer_benchmark.py} & \path{revision/optimizer_comparison/results/} & \texttt{9f77bfe} \\
+Fig.~\ref{ms-fig:mfmo} & \path{figures/optimizer_crabnet_mf_mo.pdf} & \path{optimizer_benchmark.py} & \path{revision/optimizer_comparison/results/crabnet_mf*} & \texttt{9f77bfe} \\
+Table~\ref{ms-tab:records} & \path{manuscript.tex} & typed & Zenodo records 2 and 3 & \texttt{ed905c2} \\
+Table~\ref{ms-tab:dictionary} & \path{manuscript.tex} & typed & \path{data/processed/crabnet_hyperparameter/data_dictionary.csv} & \texttt{ed905c2} \\
+Table~\ref{ms-tab:benchmarks} & \path{revision/optimizer_comparison/feature_table.tex} & typed & the benchmarks' sources & \texttt{9f77bfe} \\
+Table~\ref{ms-tab:mf} & \path{manuscript.tex} & \path{revision/optimizer_comparison/tools/fill.py} & \path{revision/optimizer_comparison/results/crabnet_mf_summary.csv} & \texttt{ed905c2} \\
+Table~\ref{ms-tab:surrogates} & \path{manuscript.tex} & typed & \path{revision/paired_fidelity/selection_result.json} & \texttt{ed905c2} \\
+Fig.~\ref{fig:si-scorecard} & \path{figures/constraint_duck_test_scorecard.png} & \path{constraint_duck_test.py} & monotone surrogate, Materials Project 2026.04.13 & \texttt{0026d43} \\
+Fig.~\ref{fig:si-convergence} & \path{figures/optimizer_convergence.pdf} & \path{optimizer_benchmark.py} & \path{revision/optimizer_comparison/results/} & \texttt{9f77bfe} \\
+Fig.~\ref{fig:si-zoom} & \path{figures/pareto_mae_rmse_zoom.pdf} & \path{plot_pareto_fronts.py} & table v2, monotone surrogate & \texttt{2048816} \\
+\bottomrule
+\end{tabular}
