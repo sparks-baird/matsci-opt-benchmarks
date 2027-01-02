@@ -1,0 +1,48 @@
+{
+  "budget_B_s": 8948.405624372654,
+  "budget_B_gpu_hours": 2.4856682289924037,
+  "median_runtime_s_train_frac_1": 178.96811248745308,
+  "reference_mae_eV": 0.2957,
+  "hv_reference_point": {
+    "mae_eV": 0.6533692937805158,
+    "log10_runtime_s": 2.918669158974291
+  },
+  "best_front_hypervolume": 0.468441853846956,
+  "best_front_points": 30,
+  "deposited_sets_feasible": 41543,
+  "best_front_points_from_deposited_sets": 19,
+  "campaigns": {
+    "crabnet_mf": {
+      "bofire": 20,
+      "bofire_mf": 20,
+      "hyperband": 20,
+      "random": 20,
+      "screen": 20,
+      "tpe_hyperband": 20
+    },
+    "crabnet_mo": {
+      "bofire_mobo": 20,
+      "nsga2": 20,
+      "random": 20,
+      "sobol": 20
+    }
+  },
+  "failed_campaigns": {
+    "crabnet_mf/rank/bofire_mf/14": {
+      "after_evaluations": 113,
+      "error": "ModelFittingError: All attempts to fit the model have failed."
+    },
+    "crabnet_mf/rank/bofire_mf/3": {
+      "after_evaluations": 87,
+      "error": "ModelFittingError: All attempts to fit the model have failed."
+    },
+    "crabnet_mf/rank/bofire_mf/7": {
+      "after_evaluations": 106,
+      "error": "ModelFittingError: All attempts to fit the model have failed."
+    },
+    "crabnet_mf/rank/bofire_mf/9": {
+      "after_evaluations": 82,
+      "error": "ModelFittingError: All attempts to fit the model have failed."
+    }
+  }
+}

@@ -1,0 +1,237 @@
+{
+ "criteria": {
+  "rf": {
+   "1_heldout_all": 0.01997242327585794,
+   "2_heldout_best10pct": 0.009827429018101094,
+   "3_paired_values_random": 0.04927167693684445,
+   "4_paired_values_good_not_own": 0.030365113811749462,
+   "5_rankings_across_fidelities": 0.3252437421398743,
+   "6_runtime_log10": 0.06221503921897872,
+   "7_noise_log_ratio": 0.15845055953035003
+  },
+  "hgbr": {
+   "1_heldout_all": 0.019276491412512763,
+   "2_heldout_best10pct": 0.009170140505134207,
+   "3_paired_values_random": 0.04571730832766147,
+   "4_paired_values_good_not_own": 0.022560514435765563,
+   "5_rankings_across_fidelities": 0.2504004838477416,
+   "6_runtime_log10": 0.04329342876213532,
+   "7_noise_log_ratio": 0.12114625151587866
+  },
+  "hgbr_mono": {
+   "1_heldout_all": 0.017143576703154764,
+   "2_heldout_best10pct": 0.00849516593528873,
+   "3_paired_values_random": 0.03585650983609734,
+   "4_paired_values_good_not_own": 0.016042837901478604,
+   "5_rankings_across_fidelities": 0.006440969615513936,
+   "6_runtime_log10": 0.0371182810391464,
+   "7_noise_log_ratio": 0.35624339582710496
+  }
+ },
+ "ranks": {
+  "rf": {
+   "1_heldout_all": 3.0,
+   "2_heldout_best10pct": 3.0,
+   "3_paired_values_random": 3.0,
+   "4_paired_values_good_not_own": 3.0,
+   "5_rankings_across_fidelities": 3.0,
+   "6_runtime_log10": 3.0,
+   "7_noise_log_ratio": 2.0
+  },
+  "hgbr": {
+   "1_heldout_all": 2.0,
+   "2_heldout_best10pct": 2.0,
+   "3_paired_values_random": 2.0,
+   "4_paired_values_good_not_own": 2.0,
+   "5_rankings_across_fidelities": 2.0,
+   "6_runtime_log10": 2.0,
+   "7_noise_log_ratio": 1.0
+  },
+  "hgbr_mono": {
+   "1_heldout_all": 1.0,
+   "2_heldout_best10pct": 1.0,
+   "3_paired_values_random": 1.0,
+   "4_paired_values_good_not_own": 1.0,
+   "5_rankings_across_fidelities": 1.0,
+   "6_runtime_log10": 1.0,
+   "7_noise_log_ratio": 3.0
+  }
+ },
+ "rank_sum": {
+  "rf": 20.0,
+  "hgbr": 13.0,
+  "hgbr_mono": 9.0
+ },
+ "chosen": "hgbr_mono",
+ "details": {
+  "rf": {
+   "spearman": {
+    "random 1/9": {
+     "measured": 0.8679986559784956,
+     "surrogate_simulated": 0.7718103547256754,
+     "surrogate_noise_free": 0.776113665818653
+    },
+    "random 1/3": {
+     "measured": 0.9425004560072962,
+     "surrogate_simulated": 0.8982048250372006,
+     "surrogate_noise_free": 0.9001261460183361
+    },
+    "good 1/9": {
+     "measured": 0.5211896510344166,
+     "surrogate_simulated": 0.0734129122065953,
+     "surrogate_noise_free": 0.09429002064033024
+    },
+    "good 1/3": {
+     "measured": 0.7158823021168338,
+     "surrogate_simulated": 0.0031680046080737284,
+     "surrogate_noise_free": 0.011240243843901501
+    }
+   },
+   "noise": {
+    "random 1/9": {
+     "measured_eV": 0.010856143870446202,
+     "surrogate_eV": 0.008871796097090498
+    },
+    "random 1/3": {
+     "measured_eV": 0.007305222111402748,
+     "surrogate_eV": 0.006288433938632366
+    },
+    "random 1": {
+     "measured_eV": 0.004583901477457831,
+     "surrogate_eV": 0.004924671756029174
+    },
+    "good 1/9": {
+     "measured_eV": 0.011434616742166118,
+     "surrogate_eV": 0.008902767652797194
+    },
+    "good 1/3": {
+     "measured_eV": 0.00807627592395301,
+     "surrogate_eV": 0.006426406019390052
+    },
+    "good 1": {
+     "measured_eV": 0.004505977175395668,
+     "surrogate_eV": 0.004292796498322694
+    }
+   },
+   "runtime_ratio_median": {
+    "1/9": 0.14706180127529125,
+    "1/3": 0.39593699269894483
+   },
+   "n_a100_runs": 4500
+  },
+  "hgbr": {
+   "spearman": {
+    "random 1/9": {
+     "measured": 0.8679986559784956,
+     "surrogate_simulated": 0.8043911102577641,
+     "surrogate_noise_free": 0.809082129314069
+    },
+    "random 1/3": {
+     "measured": 0.9425004560072962,
+     "surrogate_simulated": 0.9070836922190754,
+     "surrogate_noise_free": 0.9085328085249362
+    },
+    "good 1/9": {
+     "measured": 0.5211896510344166,
+     "surrogate_simulated": 0.1660436576585225,
+     "surrogate_noise_free": 0.16960130562088993
+    },
+    "good 1/3": {
+     "measured": 0.7158823021168338,
+     "surrogate_simulated": 0.16845066961071375,
+     "surrogate_noise_free": 0.13379042864685836
+    }
+   },
+   "noise": {
+    "random 1/9": {
+     "measured_eV": 0.010856143870446202,
+     "surrogate_eV": 0.009198168568606056
+    },
+    "random 1/3": {
+     "measured_eV": 0.007305222111402748,
+     "surrogate_eV": 0.005913864038905845
+    },
+    "random 1": {
+     "measured_eV": 0.004583901477457831,
+     "surrogate_eV": 0.004630516535736386
+    },
+    "good 1/9": {
+     "measured_eV": 0.011434616742166118,
+     "surrogate_eV": 0.010358912240601943
+    },
+    "good 1/3": {
+     "measured_eV": 0.00807627592395301,
+     "surrogate_eV": 0.006348220541387652
+    },
+    "good 1": {
+     "measured_eV": 0.004505977175395668,
+     "surrogate_eV": 0.004506826070860504
+    }
+   },
+   "runtime_ratio_median": {
+    "1/9": 0.13535679407223683,
+    "1/3": 0.3477343840852981
+   },
+   "n_a100_runs": 4500
+  },
+  "hgbr_mono": {
+   "spearman": {
+    "random 1/9": {
+     "measured": 0.8679986559784956,
+     "surrogate_simulated": 0.8752144847117553,
+     "surrogate_noise_free": 0.8785211923390773
+    },
+    "random 1/3": {
+     "measured": 0.9425004560072962,
+     "surrogate_simulated": 0.942317945567129,
+     "surrogate_noise_free": 0.9459995199923198
+    },
+    "good 1/9": {
+     "measured": 0.5211896510344166,
+     "surrogate_simulated": 0.5192800499207987,
+     "surrogate_noise_free": 0.565179858877742
+    },
+    "good 1/3": {
+     "measured": 0.7158823021168338,
+     "surrogate_simulated": 0.6994263639418229,
+     "surrogate_noise_free": 0.7570009120145921
+    }
+   },
+   "noise": {
+    "random 1/9": {
+     "measured_eV": 0.010856143870446202,
+     "surrogate_eV": 0.00766397654475036
+    },
+    "random 1/3": {
+     "measured_eV": 0.007305222111402748,
+     "surrogate_eV": 0.0062509650899287015
+    },
+    "random 1": {
+     "measured_eV": 0.004583901477457831,
+     "surrogate_eV": 0.0064858785291809174
+    },
+    "good 1/9": {
+     "measured_eV": 0.011434616742166118,
+     "surrogate_eV": 0.006974254607770621
+    },
+    "good 1/3": {
+     "measured_eV": 0.00807627592395301,
+     "surrogate_eV": 0.00747772928460777
+    },
+    "good 1": {
+     "measured_eV": 0.004505977175395668,
+     "surrogate_eV": 0.009210213518219467
+    }
+   },
+   "runtime_ratio_median": {
+    "1/9": 0.13779556057753478,
+    "1/3": 0.3634097680404158
+   },
+   "n_a100_runs": 4500
+  }
+ },
+ "n_sets_complete": {
+  "random": 250,
+  "good": 250
+ }
+}

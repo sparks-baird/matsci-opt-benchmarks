@@ -1,0 +1,524 @@
+%% supplementary.tex
+%% Supplementary Information (IMMI electronic supplementary material) for manuscript.tex.
+%% Numbers, tables and figures come from make_si.py (si/numbers.tex, si/tab_*.tex, si/fig_*.pdf).
+%% Build after manuscript.tex, so that the references to it resolve: latexmk -pdf supplementary.tex
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{fancyvrb}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\setlength{\cftsecnumwidth}{3em}
+\setlength{\cftsubsecnumwidth}{3.6em}
+\usepackage{url}
+\usepackage{xr-hyper}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+\externaldocument[ms-]{manuscript}
+
+\graphicspath{{figures/}{si/}}
+\emergencystretch=2em
+\raggedbottom
+
+%% IMMI numbering of supplementary material: Fig. S-1, Table S-I
+\renewcommand{\thesection}{S-\arabic{section}}
+\renewcommand{\thefigure}{S-\arabic{figure}}
+\renewcommand{\thetable}{S-\Roman{table}}
+\renewcommand{\theequation}{S-\arabic{equation}}
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\captionsetup[figure]{name=Fig.}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.8em}{}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+
+%% values written by make_si.py
+\makeatletter
+\newcommand{\sivaldef}[2]{\@namedef{siv@#1}{#2}}
+\DeclareRobustCommand{\sival}[1]{\@ifundefined{siv@#1}{\textbf{??#1}\PackageWarning{si}{undefined value #1}}{\@nameuse{siv@#1}}}
+\makeatother
+\input{si/numbers.tex}
+%% page and contents entries of Part 2, written by make_esm.py
+\input{si/part2_toc.tex}
+
+%% details that are not recorded anywhere we could check
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\makeatletter
+\setlength{\@fptop}{0pt}\setlength{\@fpsep}{12pt plus 2fil}\setlength{\@fpbot}{0pt plus 1fil} % float pages start at the top
+\makeatother
+\newcommand{\ms}[1]{Section~\ref{ms-#1} of the main text}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries Supplementary Material for:}\\[10pt]
+{\Large\bfseries Materials Science Optimization Benchmark Dataset for High-dimensional, Multi-objective, Multi-fidelity Optimization of CrabNet Hyperparameters}\\[10pt]
+{\itshape Integrating Materials and Manufacturing Innovation}\\[12pt]
+Sterling G. Baird$^{1,2,*}$, Xavier Zaitzeff$^{2}$, Jeet N. Parikh$^{3}$, Taylor D. Sparks$^{1}$\\[8pt]
+{\small
+$^{1}$Materials Science \& Engineering, University of Utah, 122 S. Central Campus Drive, \#304, Salt Lake City, Utah 84112, USA\\
+$^{2}$Mechanical Engineering, Brigham Young University, 701 E University Parkway, 350 EB, Provo, Utah 84602, USA\\
+$^{3}$Northwood High School, 4515 Portola Pkwy, Irvine, California 92620, USA\\[4pt]
+$^{*}$Corresponding author: \href{mailto:sterling.baird@byu.edu}{sterling.baird@byu.edu}}
+\end{center}
+
+
+\bigskip
+\noindent This file supplements the article named above and has two parts. Part 1 (Sections S-1 to S-10) gives the technical details. Its sections, figures, tables and equations are numbered S-1, S-2, \dots\ (tables S-I, S-II, \dots); references without the prefix point to the main text. Every number and table in Part 1, and every figure except Figs.~\ref{fig:si-scorecard}, \ref{fig:si-convergence} and~\ref{fig:si-zoom}, is written by \path{reports/crabnet_hyperparameter_immi/make_si.py} in the \texttt{matsci-opt-benchmarks} repository from files committed there or deposited on Zenodo; Section~\ref{sec:si-map} names the scripts behind those three figures. Part 2 (from page~\parttwopage) is the history of the requests given to AI tools for this study and of what the tools posted in reply, built from the public record; its tables and figures are numbered S2-1, S2-2, \dots
+
+\tableofcontents
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{part}{Part 1. Technical supplementary information}
+{\noindent\Large\bfseries Part 1. Technical supplementary information\par}\medskip
+
+\section{Search space and design}\label{sec:si-space}
+
+\subsection{Inputs and native constraints}
+
+Table~\ref{tab:si-space} lists the 24 inputs: \sival{n_numeric} numerical hyperparameters (\sival{n_int} of them integers), three categorical ones, and the training-set fraction \texttt{train\_frac}. The bounds are those of \texttt{get\_parameters()} in the design script (release \sival{v1_tag} of the repository; the current code uses the same ones). The default is the value that the evaluation function \texttt{matbench\_metric\_calculator} (\path{src/matsci_opt_benchmarks/crabnet_hyperparameter/utils/parameters.py}) uses for an input that a query does not set. Before training, \texttt{correct\_parameterization} in the same file turns the inputs into CrabNet arguments: the output network gets four hidden layers of 8, 4, 2 and 1 times \texttt{out\_hidden4}; an odd number of heads is raised by one, so CrabNet only sees 2, 4, 6, 8 or 10 heads; \texttt{d\_model} is then rounded to the nearest multiple of the number of heads; the log fractional encoding gets the weight $1 - \texttt{emb\_scaler} - \texttt{pos\_scaler}$; and the number of epochs is $4 \times \texttt{epochs\_step}$. Predictions that are not numbers are set to zero before a fold is scored.
+
+The design obeys two linear constraints, \texttt{betas1}~$\le$~\texttt{betas2} and \texttt{emb\_scaler}~+~\texttt{pos\_scaler}~$\le 1$, and every one of the \sival{v2_runs} deposited runs satisfies both. The defaults do not: \texttt{emb\_scaler} and \texttt{pos\_scaler} both default to 1 (sum \sival{defaults_scaler_sum}), so a query that leaves them unset lies outside the region the data cover.
+
+\begin{table}[htbp]
+\caption{Inputs of the benchmark. Type int marks integer hyperparameters. Default: the value used for an input that a query does not set (Section~\ref{sec:si-tiers}). Meaning: how CrabNet uses the input (\texttt{correct\_parameterization}).}\label{tab:si-space}
+\centering\footnotesize
+\input{si/tab_space.tex}
+\end{table}
+
+\subsection{How the design points were drawn}\label{sec:si-design}
+
+The design script (\path{scripts/crabnet_hyperparameter/crabnet_hyperparameter_submitit.py} at release \sival{v1_tag}) asked Ax for $2^{16} = 65{,}536$ points with \texttt{get\_sobol(search\_space, fallback\_to\_sample\_polytope=True, seed=42).gen(n=2**16)}. The design was generated before Ax 0.3.0 was released on 1 March 2023, so with Ax 0.2.10 or a release before it (the exact Ax and BoTorch versions were not recorded). These releases draw Sobol points one at a time and keep those that satisfy the constraints, for at most \sival{max_draws} draws. Each of the two constraints keeps half of the draws, together a fraction \sival{acceptance}, so 65,536 points would need about \sival{draws_needed} draws. Ax therefore stops at \sival{max_draws} draws and, as \texttt{fallback\_to\_sample\_polytope=True} allows, draws all the points with BoTorch's hit-and-run sampler instead. Hit-and-run sampling is a Markov chain that is uniform over the constrained region in the long run, but each point is a random step from the previous one. Running the same call with Ax 0.2.10 (\texttt{make\_si.py design}) reproduces the fallback, and the Ax log states it (``Rejection sampling exceeded specified maximum draws. Falling back on polytope sampler''). Ax 0.2.10 does not pass the seed to the hit-and-run sampler, so the chain cannot be reproduced: two regenerations in the same environment gave different chains, and \sival{regen_matches} of the \sival{v2_sets} deposited sets appear in the committed one (\path{si/data/v1_design.csv.gz}). We use that file only as a second chain from the same sampler.
+
+The deposited sets carry the signature of such a chain (Fig.~\ref{fig:si-design}). With every numerical input scaled to $[0, 1]$, the median distance from a deposited set to its nearest neighbor is \sival{nn_deposited_median}, as in the regenerated chain (\sival{nn_hitandrun_median}), and \sival{nn_ratio} times smaller than in a Sobol sample of the same size under the same constraints (\sival{nn_sobol_median}). The design is therefore a hit-and-run sample, not a Sobol sample; the main text (Section~\ref{ms-sec:methods-tools}) says so.
+
+A second property of Ax 0.2.x reduced the number of distinct points. The script read the points from \texttt{GeneratorRun.param\_df}, which in these releases indexes each point by the last four hexadecimal characters of a hash of its parameters (\texttt{Arm.name\_or\_short\_signature}; Ax 0.3.0 uses eight). There are only $16^4 = 65{,}536$ such keys, so points whose keys coincide overwrite each other, and about $65{,}536\,(1 - 1/e) = \mbox{\sival{kept_expected}}$ (standard deviation \sival{kept_sd}) distinct points remain. The regenerated chain keeps \sival{design_kept} of its \sival{design_arms} points, and the dataset has \sival{v2_sets} sets, consistent with the expected number. Because the key is a hash, which points were dropped does not depend on their hyperparameters.
+
+For users this means that the deposited sets are a Markov-chain sample of the constrained space rather than a low-discrepancy one. Their marginals are close to uniform on the constrained region (Section~\ref{sec:si-marginals}), but sets come in clusters of close neighbors, so held-out errors from cross-validation over sets measure interpolation between close neighbors and are optimistic for new points (Section~\ref{sec:si-heldout-cluster}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\linewidth]{si/fig_design_nn.pdf}
+\caption{Distance from each point to its nearest neighbor, with the 21 numerical inputs scaled to $[0, 1]$: the \sival{nn_deposited_n} deposited hyperparameter sets, the \sival{nn_hitandrun_n} points that \texttt{param\_df} keeps from a hit-and-run chain regenerated with Ax 0.2.10, and the first \sival{nn_sobol_n} points of a scrambled Sobol sequence (SciPy, seed 0) that satisfy the two constraints, with integer inputs rounded as Ax rounds them. Counts per logarithmic bin; no error bars. Categorical inputs are left out, and the figure does not show where in the space the close pairs lie.}\label{fig:si-design}
+\end{figure}
+
+\subsection{The optional sum constraint}\label{sec:si-tiers}
+
+The sum constraint of Section~\ref{ms-sec:methods-search-space} of the main text is implemented in the \texttt{PseudoCrab} classes (\path{src/matsci_opt_benchmarks/crabnet_hyperparameter/core.py}). A query has $n$ inputs $x_1, \dots, x_n \in [0, 1]$ and up to three categorical inputs; it is valid if $x_1 + \dots + x_n \le 1 + 10^{-6}$ (\texttt{sum\_constraint\_fn} in \path{utils/validation.py}). The function \texttt{userparam\_to\_crabnetparam} maps $x_1$ to $x_n$ onto $n$ of the 21 numerical inputs (the 20 hyperparameters and \texttt{train\_frac}), chosen with \texttt{numpy.random.default\_rng(50)}, so every query of a class uses the same inputs; it scales each $x_i$ linearly to the input's range and leaves the other inputs at their defaults (Table~\ref{tab:si-space}). Table~\ref{tab:si-tiers} lists the four classes. Three details of this mapping matter for users of these classes. First, it scales \texttt{fudge} to 0 to \sival{fudge_user_max}, while the data cover 0 to \sival{fudge_max}. Second, \sival{tiers_scalers_both} of the four classes set both \texttt{emb\_scaler} and \texttt{pos\_scaler} (\sival{tiers_scalers_none} sets neither). Both default to 1, so a query meets the native constraint $\texttt{emb\_scaler} + \texttt{pos\_scaler} \le 1$ only if the scaler its class sets is 0, and \sival{tiers_betas_both} classes set \texttt{betas1} and \texttt{betas2} independently, so about half of their queries have \texttt{betas1}~$>$~\texttt{betas2}. Third, the classes, like the HuggingFace Space, use a different surrogate from the one described here, so their values differ. These classes were not used for any result in the main text.
+
+\begin{table}[htbp]
+\caption{The \texttt{PseudoCrab} classes. $n$: inputs $x_1$ to $x_n$; Cat.: categorical inputs; Fixed: numerical inputs left at their defaults. The inputs set by $x_1$ to $x_n$ come from \texttt{userparam\_to\_crabnetparam} with seed 50 (NumPy 1.26). Each class allows 100 evaluations.}\label{tab:si-tiers}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{si/tab_tiers.tex}
+\end{table}
+
+\subsection{Tests of the sum constraint}\label{sec:si-constraint-tests}
+
+Section~\ref{ms-sec:methods-search-space} of the main text compares the surrogate under the sum constraint with composition-property data from the Materials Project. The script \path{scripts/crabnet_hyperparameter/constraint_duck_test.py} (outputs in \path{figures/constraint_duck_test_*}, commit \sival{ct_commit}) scales all 20 hyperparameters to $x_1, \dots, x_{20} \in [0, 1]$ and draws \sival{ct_crab_n} points with $x_1 + \dots + x_{20} \le 1$, each with as many nonzero inputs as a Materials Project composition has elements (at least 3), and \sival{ct_crab_n} points from the box without the sum constraint, all at \texttt{train\_frac} = 1, \texttt{bias} = False, RobustL1 and mat2vec. It evaluates the surrogate at these points and compares the result with \sival{ct_mp_n} Materials Project data sets: formation energy, energy above hull, band gap, density and magnetization of compositions with at least 3 elements drawn from three fixed 20-element sets (alloys, oxides and a mixed set; summary build 2026.04.13). The same boosted-tree model and the same measures are applied to every data set (Table~\ref{tab:si-constraint}, Fig.~\ref{fig:si-scorecard}). The MAE rows use the deposited surrogate (\texttt{surrogate\_models\_hgbr\_mono.pkl}); the runtime rows use the same runtime model fit on seconds instead of on the logarithm of runtime (Section~\ref{sec:si-logruntime}).
+
+The Materials Project outputs depend on \sival{ct_mp_neff_lo} to \sival{ct_mp_neff_hi} effective inputs, with at most a share of \sival{ct_mp_top_hi} of the importance on one element. The surrogate's MAE depends on \sival{ct_box_mae_neff} effective inputs without the constraint and on \sival{ct_sum_mae_neff} with it, when \sival{ct_sum_mae_top} of the importance is on \texttt{alpha}. With Materials Project alloy compositions used directly as the 20 inputs (three assignments of elements to inputs, \sival{ct_alloy_n} compositions) it depends on \sival{ct_alloy_mae_neff_lo} to \sival{ct_alloy_mae_neff_hi}. The count hardly depends on how many inputs are nonzero: SHAP values computed directly on the surrogate give \sival{ct_k3_mae_neff}, \sival{ct_k4_mae_neff}, \sival{ct_k6_mae_neff}, \sival{ct_k10_mae_neff} and \sival{ct_k21_mae_neff} effective inputs for MAE with 3, 4, 6, 10 and 21 nonzero components, where 21 components (the balance included) is uniform sampling of the region (\path{figures/constraint_duck_test_importance.csv}).
+
+\begin{table}[htbp]
+\caption{Response-surface measures of the surrogate and of the Materials Project (MP) data sets. CrabNet, box: the surrogate without the sum constraint; CrabNet, sum $\le$ 1: with it; CrabNet, alloys 0 to 2: MP alloy compositions used directly as the 20 inputs, three assignments of elements to inputs. $R^2$: five-fold cross-validated $R^2$ of boosted trees fitted from the inputs to the output. Linear: $R^2$ of ridge regression divided by that of the trees. Eff.\ inputs: $1/\sum_i s_i^2$, where $s_i$ are the SHAP importance shares of the trees. Top share: the largest $s_i$. NN corr.: correlation between each point's value and that of its nearest neighbor. Fixed input: share of the variance between repeats at the same input (surrogate, over its noise percentile) or between polymorphs of the same composition (MP). Each measure was computed once, so there are no error bars. From \texttt{figures/constraint\_duck\_test\_metrics.csv}.}\label{tab:si-constraint}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{si/tab_constraint.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{constraint_duck_test_scorecard.pdf}
+\caption{The measures of Table~\ref{tab:si-constraint} for the surrogate (blue open circles: no constraint; blue filled circles: sum constraint; green: MP alloy compositions used directly as the 20 inputs, mean and range over three assignments of elements to inputs) and for the \sival{ct_mp_n} MP data sets (orange; shaded band: their range). $n$ = \sival{ct_crab_n} points per surrogate design, \sival{ct_alloy_n} per alloy assignment and \sival{ct_mp_rows_lo} to \sival{ct_mp_rows_hi} per MP data set (Table~\ref{tab:si-constraint}). The ranges show the spread across data sets or assignments, not uncertainty. The figure does not show how optimizers behave on these problems. Measures computed by \texttt{constraint\_duck\_test.py} and drawn by \texttt{plot\_constraint\_scorecard.py}.}\label{fig:si-scorecard}
+\end{figure}
+
+The capped walk test (\path{capped_walk_test.py}, commit \sival{commit_capped_walk_test}) ran random search (\sival{cw_random_campaigns} campaigns) and a random-forest search (\sival{cw_forest_campaigns} campaigns, \sival{cw_init} random starting points) for \sival{cw_budget} evaluations each, minimizing MAE with runtime or model size capped so that 25\% or 10\% of random compositions meet the cap. It used compositions anywhere on the simplex and, as a real reference, the MP alloy compositions with at least 3 elements and at most 0.1~eV/atom above hull, on which the MP formation energy with a cap on density was a second problem. It used the surrogate of the HuggingFace Space, whose values differ from those of the surrogate described here. The score is the share of the gap closed between the median random composition that meets the cap and the best known one that meets it. After 50 evaluations the forest search had the higher median score in \sival{cw_forest_better} of the \sival{cw_n} combinations of setting, problem and cap; for example \sival{cw_simplex_id_forest} against \sival{cw_simplex_id_random} for uncapped MAE on the simplex, \sival{cw_simplex_rt10_forest} against \sival{cw_simplex_rt10_random} with the runtime cap met by 10\%, and \sival{cw_mp_fe_forest} against \sival{cw_mp_fe_random} for the MP formation energy (\path{figures/capped_walk_test.csv}). No test of significance was made, and \sival{cw_forest_campaigns} forest campaigns per combination are few.
+
+\paragraph{Does the constraint create trade-offs?}\phantomsection\label{sec:si-tradeoff} Section~\ref{ms-sec:methods-search-space} of the main text says that the sum constraint forces an optimizer to balance between the variables. We tested this on the surrogate (\path{scripts/crabnet_hyperparameter/constraint_tradeoff.py}, results in \path{figures/constraint_tradeoff.csv}). A benchmark problem scales $n$ of the 20 numerical hyperparameters to $x_1, \dots, x_n \in [0, 1]$ and leaves the others at the CrabNet defaults, with \texttt{train\_frac} = 1, \texttt{bias} = False, RobustL1, mat2vec and a noise rank of 0.5. There are \sival{to_5_problems} problems with $n = 5$ and \sival{to_10_problems} with $n = 10$, each with its own random choice of hyperparameters, and \sival{to_20_problems} with $n = 20$, which differ in the seed of the search. Each problem is solved without the constraint and with $x_1 + \dots + x_n \le 1$, by an evolutionary search that starts from 4,000 random feasible points (40 rounds of 1,500 candidates, keeping the 60 best); both native constraints hold throughout. Table~\ref{tab:si-tradeoff} gives four measures: how much higher the lowest MAE is with the constraint than without it; the smallest sum of $x$ that reaches an MAE within 0.011~eV of the lowest MAE without the constraint (0.011~eV is the root-mean-square run-to-run noise of the surrogate); the extra MAE when the runtime must be at most half of its value at the lowest-MAE point; and the Spearman correlation between MAE and runtime over the 4,000 random points.
+
+With 10 or 20 variables, the variables compete for the limited total. The lowest MAE without the constraint needs a sum of about \sival{to_10_sum_needed} or \sival{to_20_sum_needed}, and the lowest MAE within the constraint is higher by a median of \sival{to_10_cost} or \sival{to_20_cost}~eV, more than the noise in every problem. At the constrained optimum, a median of \sival{to_10_needed_inputs} or \sival{to_20_needed_inputs} inputs cannot be set to zero without losing more than 0.011~eV. With 5 variables a sum of \sival{to_5_sum_needed} is enough in the median, and the constraint costs more than the noise in \sival{to_5_cost_above} of \sival{to_5_problems} problems. The constraint does not create trade-offs between the outputs in general. Over random points, MAE and runtime are less strongly correlated with the constraint than without it for 10 and 20 variables (\sival{to_10_rho_sum} against \sival{to_10_rho_box}, and \sival{to_20_rho_sum} against \sival{to_20_rho_box}) and more strongly for 5 (\sival{to_5_rho_sum} against \sival{to_5_rho_box}). Near the best points, halving the runtime costs more MAE with the constraint for 10 and 20 variables (\sival{to_10_half_sum} against \sival{to_10_half_box}~eV, and \sival{to_20_half_sum} against \sival{to_20_half_box}~eV) but not for 5, where a point with half the runtime was found in only about two thirds of the problems.
+
+\begin{table}[htbp]
+\caption{The sum constraint on the surrogate: medians over the benchmark problems with $n$ variables. MAE: lowest MAE found with the constraint minus that without it. Above noise: problems in which this difference exceeds 0.011~eV. Sum needed: smallest sum of $x$ within 0.011~eV of the lowest MAE without the constraint. Halving the runtime: extra MAE when the runtime must be at most half of that at the lowest-MAE point, without and with the constraint, over the problems in which such a point was found (their number in parentheses). $\rho$: Spearman correlation between MAE and runtime over 4,000 random points. Each problem was searched once; no intervals. From \texttt{figures/constraint\_tradeoff.csv}.}\label{tab:si-tradeoff}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{si/tab_tradeoff.tex}
+\end{table}
+
+These values have three limits. They come from one search method on the surrogate, not from training runs. The $n = 20$ problems are one problem searched \sival{to_20_problems} times. And the surrogate is less accurate under the constraint, where it has few training data (Section~\ref{sec:si-tiers}). We checked it against real runs that were not used to fit it (\path{scripts/crabnet_hyperparameter/surrogate_vs_real_runs.py}, runs in \path{data/processed/crabnet_v2_dummy/results_v2.csv}): \sival{real_simplex_sets} sets whose 20 scaled numerical hyperparameters sum to one (one hyperparameter at its upper bound and the others at their lower bounds, 2 to 4 nonzero hyperparameters, or all 20 nonzero) and \sival{real_sobol_sets} sets drawn from the full ranges, each trained twice at a random \texttt{train\_frac} (\sival{real_a100_runs} A100 runs). For the sets from the full ranges, the surrogate at a noise rank of 0.5 differs from the mean of the runs by \sival{real_sobol_error}~eV on average (mean difference \sival{real_sobol_bias}~eV, Spearman correlation \sival{real_sobol_rho}), as at the random paired sets (Section~\ref{sec:si-heldout-cluster}). For the sets under the constraint, whose median MAE is \sival{real_simplex_median}~eV, it differs by \sival{real_simplex_error}~eV (mean difference \sival{real_simplex_bias}~eV, so the surrogate reads too low; Spearman correlation \sival{real_simplex_rho}). These sets are spread over the whole constrained region and are not near its optimum, so the check does not give the error of the values in Table~\ref{tab:si-tradeoff}. It does show that the surrogate ranks constrained points less well and tends to understate their MAE, so the true cost of the constraint may be larger than the table says.
+
+\section{Training runs}\label{sec:si-runs}
+
+\begin{table}[htbp]
+\caption{How the \sival{v2_runs} training runs were executed (settings from the job script and environment setup named in the last row).}\label{tab:si-campaigns}
+\centering\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.74\linewidth}@{}}
+\toprule
+Item & Value \\
+\midrule
+Site & Office of Research Computing, Brigham Young University \\
+Dates (UTC) & 27 September to 8 October 2026 (run log in pull request 61 of the repository) \\
+GPU & NVIDIA A100-SXM4-80GB for \sival{v2_a100} runs; L40S (\sival{v2_l40s}) and P100 (\sival{v2_p100}) for timing checks \\
+Scheduler & Slurm job arrays, QOS \texttt{\sival{sbatch_qos}} (preemptible, requeued), \sival{sbatch_ntasks} CPU cores, \sival{sbatch_mem} memory, time limit \sival{sbatch_time} per task; interrupted tasks resubmitted until every run finished \\
+Training & one run trains and tests a new network on each of the five Matbench folds; each run draws its own random training subset, with the seed recorded in \texttt{sample\_seed} \\
+Software & Python \sival{env_python}, PyTorch \sival{env_torch}, CrabNet \sival{env_crabnet}, Matbench \sival{env_matbench}, scikit-learn \sival{env_sklearn} \\
+Logging & JSON lines file, one line per finished run \\
+GPU time & \sival{v2_gpu_days} A100 GPU-days \\
+Scripts & job script and environment setup in \path{scripts/crabnet_hyperparameter/byu_rc} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:si-campaigns} summarizes how the runs were executed. The evaluation function builds a new CrabNet object, and so a new network, for every fold, and the reported MAE and RMSE are the means over the five folds. Model size is counted on the last fold's network. Each run drew its own seed for the training subset (\sival{v2_seed_unique} distinct values), and the longest run took \sival{v2_runtime_max}~s.
+
+The \sival{v2_sets} hyperparameter sets have 1 to 5 repeats each, \sival{rep_mean} on average: \sival{rep_1}, \sival{rep_2}, \sival{rep_3}, \sival{rep_4} and \sival{rep_5} sets have 1, 2, 3, 4 and 5 repeats (Figure~\ref{ms-fig:histograms}a of the main text). The number of repeats of a set is hardly related to its hyperparameters: its largest absolute Spearman correlation with a numerical input is \sival{rep_rho_max} (\sival{rep_rho_max_name}), and its mean differs by at most \sival{rep_cat_diff_max} between the levels of a categorical input.
+
+\section{Repeats and noise}\label{sec:si-noise}
+
+\subsection{Spread per output}
+
+Model size is the same for every repeat of a set. For the other outputs, Table~\ref{tab:si-spread} gives the spread of the repeats over the \sival{noise_sets} sets with at least three A100 runs (\sival{noise_runs} runs). The repeats of a set differ only in the seed of the training subset and in nondeterminism of GPU training. The noise is heteroskedastic for all three outputs: the standard deviation varies \sival{sd_mae_fold}-fold between the 5th and 95th percentiles of sets for MAE, \sival{sd_rmse_fold}-fold for RMSE and \sival{sd_runtime_fold}-fold for runtime. Part of this spread is sampling error: with 3 to 5 repeats per set, constant noise alone would give about 5-fold (4.6-fold in a simulation with the repeat counts of these sets). The standard deviation increases strongly with the set mean only for runtime, and the standardized residuals are nearly symmetric.
+
+\begin{table}[htbp]
+\caption{Within-set standard deviation (SD) of each output over the \sival{noise_sets} sets with at least three A100 runs: percentiles over sets, their ratio, the Spearman correlation between SD and set mean, and the skewness of the residuals standardized by the set mean and SD (pooled over runs).}\label{tab:si-spread}
+\centering\footnotesize
+\input{si/tab_spread.tex}
+\end{table}
+
+\subsection{Noise models}
+
+Table~\ref{tab:si-noisemodels} gives the full comparison behind Fig.~\ref{ms-fig:noise} of the main text: \sival{abl_train_sets} training and \sival{abl_test_sets} held-out sets (\sival{abl_test_runs} held-out runs), one split by set (seed 0), gradient-boosted trees with 500 iterations and learning rate 0.1. M1 is the rank-conditioned model of the released surrogate, evaluated as an ensemble over 21 ranks; ``ranks on $[0.2, 1]$'' and ``recentered'' are two variants of M1 (ranks spread over $[0.2, 1]$ instead of $(0, 1)$, and the ensemble shifted to the mean of M2). M2 is a Gaussian with the pooled within-set SD (\sival{abl_mae_pooled_sd}~eV, \sival{abl_runtime_pooled_sd}~s), and M3 a Gaussian whose SD is predicted from the hyperparameters (Spearman correlation between predicted and observed set SD on the held-out sets: \sival{abl_mae_m3_rho} for MAE, \sival{abl_runtime_m3_rho} for runtime). For MAE, M1 minus M2 is \sival{abl_mae_m1_minus_m2}~eV (95\% interval \sival{abl_mae_m1_minus_m2_lo} to \sival{abl_mae_m1_minus_m2_hi}) and M3 minus M2 \sival{abl_mae_m3_minus_m2}~eV (\sival{abl_mae_m3_minus_m2_lo} to \sival{abl_mae_m3_minus_m2_hi}); for runtime, M1 minus M2 is \sival{abl_runtime_m1_minus_m2}~s (\sival{abl_runtime_m1_minus_m2_lo} to \sival{abl_runtime_m1_minus_m2_hi}) and M3 minus M2 \sival{abl_runtime_m3_minus_m2}~s (\sival{abl_runtime_m3_minus_m2_lo} to \sival{abl_runtime_m3_minus_m2_hi}).
+
+Because the sets come in clusters of close neighbors (Section~\ref{sec:si-design}), a held-out set usually has a close neighbor among the training sets. The lower block of Table~\ref{tab:si-noisemodels} repeats the comparison with the 80/20 split made over the 400 k-means clusters of Section~\ref{sec:si-heldout-cluster} (\texttt{SPLIT=cluster} in \path{scripts/crabnet_hyperparameter/noise_ablation.py}; \sival{ablc_train_sets} training and \sival{ablc_test_sets} held-out sets, \sival{ablc_test_runs} held-out runs), with the bootstrap over held-out clusters. Every score is worse, because the mean models are less accurate far from their training data: the root-mean-square error of the predicted set mean is \sival{ablc_mae_mean_rmse}~eV for MAE and \sival{ablc_runtime_mean_rmse}~s for runtime, against \sival{abl_mae_mean_rmse}~eV and \sival{abl_runtime_mean_rmse}~s with the split by set. For MAE the order is unchanged: M1 minus M2 is \sival{ablc_mae_m1_minus_m2}~eV (\sival{ablc_mae_m1_minus_m2_lo} to \sival{ablc_mae_m1_minus_m2_hi}) and M3 minus M2 \sival{ablc_mae_m3_minus_m2}~eV (\sival{ablc_mae_m3_minus_m2_lo} to \sival{ablc_mae_m3_minus_m2_hi}). For runtime M3 is still the best (M3 minus M2 \sival{ablc_runtime_m3_minus_m2}~s, \sival{ablc_runtime_m3_minus_m2_lo} to \sival{ablc_runtime_m3_minus_m2_hi}), but M1 no longer beats M2: M1 minus M2 is \sival{ablc_runtime_m1_minus_m2}~s (\sival{ablc_runtime_m1_minus_m2_lo} to \sival{ablc_runtime_m1_minus_m2_hi}). The central 80\% intervals of M1 hold even fewer of the held-out runs: \sival{ablc_mae_m1_cov80} for MAE and \sival{ablc_runtime_m1_cov80} for runtime.
+
+\begin{table}[htbp]
+\caption{Noise models on held-out sets: mean continuous ranked probability score (CRPS, lower is better) and the share of held-out runs inside the central 80\% and 90\% predictive intervals. Upper block: 80/20 split by set, as in Fig.~\ref{ms-fig:noise} of the main text; lower block: 80/20 split by k-means cluster of the sets. Intervals from the bootstrap over held-out sets or clusters are in the text.}\label{tab:si-noisemodels}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{si/tab_noisemodels.tex}
+\end{table}
+
+\section{Paired runs at three fidelities}\label{sec:si-paired}
+
+The paired runs (Section~\ref{ms-sec:methods-paired} of the main text) gave \sival{pf_results} results: \sival{pf_a100_runs} A100 runs, one per planned run, and \sival{pf_cpu_results} CPU results of the same runs; \sival{pf_failed} failed. All statistics here use the A100 runs. Table~\ref{tab:si-paired} extends the MAE results of the main text to RMSE and runtime. RMSE ranks sets across fidelities less consistently than MAE, in particular among the good sets, where the noise ceiling is also lower, and runtime ranks them almost perfectly at every fidelity. Within the good sets, the sets picked by the random forest keep a higher MAE correlation at 1/9 (\sival{pf_mae_good_rf_19_rho}, \sival{pf_mae_good_rf_n} sets) than those picked by gradient boosting (\sival{pf_mae_good_hgbr_19_rho}, \sival{pf_mae_good_hgbr_n} sets).
+
+\begin{table}[htbp]
+\caption{Agreement between low fidelity (Fid.) and full fidelity in the paired runs, for 250 random and 250 good sets, three A100 runs per set and fidelity. $\rho$: Spearman correlation of set means with 95\% interval from 2,000 bootstrap resamples of the sets; One run: mean Spearman correlation of a single low-fidelity run with the full-fidelity set mean; Ceiling: the largest correlation that run-to-run noise allows, $\sqrt{R_f R_1}$ (Section~\ref{ms-sec:methods-paired}); $R^2$: linear fit of full-fidelity on low-fidelity set means; Best 10\%: share of the best tenth at full fidelity that is also in the best tenth at low fidelity.}\label{tab:si-paired}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{si/tab_paired.tex}
+\end{table}
+
+Table~\ref{tab:si-paircost} gives the cost ratios. The three fidelities of a set and repeat ran in one job on one A100 GPU, so each ratio compares runs on the same device. Good sets take longer at full fidelity than random ones but have the same ratios to within 0.01.
+
+\begin{table}[htbp]
+\caption{A100 runtime at low fidelity over that at full fidelity for the same set and repeat: median and interquartile range over the pairs of set and repeat.}\label{tab:si-paircost}
+\centering\footnotesize
+\input{si/tab_paircost.tex}
+\end{table}
+
+For the \sival{cpu_mae_n} runs done on both a CPU node and an A100, the CPU MAE is higher by \sival{cpu_mae_mean}~eV on average (standard error \sival{cpu_mae_se}~eV) with a standard deviation of the difference of \sival{cpu_mae_sd}~eV, against \sival{cpu_mae_rep_sd}~eV between two repeats on the A100; for RMSE the numbers are \sival{cpu_rmse_mean}, \sival{cpu_rmse_se}, \sival{cpu_rmse_sd} and \sival{cpu_rmse_rep_sd}~eV. The Spearman correlation between CPU and A100 values of the same run is \sival{cpu_mae_rho} for MAE and \sival{cpu_rmse_rho} for RMSE. The two devices agree within the run-to-run noise.
+
+\section{Surrogates}\label{sec:si-surrogates}
+
+\subsection{Settings}
+
+All surrogates map the 26 inputs (20 hyperparameters, \texttt{train\_frac}, \texttt{bias}, an indicator for \texttt{RobustL1}, and one indicator per \texttt{elem\_prop} value) plus the output's percentile rank among the repeats of its set to one output; the model size model has no rank. The random forest is \texttt{RandomForestRegressor(random\_state=13)} with scikit-learn defaults. The gradient boosting models are \texttt{HistGradientBoostingRegressor(random\_state=13)} with the learning rate, number of iterations and maximum number of leaves chosen per output by the randomized search of the HuggingFace Space (\path{scripts/crabnet_hyperparameter/fit_surrogates_v2.py}). The monotone models used in the main text keep these settings and add the constraints and the log transform in Table~\ref{tab:si-surrsettings}. The runtime models use the A100 runs only.
+
+\begin{table}[htbp]
+\caption{Settings of the monotone gradient boosting surrogate as deposited (\texttt{surrogate\_models\_hgbr\_mono.pkl}); other settings are scikit-learn defaults, with early stopping on (10\% validation split) and random state \sival{mono_random_state}. Monotone in: $+$ increasing, $-$ decreasing. Target log: fit on the logarithm of runtime and transformed back. The model size model is the gradient boosting model without monotone constraints.}\label{tab:si-surrsettings}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{si/tab_surrsettings.tex}
+\end{table}
+
+\paragraph{Runtime on a logarithmic scale.}\phantomsection\label{sec:si-logruntime} The runtime model of the monotone surrogate is fit on the logarithm of runtime, so that its predictions are positive; runtime is the cost in the multi-fidelity test. The same model fit on seconds predicts runtimes below the shortest measured one (\sival{rt_min_measured}~s) for \sival{sec_below_min_share} of the deposited sets at \texttt{train\_frac} = 1/9, and negative runtimes for \sival{sec_negative_share}, down to \sival{sec_min_19}~s (noise rank 0.5). The gradient boosting model without monotone constraints, which is fit on seconds, does the same to a lesser degree; a random forest cannot predict outside the range of its training data. The predictions of the model fit on the logarithm are at least \sival{log_min_19}~s at \texttt{train\_frac} = 1/9 and \sival{log_min_1}~s at full fidelity at the deposited sets. Its held-out error is \sival{cv_runtime_mae}~s ($R^2 = \sival{cv_runtime_r2}$), against \sival{cv_runtime_seconds_mae}~s and \sival{cv_runtime_seconds_r2} when fit on seconds.
+
+\subsection{Held-out error}
+
+Held-out errors come from five folds grouped by hyperparameter set (\texttt{GroupKFold(5)}), so that no set is in both the training and the test folds. For the random forest and the gradient boosting model they are the deposited values (\texttt{surrogate\_heldout\_accuracy.csv}); for the monotone model we fit the deposited settings on the same folds (\texttt{make\_si.py cv}). Table~\ref{tab:si-heldout} compares them with predicting the mean of the training folds, and Fig.~\ref{fig:si-parity} shows the held-out predictions of the monotone model. Over the best 10\% of sets by measured set-mean MAE, its held-out error of MAE is \sival{cv_mae_best10}~eV (\sival{sel_crit2_mono}~eV in Table~\ref{tab:si-criteria}, from a separate fit with the same settings).
+
+\begin{table}[htbp]
+\caption{Held-out mean absolute error of each surrogate (RF: random forest; GB: gradient boosting; Monotone: the surrogate of the main text) and of the mean of the training folds, and the $R^2$ of the surrogates; five folds grouped by set, \sival{cv_mae_n} runs (runtime: \sival{cv_runtime_n} A100 runs). The mean has $R^2$ of 0.000 or just below for every output.}\label{tab:si-heldout}
+\centering\footnotesize
+\input{si/tab_heldout.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{si/fig_parity.pdf}
+\caption{Held-out predictions of the monotone surrogate against the measured values for every run (\sival{cv_mae_n} runs; runtime: \sival{cv_runtime_n} A100 runs), with the noise rank of each run as input. Hexagons are colored by the logarithm of the number of runs; dashed line: 1:1. Runtime and model size on logarithmic axes. Each panel gives $R^2$; predicting the training-fold mean gives $R^2 = 0.000$ and the mean absolute errors in Table~\ref{tab:si-heldout}. The figure does not show the error at new hyperparameter sets far from the deposited ones (Section~\ref{sec:si-weak}).}\label{fig:si-parity}
+\end{figure}
+
+\subsection{Held-out error with near neighbors kept out}\label{sec:si-heldout-cluster}
+
+The folds above keep each set out of its own training data but not its neighbors. Since the design is a hit-and-run chain (Section~\ref{sec:si-design}), the median distance from a set held out this way to the nearest set in the training folds is \sival{hc_nn_set_median} (10th to 90th percentile \sival{hc_nn_set_p10} to \sival{hc_nn_set_p90}), with the 21 numerical inputs scaled to $[0, 1]$ by their bounds. New points are much farther from the data: the 250 random paired sets of Section~\ref{sec:si-paired}, drawn independently of the design, lie at a median distance of \sival{hc_nn_paired_random_median} (\sival{hc_nn_paired_random_p10} to \sival{hc_nn_paired_random_p90}) from the nearest deposited set. To hold out sets at such distances, we grouped the \sival{v2_sets} sets into \sival{hc_clusters} clusters by k-means on the same scaled inputs (\texttt{KMeans(400, n\_init=1, random\_state=0)}; \sival{hc_size_median} sets per cluster in the median, \sival{hc_size_p10} to \sival{hc_size_p90}) and ran five-fold cross-validation over the clusters (\texttt{GroupKFold(5)}) for the three candidates of Section~\ref{sec:si-rule}, each fit with its own settings, for every output (\path{scripts/crabnet_hyperparameter/heldout_by_cluster.py}; cluster labels in \path{revision/analysis/heldout_cluster/clusters.parquet}). The median distance from a held-out set to the nearest training set is then \sival{hc_nn_cluster_median} (\sival{hc_nn_cluster_p10} to \sival{hc_nn_cluster_p90}). As a second reference, we fit each candidate on the \sival{v2_runs} runs of the dataset and scored it on the A100 runs of the 250 random paired sets, each run with its own noise rank among the repeats of its set at its fidelity.
+
+Table~\ref{tab:si-heldoutcluster} gives the three errors. Held out by cluster, the monotone model's error is \sival{hc_cluster_hgbr_mono_mae}~eV for MAE ($R^2 = \sival{hc_cluster_hgbr_mono_mae_r2}$), \sival{hc_ratio_hgbr_mono_mae} times the error grouped by set, \sival{hc_cluster_hgbr_mono_rmse}~eV for RMSE and \sival{hc_cluster_hgbr_mono_runtime}~s for runtime; at the random paired sets it is \sival{hc_paired_hgbr_mono_mae}~eV, \sival{hc_paired_hgbr_mono_rmse}~eV and \sival{hc_paired_hgbr_mono_runtime}~s. The split by cluster therefore reproduces the error at independently drawn sets, and the split by set understates it by about half for MAE and RMSE. Over the best 10\% of sets, the monotone model's MAE error is \sival{hc_cluster_hgbr_mono_best10}~eV by cluster, against \sival{hc_set_hgbr_mono_best10}~eV by set. The error grows steadily with the distance to the nearest training set (Table~\ref{tab:si-heldoutdistance}).
+
+\begin{table}[htbp]
+\caption{Mean absolute error of each candidate (RF: random forest; GB: gradient boosting; Mono.: the monotone surrogate of the main text) in five-fold cross-validation grouped by set (Table~\ref{tab:si-heldout}) and grouped by k-means cluster of the sets, and at the \sival{hc_paired_n} A100 runs of the 250 random paired sets with each model fit on all runs of the dataset. Runtime: A100 runs. The monotone model uses the gradient boosting model for model size. One split per scheme, so no error bars; Table~\ref{tab:si-heldoutbuffer} shows the spread over three random choices of held-out sets.}\label{tab:si-heldoutcluster}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{si/tab_heldoutcluster.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Held-out MAE error of the monotone model (eV) by distance from the held-out set to the nearest set in the training folds (21 scaled numerical inputs), for the split by set and the split by cluster. Bins with fewer than 200 runs are left out.}\label{tab:si-heldoutdistance}
+\centering\footnotesize
+\input{si/tab_heldoutdistance.tex}
+\end{table}
+
+A simpler check gives the same picture (Table~\ref{tab:si-heldoutbuffer}). For each of three seeds we held out 1,000 random sets and removed from the training data every set within a distance of 0.3 or 0.6 of a held-out set; as a control, the same number of training sets was removed at random. For the monotone model, the MAE error rises from \sival{hb_buffer_00_hgbr_mono}~eV with all other sets in the training data to \sival{hb_buffer_03_hgbr_mono} and \sival{hb_buffer_06_hgbr_mono}~eV with the near sets removed, but only to \sival{hb_random_03_hgbr_mono} and \sival{hb_random_06_hgbr_mono}~eV with as many sets removed at random. The other two candidates behave the same way, so most of the increase comes from the distance to the training data, not from the smaller training set.
+
+\begin{table}[htbp]
+\caption{Held-out MAE error (eV) of the three candidates for 1,000 random held-out sets, mean over three seeds (range in parentheses), with the training sets within a distance of 0.3 or 0.6 of a held-out set removed, or as many training sets removed at random. Number: training sets kept (mean over seeds). Distance: median distance from a held-out set to the nearest training set.}\label{tab:si-heldoutbuffer}
+\centering\footnotesize
+\input{si/tab_heldoutbuffer.tex}
+\end{table}
+
+\paragraph{Tuned and default settings.} The settings of the gradient boosting surrogates (Table~\ref{tab:si-surrsettings}) come from the search in the HuggingFace Space's \path{train_surrogate.py}, repeated in \path{fit_surrogates_v2.py}: \texttt{RandomizedSearchCV} over ten random candidates (learning rate 0.01 to 0.11, 100 to 199 iterations, and at most 30 or 50 leaves per tree or no limit), scored by mean squared error with \texttt{cv=5}. For a regressor, \texttt{cv=5} is an unshuffled five-fold split of the rows. The data table is sorted by set, so the folds are blocks of sets: 3 of the 41,416 sets with more than one run fall in two folds, and a held-out set's nearest training set is as close as in the split by set (median distance 0.085, against \sival{hc_nn_set_median}). For MAE, RMSE and model size the search chose trees with no limit on the number of leaves. Table~\ref{tab:si-heldoutsettings} compares the tuned settings with scikit-learn's default tree size (31 leaves, learning rate 0.1) and 300 iterations, each without and with the monotone constraints of the chosen surrogate. Grouped by set, the tuned settings give the lowest errors. Grouped by cluster and at the random paired sets, the default settings without constraints give the lowest MAE and RMSE errors: for MAE, \sival{hd_cluster_hgbr_def_mae}~eV by cluster, \sival{hd_gain_pct}\% below the chosen surrogate's \sival{hd_cluster_hgbr_mono_mae}~eV, and \sival{hd_paired_hgbr_def_mae}~eV at the paired sets, against \sival{hd_paired_hgbr_mono_mae}~eV. The monotone constraints lower the error of the tuned model but not that of the default one. Scored by cluster (Table~\ref{tab:si-searchcluster}), the candidates of the search with no leaf limit have MAE errors of \sival{hd_search_nolimit_lo} to \sival{hd_search_nolimit_hi}~eV and those with at most 30 or 50 leaves \sival{hd_search_limit_lo} to \sival{hd_search_limit_hi}~eV, so a search scored by cluster would have chosen smaller trees.
+
+With the two default-settings models added as candidates of Section~\ref{sec:si-rule} and all 4,500 A100 paired runs scored, the rank sums with criteria 1 and 2 grouped by set are \sival{hd_rule_set_hgbr_mono} for the chosen surrogate, \sival{hd_rule_set_hgbr_def} and \sival{hd_rule_set_hgbr_def_mono} for the default settings without and with constraints, \sival{hd_rule_set_hgbr} for the tuned gradient boosting model and \sival{hd_rule_set_rf} for the random forest, so the chosen surrogate still ranks first. With criteria 1 and 2 grouped by cluster, the default model without constraints ranks first narrowly (\sival{hd_rule_cluster_hgbr_def}, against \sival{hd_rule_cluster_hgbr_def_mono}, \sival{hd_rule_cluster_hgbr_mono}, \sival{hd_rule_cluster_hgbr} and \sival{hd_rule_cluster_rf}). The article uses the tuned monotone surrogate, which is the deposited one: every optimizer result uses it, and as a fixed test function it serves the same purpose. Users who fit their own model to these data should tune its settings with a split by cluster.
+
+\begin{table}[htbp]
+\caption{Held-out mean absolute error of the gradient boosting surrogate with the tuned settings and with scikit-learn's default tree size (31 leaves, learning rate 0.1) and 300 iterations, each without and with the monotone constraints of the chosen surrogate (Tuned, monotone). Splits as in Table~\ref{tab:si-heldoutcluster}; runtime: A100 runs. The model size models have no monotone constraints.}\label{tab:si-heldoutsettings}
+\centering\footnotesize
+\input{si/tab_heldoutsettings.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{The ten candidates of the settings search and the default settings, scored for MAE with the split by cluster: mean absolute error and root-mean-square error of the held-out predictions. Leaves: largest number of leaves per tree. The search, scored with \texttt{cv=5}, chose the candidate marked.}\label{tab:si-searchcluster}
+\centering\footnotesize
+\input{si/tab_searchcluster.tex}
+\end{table}
+
+\subsection{Selection of the surrogate}\label{sec:si-rule}
+
+The surrogate of the main text was chosen among three candidates, all fit on the \sival{v2_runs} runs of the dataset only (no paired runs), on the 26 inputs plus the percentile rank: the random forest (\path{surrogate_models.pkl}), the gradient boosting model (\path{surrogate_models_hgbr_opt.pkl}), and the gradient boosting model with the same settings and monotone constraints (\path{surrogate_models_hgbr_mono.pkl}; MAE and RMSE decreasing and runtime increasing with \texttt{train\_frac}, and each output increasing with its own percentile rank). They are compared on seven criteria, which were fixed before the paired runs were analyzed. MAE is the objective of the optimizer campaigns, so five of the seven concern MAE, and lower is better for each:
+
+\begin{enumerate}
+\item Held-out error over the whole space: mean absolute error of the predicted MAE over all runs of the dataset, in five folds grouped by hyperparameter set (\texttt{GroupKFold(5)}, the folds of \texttt{fit\_surrogates\_v2.py}).
+\item Held-out error among the best sets: the same, over the runs of the best 10\% of sets by measured set-mean MAE.
+\item Paired runs, values: mean absolute error between the predicted MAE (noise rank 0.5) and the measured mean of the repeats, over the random sets and the three fidelities.
+\item Paired runs, values among good sets: the same over the good sets that the candidate did not pick, since a surrogate's own picks are biased against it (winner's curse): the random forest on the 125 sets picked by the gradient boosting model, and the two gradient boosting models on the 125 sets picked by the random forest.
+\item Paired runs, rankings across fidelities: mean absolute difference between the measured and the surrogate's Spearman correlation of set-mean MAE at \texttt{train\_frac} = 1/9 and 1/3 with that at 1, for the random sets and for the good sets (four correlations). The surrogate's correlation is computed like the measured one, from one random-rank draw per measured run, averaged over 50 simulations.
+\item Paired runs, runtime: mean absolute error of $\log_{10}$ runtime.
+\item Paired runs, noise: mean absolute log ratio of the surrogate's to the measured median within-set standard deviation of MAE, for the random and the good sets at each fidelity (six ratios), over sets with at least two repeats. The surrogate's standard deviation comes from random-rank draws, one per measured run.
+\end{enumerate}
+
+The candidates are ranked on each criterion (1 = best), the ranks are added, and the lowest sum wins. The gradient boosting model without constraints is preferred if its sum is within 1 of the lowest, and the random forest on a tie; neither case occurs. Table~\ref{tab:si-criteria} gives the criteria on the 4,500 A100 paired runs. The monotone model ranks first on six criteria and last on noise, with a rank sum of \sival{ranksum_all_hgbr_mono}, against \sival{ranksum_all_hgbr} for the gradient boosting model without constraints and \sival{ranksum_all_rf} for the random forest.
+
+Criteria 1 and 2 use cross-validation grouped by set, which understates the error at new sets (Section~\ref{sec:si-heldout-cluster}). With the errors of the split by cluster instead (\sival{hc_cluster_rf_mae}, \sival{hc_cluster_hgbr_mae} and \sival{hc_cluster_hgbr_mono_mae}~eV over all runs and \sival{hc_cluster_rf_best10}, \sival{hc_cluster_hgbr_best10} and \sival{hc_cluster_hgbr_mono_best10}~eV over the best 10\% of sets, for the random forest, the gradient boosting model and the monotone model), the rank sums are the same (\sival{hs_all_a100_rf}, \sival{hs_all_a100_hgbr} and \sival{hs_all_a100_hgbr_mono}).
+
+\begin{table}[htbp]
+\caption{The seven criteria for the three candidates (lower is better) on the 4,500 A100 paired runs. RF: random forest; GB: gradient boosting; Mono.: the monotone surrogate of the main text.}\label{tab:si-criteria}
+\centering\footnotesize
+\input{si/tab_criteria.tex}
+\end{table}
+
+\subsection{Known weaknesses}\label{sec:si-weak}
+
+\begin{itemize}
+\item \textit{Noise.} On the 4,500 A100 runs, the run-to-run standard deviation of MAE that the monotone surrogate draws from random noise ranks is \sival{noise_ratio_random_1} and \sival{noise_ratio_good_1} times the measured one at full fidelity for random and good sets, \sival{noise_ratio_random_13} and \sival{noise_ratio_good_13} times at 1/3, and \sival{noise_ratio_random_19} and \sival{noise_ratio_good_19} times at 1/9. It ranks last of the three candidates on this criterion.
+\item \textit{New points.} The held-out error grouped by set (\sival{cv_mae_mae}~eV for MAE) is about half of the error at new sets: \sival{hc_cluster_hgbr_mono_mae}~eV with whole clusters of sets held out and \sival{hc_paired_hgbr_mono_mae}~eV at the 250 random paired sets (Section~\ref{sec:si-heldout-cluster}). The deposited sets come in clusters of close neighbors (Section~\ref{sec:si-design}), so a set held out alone usually has a close neighbor in the training folds.
+\item \textit{Calibration.} The percentile ranks describe run-to-run spread but not the surrogate's error, so intervals drawn from them are too narrow (Table~\ref{tab:si-noisemodels}).
+\item \textit{Constrained mode.} Under the sum constraint, most inputs sit at or near their lower bounds, far from the deposited sets, and the \texttt{PseudoCrab} classes can leave the native constraints (Section~\ref{sec:si-tiers}).
+\item \textit{Model size.} The model size model takes \texttt{train\_frac} as an input although the measured model size does not depend on it (Section~\ref{ms-sec:data-records}).
+\end{itemize}
+
+\section{Optimizer comparison}\label{sec:si-optimizers}
+
+\subsection{Design}
+
+The comparison of Section~\ref{ms-sec:tech-validation} of the main text ran the eight strategies of Table~\ref{tab:si-strategies} on the nine benchmarks of Table~\ref{ms-tab:benchmarks} of the main text: \sival{opt_campaigns} campaigns of \sival{opt_budget} evaluations, 20 per strategy, benchmark and noise setting (seeds 0 to 19), each benchmark once with its own noise and once without, and CrabNet also with constant Gaussian noise of the same root-mean-square size. The model-based strategies start from \sival{opt_init} initial points. Seed $s$ fixes the design, the initial points and the strategy's own random state and is shared by all strategies, benchmarks and noise settings; on CrabNet and particle packing the noise of evaluation $i$ of campaign $s$ comes from \texttt{numpy.random.default\_rng([1000 s + i, 2023])}, so every strategy sees the same noise draw at the same evaluation number. The Olympus emulators draw their network weights from TensorFlow's unseeded generator, so their noisy values would not repeat if the campaigns were run again. A campaign is scored by the best noise-free value among its 50 points (``found'') or, for the non-adaptive designs, also by the noise-free value of the best observation (``picked''). Versions: \sival{opt_versions} Settings, benchmark sources and commands are in \path{reports/crabnet_hyperparameter_immi/revision/optimizer_comparison/README.md}.
+
+\begin{table}[htbp]
+\caption{The eight strategies (from the README of the comparison). Every strategy uses its library's defaults; CrabNet's integer inputs are searched as continuous values and rounded before evaluation.}\label{tab:si-strategies}
+\centering\scriptsize
+\input{si/tab_strategies.tex}
+\end{table}
+
+\subsection{Scoring and statistics}\label{sec:si-scoring}
+
+The gain over random search is $g = (R - y)/(R - y^{*})$ for a loss $y$ (maximized objectives are negated), where $R$ is the median of the 20 random-search campaigns on the same benchmark and noise setting and $y^{*}$ the best value known for the benchmark (Table~\ref{tab:si-references}). Intervals for means and differences are 95\% bootstrap intervals over campaigns, paired by seed for differences; $\varepsilon^2$ is the rank-based effect size of the Kruskal-Wallis test across strategies, ``Pairs'' the number of the 28 pairs of strategies whose difference is significant, and Kendall's $W$ the agreement of the strategy rankings across benchmarks, with a bootstrap interval over campaigns. With each benchmark's own noise, $W = \sival{kw_noisy}$ (95\% interval \sival{kw_noisy_lo} to \sival{kw_noisy_hi}) over the nine benchmarks and \sival{kw_noisy_wo} without CrabNet, and CrabNet's ranking has Spearman $\rho$ = \sival{kw_noisy_consensus} with the consensus of the other eight; without noise the values are \sival{kw_none}, \sival{kw_none_wo} and \sival{kw_none_consensus}. For CrabNet, $y^{*}$ is the lowest noise-free MAE that the surrogate predicts at \texttt{train\_frac} = 1 for any deposited set (0.296~eV), which is below every measured MAE (lowest run 0.327~eV); for the Olympus emulators it is the best value of the whole study. With the best value of the whole study as the reference for CrabNet too (0.316~eV), the mean gain of Ax, Ax with SAASBO and BoFire with the measured noise is 0.43, 0.39 and 0.35 (mean 0.39) instead of 0.30, 0.27 and 0.25 (mean 0.27).
+
+\begin{table}[htbp]
+\caption{Reference values in each benchmark's units: $y^{*}$ (best value known), $R$ (median best of random search with the benchmark's own noise), the best value of the whole study, of a 16,384-point scrambled Sobol sample of the feasible space, and of the benchmark evaluated at its dataset's points (for CrabNet, the surrogate at the \sival{v2_sets} deposited sets at \texttt{train\_frac} = 1), and the known optimum of the test functions. For scale, the best measured CrabNet set mean at \texttt{train\_frac} $\ge 0.99$ is \sival{ref_crabnet_measured}~eV.}\label{tab:si-references}
+\centering\footnotesize
+\input{si/tab_references.tex}
+\end{table}
+
+\subsection{Full rankings}
+
+Tables~\ref{tab:si-gain-own} and~\ref{tab:si-gain-none} give the mean gain of every strategy on every benchmark after 50 evaluations, with and without noise, and Fig.~\ref{fig:si-convergence} the gain as the campaigns progress. Bootstrap intervals, ranks with their intervals and the probability of ranking first are in \path{results/rankings.csv} of the comparison. On CrabNet with its measured noise, Ax reached $g = \sival{cr_gain_ax}$ (\sival{cr_gain_ax_lo} to \sival{cr_gain_ax_hi}), Ax with SAASBO \sival{cr_gain_ax_saasbo} (\sival{cr_gain_ax_saasbo_lo} to \sival{cr_gain_ax_saasbo_hi}) and BoFire \sival{cr_gain_bofire} (\sival{cr_gain_bofire_lo} to \sival{cr_gain_bofire_hi}); their intervals overlap, so the three are indistinguishable on CrabNet. The genetic algorithm (\sival{cr_gain_ga}), the Sobol and Latin hypercube designs and random search are indistinguishable from each other, and grid search is worst (\sival{cr_gain_grid}).
+
+\begin{table}[htbp]
+\caption{Mean gain over random search after 50 evaluations, with each benchmark's own noise (CrabNet: measured rank noise), 20 campaigns per cell. Bold: rank 1 by mean gain. $\varepsilon^2$: share of the rank variance of the gain explained by the strategy; Pairs: pairs of strategies (of 28) that differ significantly. LHS: Latin hypercube; GA: genetic algorithm; SAASBO: Ax with SAASBO.}\label{tab:si-gain-own}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\input{si/tab_gain_own.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{As Table~\ref{tab:si-gain-own}, without noise.}\label{tab:si-gain-none}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\input{si/tab_gain_none.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{optimizer_convergence.pdf}
+\caption{Mean gain over random search of the best noise-free value found so far against the number of evaluations, on every benchmark with its own noise model (20 campaigns per strategy; no bands; values below $-3$ are cut off). Dashed lines: non-adaptive designs; solid lines: adaptive strategies. Dotted lines at $g = 0$ (median random campaign after 50 evaluations) and $g = 1$ (best known value). The spread between campaigns is not shown; Tables~\ref{tab:si-gain-own} and~\ref{tab:si-gain-none} give the final values.}\label{fig:si-convergence}
+\end{figure}
+
+\subsection{SAASBO check and noise}
+
+Table~\ref{tab:si-saasbo} gives the paired comparisons behind the SAASBO paragraph of the main text, and Table~\ref{tab:si-noiseeffect} the effect of CrabNet's noise on each strategy. Table~\ref{tab:si-importance} gives the variance shares of the surrogate's MAE over 200,000 feasible random sets at \texttt{train\_frac} = 1, behind the statement that \sival{imp_small} of the \sival{imp_n} inputs each have a total effect below 0.5\%. The Lookahead step size \texttt{alpha} and \texttt{emb\_scaler} have first-order shares of 0.41 and 0.16 (together 57\%), and with the loss function (\texttt{criterion}) and \texttt{epochs\_step} the four explain 80\%.
+
+The noise is about as large near the optimum as elsewhere. In the surrogate, its root-mean-square is 0.011~eV among the best tenth of the points evaluated by random search and the space-filling designs, against 0.010~eV overall. In the measured repeats, the median standard deviation of MAE between repeats at full fidelity is 0.0045~eV for the good paired sets and 0.0046~eV for the random ones, and in the deposited runs with \texttt{train\_frac} of at least 0.8 it is 0.0056~eV for the best tenth of sets and 0.0058~eV for all of them. Constant Gaussian noise of the same average size gave the same ranking of the strategies (Spearman $\rho = 1.00$ between the two rankings) and cost about as much: the best point found by the model-based strategies lost 0.09 of gain on average with constant noise and 0.08 with the measured noise, and for the non-adaptive designs, whose evaluated points do not depend on the noise, the best observation, which is the point a user would pick, lost 0.04 against 0.03. Paired by seed, the difference between the two kinds of noise was not significant for any strategy (Table~\ref{tab:si-noiseeffect}).
+
+\begin{table}[htbp]
+\caption{Ax with SAASBO against Ax, BoFire and random search, paired by seed (20 pairs): mean gains, mean difference with 95\% bootstrap interval, number of seeds on which SAASBO did better (Better), and Wilcoxon signed-rank $p$. Noise: measured (rank-conditioned), Gaussian with the same root-mean-square size, none, or the benchmark's own.}\label{tab:si-saasbo}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{si/tab_saasbo.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Effect of noise on CrabNet, paired by seed (20 pairs): change in gain with the measured (rank) noise against no noise and against Gaussian noise of the same root-mean-square size, with 95\% bootstrap interval and Wilcoxon $p$. Adaptive strategies are scored by the best point found, the non-adaptive designs, whose points do not depend on the noise, by the best observation (picked).}\label{tab:si-noiseeffect}
+\centering\footnotesize
+\input{si/tab_noiseeffect.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{First-order and total Sobol indices of the surrogate's noise-free MAE over feasible random hyperparameter sets at \texttt{train\_frac} = 1 (the categorical inputs as single inputs), sorted by total index. The first-order index of \texttt{pos\_scaler} and \texttt{betas2} is larger than the total index because the constraints tie them to \texttt{emb\_scaler} and \texttt{betas1}: the first-order index picks up the effect of the other input, while the total index redraws the input within the constraints with the other inputs fixed. No intervals were computed.}\label{tab:si-importance}
+\centering\footnotesize
+\input{si/tab_importance.tex}
+\end{table}
+
+\section{Multi-fidelity and multi-objective tests}\label{sec:si-mfmo}
+
+\subsection{Settings and costs}
+
+Both tests ran on the monotone surrogate with rank noise on MAE and runtime (the two ranks drawn independently for every evaluation), scored the noise-free values, and ran 20 campaigns per strategy with seeds shared across strategies. In the multi-fidelity test every evaluation was charged the noise-free A100 runtime that the runtime model predicts at its \texttt{train\_frac}, and each campaign ran until it had spent $B = \mbox{\sival{mf_B}}$~s (\sival{mf_B_h} GPU hours), 50 times the median runtime at \texttt{train\_frac} = 1 of 4,000 feasible random sets (\sival{mf_median_rt}~s); the second run of the test used $3B$. A campaign's recommendation is its best observation at the highest \texttt{train\_frac} it evaluated. Hyperband and TPE with Hyperband (Optuna 5.1.0) used the rungs 1/9, 1/3 and 1; each trial was run and charged at 1/9, then 1/3, then 1 until it was pruned, including the trials in the two brackets that cannot be pruned at the lower rungs, which a standard Hyperband would start at a higher rung (14.8\% and 14.0\% of the GPU time of the two strategies at the smaller budget, so the test is somewhat unfavorable to them); two-stage screening ran random sets at 1/9 until half of the budget was spent and then ran them at full fidelity in order of their MAE at 1/9 (the only setting tried); BoFire's multi-fidelity strategy chose among the three fidelities itself and ran \sival{bmf_share_19_proposals} of its proposals after the 10 initial points at 1/9. It proposes a set by optimizing its acquisition function at full fidelity and runs it at the cheapest fidelity at which its model's predicted standard deviation exceeds 10\% of the spread of all observed values; with 23 inputs, the model is rarely more certain than that at \texttt{train\_frac} = 1/9. In the surrogate, a run at \texttt{train\_frac} = 1/9 or 1/3 cost a median 14\% or 37\% of the same set at full fidelity (over the sets that Hyperband and TPE with Hyperband ran at all three fidelities), against 13\% and 34\% measured in the paired runs for the random sets.
+
+\subsection{Results}
+
+Tables~\ref{tab:si-mf} and~\ref{tab:si-mf3x} give the full results at both budgets, scored by the recommended set and by the best set a campaign ran at any fidelity (which an optimizer could identify only by running it at full fidelity). Table~\ref{tab:si-mffail} lists the \sival{mf_failed_n} campaigns of BoFire's multi-fidelity strategy that stopped when BoTorch could not fit the Gaussian process (\texttt{ModelFittingError}). They are scored by the set they recommended when they stopped; in the campaigns we replayed, every one of the 50 fitting attempts gave a covariance matrix that was not positive definite. The 16 campaigns that spent the whole budget did no better than random search on the same seeds (0.382 against 0.371~eV; difference 0.011~eV, 95\% interval $-$0.017 to 0.047). BoFire at full fidelity and the other strategies finished every campaign.
+
+\begin{table}[htbp]
+\caption{Multi-fidelity test at $B$ = \sival{mf_B_h} GPU hours, 20 campaigns per strategy (Camp.): mean noise-free MAE (eV) at \texttt{train\_frac} = 1 of the recommended set and of the best set run at any fidelity, their differences from random search paired by seed with 95\% bootstrap intervals, and the mean number of runs per campaign at each fidelity.}\label{tab:si-mf}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{si/tab_mf.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{As Table~\ref{tab:si-mf}, at $3B$. BoFire's multi-fidelity strategy was not run at this budget.}\label{tab:si-mf3x}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{si/tab_mf3x.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Campaigns of BoFire's multi-fidelity strategy that stopped with a model-fitting error at budget $B$: evaluations before the error, share of the budget spent, and the noise-free MAE of the set recommended at that point.}\label{tab:si-mffail}
+\centering\footnotesize
+\input{si/tab_mffail.tex}
+\end{table}
+
+In the multi-objective test the strategies minimized MAE and $\log_{10}$ runtime at \texttt{train\_frac} = 1 for 50 evaluations. The hypervolume of each campaign's noise-free points is given as a share of that of the best front known, \sival{mo_front_points} points from the surrogate at the \sival{v2_sets} deposited sets and every point evaluated in the test (\sival{mo_front_from_sets} of them deposited sets), with the reference point at \sival{mo_ref_mae}~eV and $\log_{10}$ runtime \sival{mo_ref_logrt} (\sival{mo_ref_rt}~s), the worst values of the deposited sets' front plus 10\% of its range (Table~\ref{tab:si-mo}). Other reference points were not tried.
+
+\begin{table}[htbp]
+\caption{Multi-objective test (MAE and $\log_{10}$ runtime, 50 evaluations, 20 campaigns per strategy): hypervolume share of the best known front with 95\% bootstrap interval, difference from random search paired by seed, and mean number of front points per campaign. NSGA-II: pymoo, population 10.}\label{tab:si-mo}
+\centering\footnotesize
+\input{si/tab_mo.tex}
+\end{table}
+
+\section{Marginals, correlations and Pareto fronts}\label{sec:si-marginals}
+
+\subsection{Marginal distributions}
+
+Table~\ref{tab:si-marginals} and Fig.~\ref{fig:si-marginals} compare the marginal distribution of each numerical input over the \sival{v2_sets} deposited sets with the uniform distribution, with \sival{mg_ref_n} scrambled Sobol points that satisfy the two constraints (\path{scripts/crabnet_hyperparameter/plot_marginals.py}: the accepted points among $2^{18}$, SciPy seed 0, integers rounded as Ax rounds them; \path{revision/analysis/marginals_summary.json}), and with the \sival{mg_chain_n} points of the regenerated hit-and-run chain that \texttt{param\_df} keeps (Section~\ref{sec:si-design}). The four constrained inputs have the triangular marginals that the constraints imply, and the integer inputs differ from the continuous uniform because they are rounded. The deposited sets differ from the Sobol points by a median Kolmogorov-Smirnov statistic of \sival{mg_dr_median} (largest \sival{mg_dr_max}, \sival{mg_dr_max_name}). The regenerated chain differs from them by \sival{mg_cr_median} (largest \sival{mg_cr_max}, \sival{mg_cr_max_name}), by at least as much as the deposited sets for \sival{mg_chain_beats} of the 21 inputs, and the two chains differ from each other by \sival{mg_dc_median} (largest \sival{mg_dc_max}, \sival{mg_dc_max_name}). Deviations of this size are what the sampler produces on its own.
+
+\begin{table}[htbp]
+\caption{Kolmogorov-Smirnov statistics of the marginal distributions: the \sival{v2_sets} deposited sets, the \sival{mg_ref_n} constrained Sobol points and the \sival{mg_chain_n} points of the regenerated hit-and-run chain, against the uniform distribution and against each other. Between two independent samples of these sizes from the same continuous distribution, a statistic above \sival{ks_crit01} has a probability of 1\%. The first three columns are those of \texttt{marginals\_summary.json}.}\label{tab:si-marginals}
+\centering\footnotesize
+\input{si/tab_marginals.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_marginals.pdf}
+\caption{Marginal distributions of the 21 numerical inputs, scaled to $[0, 1]$: \sival{v2_sets} deposited sets, \sival{mg_chain_n} points of a hit-and-run chain regenerated with Ax 0.2.10, and \sival{mg_ref_n} scrambled Sobol points that satisfy the two constraints. Density in 20 equal bins; no error bars. The figure does not show the categorical inputs (Table~\ref{tab:si-categorical}) or the dependence between inputs.}\label{fig:si-marginals}
+\end{figure}
+
+\subsection{Correlations}
+
+The sampler also leaves the inputs correlated with each other. Among the \sival{inp_pairs} pairs of numerical inputs that no constraint links, \sival{inp_sets_n05} have a Spearman correlation above 0.05 in absolute value over the deposited sets (largest \sival{inp_corr_max}, \sival{inp_corr_max_pair}), \sival{inp_chain_n05} over the regenerated chain (largest \sival{inp_chain_max}) and \sival{inp_sobol_n05} over the Sobol points (largest \sival{inp_sobol_max}). The two constrained pairs have correlations of \sival{inp_corr_betas} (\texttt{betas1} and \texttt{betas2}) and \sival{inp_corr_scalers} (\texttt{emb\_scaler} and \texttt{pos\_scaler}). The shares of the categorical levels differ from equal shares by up to \sival{cat_dev_sets} percentage points over the deposited sets and \sival{cat_dev_chain} over the regenerated chain (Table~\ref{tab:si-categorical}).
+
+Table~\ref{tab:si-correlations} gives the Spearman correlation between each numerical input and the set means of the four outputs (\sival{corr_sets} sets; runtime on the A100). \sival{corr_mae_top} has the largest correlation with MAE (\sival{corr_mae_top_rho}), RMSE (\sival{corr_rmse_top_rho}) and runtime (\sival{corr_runtime_top_rho}), and \sival{corr_model_size_top} with model size (\sival{corr_model_size_top_rho}). \sival{corr_mae_n_above_01} inputs have a correlation above 0.1 in absolute value with MAE. These are marginal correlations. Because the inputs are correlated with each other, a correlation of a few hundredths between an input and an output can come from another input, so the smaller values in the table are not effects. Table~\ref{tab:si-categorical} gives the medians of the set means for each level of the categorical inputs.
+
+\begin{table}[htbp]
+\caption{Categorical inputs: number and share of the deposited sets with each level, share among the \sival{mg_chain_n} points of the regenerated chain, and medians over the sets with that level of the set-mean MAE, RMSE, A100 runtime and model size (millions of parameters).}\label{tab:si-categorical}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{si/tab_categorical.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Spearman correlation between each numerical input and the set means of the outputs, over the \sival{corr_sets} deposited sets (runtime: mean of the A100 runs of each set). No intervals are given; with this many sets, the standard error of each value is about \sival{rho_se}, smaller than the correlations between inputs described in the text.}\label{tab:si-correlations}
+\centering\footnotesize
+\input{si/tab_correlations.tex}
+\end{table}
+
+\subsection{Pareto fronts}
+
+Figure~\ref{ms-fig:pareto} of the main text shows the Pareto fronts of the set means and of the surrogate. Table~\ref{tab:si-pareto} gives, for each pair of outputs, the Spearman correlation and the number of Pareto-optimal sets, from the set means and from the surrogate at a noise rank of 0.5 at the same \sival{pareto_sets} sets (\path{revision/analysis/pareto_summary.json}). The correlations from the surrogate differ from those of the data by at most \sival{pareto_rho_diff}. Much of the trade-off between accuracy and runtime comes from \texttt{train\_frac}, which lowers the error and raises the runtime: among the 4,085 sets with \texttt{train\_frac} $\ge 0.9$, the Spearman correlation with runtime is $-0.32$ for both MAE and RMSE (against $-0.55$ and $-0.59$ over all sets), and the fronts have 19 and 23 sets (against 61 and 56). Figure~\ref{fig:si-zoom} shows the low-error corner of MAE against RMSE. The two sets with the lowest mean MAE are \sival{best0_set} (MAE \sival{best0_mae}~eV, RMSE \sival{best0_rmse}~eV, \texttt{train\_frac} \sival{best0_tf}) and \sival{best1_set} (\sival{best1_mae} and \sival{best1_rmse}~eV, \texttt{train\_frac} \sival{best1_tf}), both with RobustL1; set \sival{best1_set} also has the lowest mean RMSE. The best set with RobustL2 has a mean MAE of \sival{best_l2_mae}~eV.
+
+\begin{table}[htbp]
+\caption{Spearman correlation ($\rho$) and number of Pareto-optimal sets (Front) for each pair of outputs, from the set means of the \sival{pareto_sets} sets and from the monotone surrogate at a noise rank of 0.5 at the same sets. All outputs are minimized. No intervals.}\label{tab:si-pareto}
+\centering\footnotesize
+\input{si/tab_pareto.tex}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{pareto_mae_rmse_zoom.pdf}
+\caption{MAE against RMSE. (a) The set means of all \sival{zoom_a_n} sets, with the window of the other panels (MAE \sival{zoom_mae_lo} to \sival{zoom_mae_hi}~eV, RMSE \sival{zoom_rmse_lo} to \sival{zoom_rmse_hi}~eV). (b) The \sival{zoom_b_n} set means in the window. (c) The \sival{zoom_c_n} individual runs in the window. (d) The monotone surrogate at a noise rank of 0.5, \sival{zoom_d_n} sets in the window. Color and marker: loss function. Pareto fronts of \sival{zoom_a_front}, \sival{zoom_b_front}, \sival{zoom_c_front} and \sival{zoom_d_front} points; Spearman $\rho$ \sival{zoom_a_rho} over all sets and \sival{zoom_b_rho}, \sival{zoom_c_rho} and \sival{zoom_d_rho} within the window. No error bars: (b) averages the repeats of each set, (c) shows the run-to-run spread that (b) averages away, and (d) has no noise. The figure does not show runtime or model size. Made by \texttt{plot\_pareto\_fronts.py} (commit \sival{commit_pareto_zoom}).}\label{fig:si-zoom}
+\end{figure}
+
+\section{Data and code map}\label{sec:si-map}
+
+Table~\ref{tab:si-map} lists the script, inputs and last commit behind each figure and table of the main text, and behind the three SI figures that reuse a figure of the repository's \path{figures/} folder. Every other table, figure and number of this document is written by \path{make_si.py}, in the same commit as this document, into \path{si/}, from files committed to the repository and from the deposited files of Table~\ref{tab:si-deposits}, which it downloads and checks against their MD5 sums. Its header gives the commands and the package versions. The design mode (Section~\ref{sec:si-design}) needs ax-platform 0.2.10 and writes \path{si/data/v1_design.csv.gz}; the cross-validation mode (Section~\ref{sec:si-surrogates}) writes \path{si/data/cv_heldout.parquet}. Both outputs are committed. Paths in the table are relative to \path{reports/crabnet_hyperparameter_immi/}, scripts to \path{scripts/crabnet_hyperparameter/}. ``Data table'' is \path{data/processed/crabnet_hyperparameter/crabnet_hyperparameter_v2.parquet}, identical to the deposited file; the monotone surrogate is the deposited \texttt{surrogate\_models\_hgbr\_mono.pkl}.
+
+\begin{table}[htbp]
+\caption{Script, inputs and last commit of each figure and table of the main text and of the SI figures that reuse a repository figure. ``Typed'': written by hand in the file named. Commit: the last commit of the file, or, for a table in \texttt{manuscript.tex}, of its input (none for Table~\ref{ms-tab:records}, whose input is the Zenodo record).}\label{tab:si-map}
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{si/tab_map.tex}
+\end{table}
+
+Table~\ref{tab:si-deposits} lists the \sival{rec_v3_files} deposited files with the MD5 sums of the Zenodo record (\path{10.5281/zenodo.25887524}).
+
+\begin{table}[htbp]
+\caption{Deposited files and their MD5 sums, from the metadata of the Zenodo record (record number 25887524).}\label{tab:si-deposits}
+\centering\scriptsize
+\input{si/tab_deposits.tex}
+\end{table}
+
+\FloatBarrier
+\input{ai-history/statement-si.tex}
+
+\parttwotoc
+\end{document}

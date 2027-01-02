@@ -1,0 +1,16 @@
+benchmark,noise,versus,n_pairs,gain_saasbo,gain_other,difference,ci_lo,ci_hi,saasbo_better,wilcoxon_p
+crabnet,rank,ax,20,0.2741,0.3007,-0.02668,-0.1005,0.04237,9,0.5958
+crabnet,rank,bofire,20,0.2741,0.248,0.02605,-0.05831,0.1084,10,0.6215
+crabnet,rank,random,20,0.2741,-0.0004596,0.2745,0.1932,0.3591,19,5.722e-06
+crabnet,none,ax,20,0.3986,0.3862,0.01241,-0.05512,0.0825,11,0.8983
+crabnet,none,bofire,20,0.3986,0.2805,0.1181,0.01409,0.2218,16,0.05317
+crabnet,none,random,20,0.3986,-0.0004596,0.3991,0.3147,0.4833,19,3.815e-06
+crabnet,gauss,ax,20,0.3083,0.3258,-0.01758,-0.1031,0.07502,8,0.4524
+crabnet,gauss,bofire,20,0.3083,0.1731,0.1351,0.02064,0.2522,14,0.05317
+crabnet,gauss,random,20,0.3083,-0.0004596,0.3087,0.2225,0.3934,18,1.335e-05
+styblinski_tang,gauss,ax,20,0.1291,0.3031,-0.1739,-0.2208,-0.119,2,6.294e-05
+styblinski_tang,gauss,bofire,20,0.1291,0.2581,-0.1289,-0.1918,-0.06051,4,0.001432
+styblinski_tang,gauss,random,20,0.1291,0.02334,0.1058,0.04412,0.1755,14,0.01069
+styblinski_tang,none,ax,20,0.1668,0.2601,-0.09323,-0.1434,-0.04011,3,0.002712
+styblinski_tang,none,bofire,20,0.1668,0.2492,-0.08239,-0.1423,-0.01836,4,0.01923
+styblinski_tang,none,random,20,0.1668,0.02334,0.1435,0.0777,0.2086,16,0.0008507

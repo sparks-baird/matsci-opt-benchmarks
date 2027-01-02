@@ -1,0 +1,10 @@
+\begin{tabular}{@{}l c c l >{\raggedright\arraybackslash}p{0.13\linewidth} >{\raggedright\arraybackslash}p{0.36\linewidth} c@{}}
+\toprule
+Class & $n$ & Cat. & Constraint & Objectives & Inputs $x_1$ to $x_n$ set (in order) & Fixed \\
+\midrule
+\texttt{PseudoCrabBasic} & 3 & 0 & none & MAE & \texttt{pos\_scaler}, \texttt{weight\_decay}, \texttt{train\_frac} & 18 \\
+\texttt{PseudoCrabModerate} & 5 & 1 & $\sum x_i \le 1$ & MAE & \texttt{batch\_size}, \texttt{pos\_scaler}, \texttt{out\_hidden4}, \texttt{ple\_resolution}, \texttt{betas1} & 16 \\
+\texttt{PseudoCrabAdvanced} & 10 & 1 & $\sum x_i \le 1$ & MAE & \texttt{pe\_resolution}, \texttt{weight\_decay}, \texttt{k}, \texttt{dropout}, \texttt{train\_frac}, \texttt{betas1}, \texttt{heads}, \texttt{betas2}, \texttt{batch\_size}, \texttt{ple\_resolution} & 11 \\
+\texttt{PseudoCrabPerformance} & 20 & 3 & $\sum x_i \le 1$ & MAE, RMSE, model size, runtime & \texttt{dropout}, \texttt{lr}, \texttt{alpha}, \texttt{epochs\_step}, \texttt{out\_hidden4}, \texttt{train\_frac}, \texttt{fudge}, \texttt{weight\_decay}, \texttt{heads}, \texttt{batch\_size}, \texttt{ple\_resolution}, \texttt{betas1}, \texttt{d\_model}, \texttt{k}, \texttt{emb\_scaler}, \texttt{dim\_feedforward}, \texttt{eps}, \texttt{pe\_resolution}, \texttt{betas2}, \texttt{N} & 1 \\
+\bottomrule
+\end{tabular}

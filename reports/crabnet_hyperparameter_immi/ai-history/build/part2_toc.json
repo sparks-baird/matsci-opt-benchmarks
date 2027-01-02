@@ -1,0 +1,170 @@
+[
+ {
+  "level": 2,
+  "title": "Two things the record can mislead on",
+  "page": 1,
+  "in_contents": false
+ },
+ {
+  "level": 2,
+  "title": "Sources",
+  "page": 1,
+  "in_contents": false
+ },
+ {
+  "level": 2,
+  "title": "Scope: how the sessions were chosen",
+  "page": 2,
+  "in_contents": false
+ },
+ {
+  "level": 2,
+  "title": "What counts as a session",
+  "page": 2,
+  "in_contents": false
+ },
+ {
+  "level": 2,
+  "title": "Links and permalinks",
+  "page": 2,
+  "in_contents": false
+ },
+ {
+  "level": 1,
+  "title": "1. Summary and history",
+  "page": 3,
+  "in_contents": true
+ },
+ {
+  "level": 2,
+  "title": "1.1 Counts from the record",
+  "page": 3,
+  "in_contents": true
+ },
+ {
+  "level": 2,
+  "title": "1.2 How AI was used, phase by phase",
+  "page": 4,
+  "in_contents": true
+ },
+ {
+  "level": 3,
+  "title": "June 2025: a first look at the data with Copilot (5 sessions)",
+  "page": 5,
+  "in_contents": false
+ },
+ {
+  "level": 3,
+  "title": "May and June 2026: the IMMI manuscript and its submission (9 sessions)",
+  "page": 5,
+  "in_contents": false
+ },
+ {
+  "level": 3,
+  "title": "September 2026: the reviews, the revision plan and the fold leak (26 sessions)",
+  "page": 5,
+  "in_contents": false
+ },
+ {
+  "level": 3,
+  "title": "December 29, 2026 to January 2, 2027: version 2, the new analyses and the final text (27 sessions)",
+  "page": 6,
+  "in_contents": false
+ },
+ {
+  "level": 2,
+  "title": "1.3 Who did what",
+  "page": 7,
+  "in_contents": true
+ },
+ {
+  "level": 2,
+  "title": "1.4 What the tools got wrong, and how it was caught",
+  "page": 7,
+  "in_contents": true
+ },
+ {
+  "level": 2,
+  "title": "1.5 Which decisions people made",
+  "page": 8,
+  "in_contents": true
+ },
+ {
+  "level": 1,
+  "title": "2. Session table",
+  "page": 10,
+  "in_contents": true
+ },
+ {
+  "level": 1,
+  "title": "3. Prompts word for word, by thread",
+  "page": 15,
+  "in_contents": true
+ },
+ {
+  "level": 2,
+  "title": "PR #51: Analyze CrabNet hyperparameter benchmark dataset with comprehensive ML evaluation (5 sessions)",
+  "page": 15,
+  "in_contents": false
+ },
+ {
+  "level": 2,
+  "title": "PR #54: Add updated references.bib, insertion recommendations, and IMMI Data Descriptor LaTeX manuscript (sn-jnl, canonical Springer Nature DD structure) with all 26 references cited and compiled PDF (39 sessions)",
+  "page": 21,
+  "in_contents": false
+ },
+ {
+  "level": 2,
+  "title": "PR #56: Add suggested reviewers for CrabNet hyperparameter dataset paper (IMMI) (2 sessions)",
+  "page": 48,
+  "in_contents": false
+ },
+ {
+  "level": 2,
+  "title": "PR #60: Try the capped elemental-mixing benchmark variant (MAE with runtime <= 157 s) with Ax (4 sessions)",
+  "page": 49,
+  "in_contents": false
+ },
+ {
+  "level": 2,
+  "title": "PR #61: Fix the Matbench fold leak and scaffold the v2 CrabNet rerun on BYU Research Computing (5 sessions)",
+  "page": 49,
+  "in_contents": false
+ },
+ {
+  "level": 2,
+  "title": "issue #73: Optimizer comparison: CrabNet v2, particle packing and Olympus (IMMI revision) (3 sessions)",
+  "page": 51,
+  "in_contents": false
+ },
+ {
+  "level": 2,
+  "title": "issue #75: Publish the CrabNet v2 dataset and surrogates on Zenodo (4 sessions)",
+  "page": 55,
+  "in_contents": false
+ },
+ {
+  "level": 2,
+  "title": "Edison Scientific tasks (task files on every branch) (3 sessions)",
+  "page": 58,
+  "in_contents": false
+ },
+ {
+  "level": 2,
+  "title": "Local command-line sessions (commits only) (2 sessions)",
+  "page": 60,
+  "in_contents": false
+ },
+ {
+  "level": 1,
+  "title": "4. Outputs in full (companion file)",
+  "page": 61,
+  "in_contents": true
+ },
+ {
+  "level": 1,
+  "title": "5. What is missing",
+  "page": 61,
+  "in_contents": true
+ }
+]

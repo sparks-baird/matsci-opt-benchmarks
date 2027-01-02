@@ -1,0 +1,8 @@
+{
+  "n_first_order": 200000,
+  "n_total": 20000,
+  "mae_sd": 0.12345108409734441,
+  "first_order_sum": 0.903454957807326,
+  "inputs_for_50pct_by_first_order": 2,
+  "inputs_for_80pct_by_first_order": 5
+}

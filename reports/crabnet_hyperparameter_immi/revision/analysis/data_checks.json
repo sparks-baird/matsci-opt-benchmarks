@@ -1,0 +1,158 @@
+{
+  "n_runs": 173203,
+  "n_sets": 41543,
+  "n_nan_values": 0,
+  "runs_by_gpu": {
+    "NVIDIA A100-SXM4-80GB": 173169,
+    "NVIDIA L40S": 17,
+    "Tesla P100-PCIE-16GB": 17
+  },
+  "repeats_per_set": {
+    "mean": 4.169246323086922,
+    "min": 1,
+    "max": 5,
+    "histogram": {
+      "1": 127,
+      "2": 1293,
+      "3": 6646,
+      "4": 16833,
+      "5": 16644
+    }
+  },
+  "v1_design": {
+    "generated_points": 65536,
+    "completed_v1_runs": 173219,
+    "v1_runs_dropped_train_frac_below_0.01": 16
+  },
+  "constraints": {
+    "betas1_le_betas2_violations": 0,
+    "emb_plus_pos_le_1_violations": 0
+  },
+  "objectives_per_run": {
+    "mae": {
+      "min": 0.335702524954069,
+      "p1": 0.3747073615298143,
+      "median": 0.6073698271676371,
+      "mean": 0.6445191460167115,
+      "p99": 1.0572234528385487,
+      "max": 1.1863752457318788,
+      "log10_max_over_min": 0.5482674685954328
+    },
+    "rmse": {
+      "min": 0.7960465017816915,
+      "p1": 0.8738313536442102,
+      "median": 1.1128971029482368,
+      "mean": 1.1405252747548815,
+      "p99": 1.5062121683153655,
+      "max": 1.7340406909953572,
+      "log10_max_over_min": 0.3381208462266547
+    },
+    "runtime_a100": {
+      "min": 2.237266063690185,
+      "p1": 5.453225564956665,
+      "median": 85.33138370513916,
+      "mean": 134.94268944106517,
+      "p99": 766.076535291674,
+      "max": 1872.0252332687376,
+      "log10_max_over_min": 2.9225940633300804
+    },
+    "model_size": {
+      "min": 1957841.0,
+      "p1": 3016590.0,
+      "median": 22805034.0,
+      "mean": 29452183.25399098,
+      "p99": 97813086.0,
+      "max": 123707448.0,
+      "log10_max_over_min": 1.8006184287770381
+    }
+  },
+  "runtime_a100_runs_above_3600_s": 0,
+  "runtime_by_gpu": {
+    "NVIDIA A100-SXM4-80GB": {
+      "runs": 173169,
+      "median_s": 85.33138370513916,
+      "max_s": 1872.0252332687376,
+      "gpu_days": 270.4616966182849,
+      "median_ratio_to_v1_2080ti": 0.7381235316845818
+    },
+    "NVIDIA L40S": {
+      "runs": 17,
+      "median_s": 51.56057405471802,
+      "max_s": 227.46279335021973,
+      "gpu_days": 0.014867763897335087,
+      "median_ratio_to_v1_2080ti": 0.42435837530326986
+    },
+    "Tesla P100-PCIE-16GB": {
+      "runs": 17,
+      "median_s": 187.30829739570615,
+      "max_s": 765.9933686256409,
+      "gpu_days": 0.05367576765241446,
+      "median_ratio_to_v1_2080ti": 1.4325490474963476
+    }
+  },
+  "v1_runtime_2080ti_gpu_days": 386.998456460599,
+  "median_mae_by_fold": [
+    0.5757008087415001,
+    0.6373708930621319,
+    0.6356830359618386,
+    0.5913780917406859,
+    0.5872005012838738
+  ],
+  "v2_vs_v1": {
+    "median_ratio_mae_per_run": 1.2365276537850198,
+    "median_ratio_mae_per_set": 1.2347534157420317,
+    "median_ratio_rmse_per_run": 1.1397740162425858,
+    "median_ratio_rmse_per_set": 1.1386494888728984,
+    "fraction_runs_v2_mae_above_v1": 0.9818017008943263,
+    "spearman_set_mae": 0.9734291243692242,
+    "spearman_set_rmse": 0.9576525572389896,
+    "best_5pct_n_sets": 2077,
+    "best_5pct_overlap": 1627,
+    "best_v1_set": {
+      "set_id": 38157,
+      "v1_mae": 0.17456793500095127,
+      "v2_mae": 0.36177766335140327,
+      "rank_in_v2": 140
+    },
+    "best_v2_set": {
+      "set_id": 19062,
+      "v2_mae": 0.34247282836469506,
+      "v1_mae": 0.22571105468274882,
+      "rank_in_v1": 149,
+      "v2_rmse": 0.830901435351174,
+      "train_frac": 0.9462120574551888
+    },
+    "best_set_mae": {
+      "v1": 0.17456793500095127,
+      "v2": 0.34247282836469506
+    },
+    "best_set_rmse": {
+      "v1": 0.4581716963217552,
+      "v2": 0.821263218276448,
+      "v2_set_id": 34947
+    },
+    "median_ratio_mae_per_set_by_train_frac": {
+      "[0.0, 0.1)": {
+        "n_sets": 3961,
+        "median_ratio": 1.1060166676244292
+      },
+      "[0.1, 0.3)": {
+        "n_sets": 8688,
+        "median_ratio": 1.191761746486556
+      },
+      "[0.3, 0.7)": {
+        "n_sets": 16735,
+        "median_ratio": 1.248761302735469
+      },
+      "[0.7, 1.01)": {
+        "n_sets": 12159,
+        "median_ratio": 1.3000248831422287
+      }
+    }
+  },
+  "units": {
+    "mae_rmse": "eV, matbench_expt_gap, mean over five folds, new network per fold",
+    "runtime": "seconds of wall-clock time per run (all five folds) on the GPU in 'gpu'",
+    "model_size": "number of trainable parameters"
+  }
+}

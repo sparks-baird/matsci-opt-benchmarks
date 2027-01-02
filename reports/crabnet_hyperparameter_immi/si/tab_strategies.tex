@@ -1,0 +1,14 @@
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.12\linewidth}>{\raggedright\arraybackslash}p{0.3\linewidth}>{\raggedright\arraybackslash}p{0.3\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}@{}}
+\toprule
+Strategy & Library & Constraints & Categorical and integer variables \\
+\midrule
+Random & NumPy & rejection: the first 50 feasible points & equal-width bins of a uniform code \\
+Grid & NumPy & full-factorial grid with L levels per numeric variable (the smallest L $\ge$ 3 with at least 50 feasible points), all categorical levels, random order, first 50 feasible points; for more than 2 million grid points, 20,000 random grid points & all levels \\
+Sobol & SciPy \texttt{qmc.Sobol} (scrambled), 1,024 points & rejection: the first 50 feasible points & bins \\
+Latin hypercube & SciPy \texttt{qmc.LatinHypercube}, 1,024 points & rejection: the first 50 feasible points (these 50 are not stratified and behave like random points) & bins \\
+GA & pymoo 0.6.2 \texttt{GA}, population 10 (the default of 100 exceeds the budget), duplicates eliminated & repair operator: sort chained order constraints, rescale sums above 1 & bins \\
+Ax & Ax 1.3.1 \texttt{Client}, 10 Sobol points then the default \texttt{BOTORCH\_MODULAR} generator & native linear constraints & native unordered choice parameters \\
+Ax + SAASBO & same, with \texttt{SaasFullyBayesianSingleTaskGP} as the surrogate (default NUTS settings) & native & native \\
+BoFire & BoFire 0.5.0 \texttt{SoboStrategy} (defaults) after 10 \texttt{RandomStrategy} points & native \texttt{LinearInequalityConstraint} & native \texttt{CategoricalInput} \\
+\bottomrule
+\end{tabular}

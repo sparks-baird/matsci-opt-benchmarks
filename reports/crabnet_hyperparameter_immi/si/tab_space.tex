@@ -1,0 +1,30 @@
+\begin{tabular}{@{}l l l l >{\raggedright\arraybackslash}p{0.36\linewidth}@{}}
+\toprule
+Input & Type & Range & Default & Meaning \\
+\midrule
+\texttt{N} & int & 1 to 10 & 3 & number of attention layers \\
+\texttt{alpha} & float & 0 to 1 & 0.5 & Lookahead step size \\
+\texttt{d\_model} & int & 100 to 1,024 & 512 & model dimension; rounded to a multiple of the (even) number of heads \\
+\texttt{dim\_feedforward} & int & 1,024 to 4,096 & 2,048 & width of the feed-forward sublayers \\
+\texttt{dropout} & float & 0 to 1 & 0.1 & dropout probability \\
+\texttt{emb\_scaler} & float & 0 to 1 & 1 & weight of the element embedding \\
+\texttt{eps} & float & $10^{-7}$ to $10^{-4}$ & $10^{-6}$ & optimizer epsilon \\
+\texttt{epochs\_step} & int & 5 to 20 & 10 & training epochs divided by four \\
+\texttt{fudge} & float & 0 to 0.1 & 0.02 & random perturbation of element fractions in training \\
+\texttt{heads} & int & 1 to 10 & 4 & attention heads; odd values are raised by one \\
+\texttt{k} & int & 2 to 10 & 6 & Lookahead synchronization period \\
+\texttt{lr} & float & $10^{-4}$ to 0.006 & 0.001 & learning rate \\
+\texttt{pe\_resolution} & int & 2,500 to 10,000 & 5,000 & resolution of the fractional encoding \\
+\texttt{ple\_resolution} & int & 2,500 to 10,000 & 5,000 & resolution of the log fractional encoding \\
+\texttt{pos\_scaler} & float & 0 to 1 & 1 & weight of the fractional encoding; the log encoding gets 1 minus both weights \\
+\texttt{weight\_decay} & float & 0 to 1 & 0 & weight decay \\
+\texttt{batch\_size} & int & 32 to 256 & 32 & batch size \\
+\texttt{out\_hidden4} & int & 32 to 512 & 128 & last hidden width of the output network (widths 8, 4, 2, 1 times it) \\
+\texttt{betas1} & float & 0.5 to 0.9999 & 0.9 & first optimizer beta \\
+\texttt{betas2} & float & 0.5 to 0.9999 & 0.999 & second optimizer beta \\
+\texttt{bias} & bool & \texttt{False}, \texttt{True} & \texttt{False} & CrabNet bias flag \\
+\texttt{criterion} & choice & \texttt{RobustL1}, \texttt{RobustL2} & \texttt{RobustL1} & loss function \\
+\texttt{elem\_prop} & choice & \texttt{mat2vec}, \texttt{magpie}, \texttt{onehot} & \texttt{mat2vec} & element featurization \\
+\texttt{train\_frac} & float & 0.01 to 1 & 1 & fraction of each training fold used (fidelity) \\
+\bottomrule
+\end{tabular}

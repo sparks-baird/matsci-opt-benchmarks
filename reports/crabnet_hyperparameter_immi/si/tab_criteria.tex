@@ -1,0 +1,15 @@
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Criterion & RF & GB & Mono. \\
+\midrule
+1. Held-out MAE error, all runs (eV) & 0.0200 & 0.0193 & 0.0171 \\
+2. Held-out MAE error, best 10\% of sets (eV) & 0.0098 & 0.0092 & 0.0085 \\
+3. MAE error, paired random sets (eV) & 0.0493 & 0.0457 & 0.0359 \\
+4. MAE error, good sets picked by the other (eV) & 0.0304 & 0.0226 & 0.0160 \\
+5. Ranking across fidelities & 0.325 & 0.250 & 0.006 \\
+6. Runtime ($\log_{10}$ s) & 0.062 & 0.043 & 0.037 \\
+7. Noise (log ratio) & 0.158 & 0.121 & 0.356 \\
+\midrule
+Rank sum & 20 & 13 & 9 \\
+\bottomrule
+\end{tabular}

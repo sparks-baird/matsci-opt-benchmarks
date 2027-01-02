@@ -1,6 +1,6 @@
 # v2 CrabNet rerun on BYU Research Computing
 
-The v1 Sobol dataset ([Zenodo 10.5281/zenodo.7694268](https://doi.org/10.5281/zenodo.7694268)) trained one CrabNet network on the five `matbench_expt_gap` folds in turn, so folds 1 to 4 were scored on compositions the network had already seen. `submitit_evaluate` now builds a new network for every fold and returns each fold's scores. The files here rerun v1 hyperparameter sets with it as a Slurm job array on BYU's supercomputer.
+The v1 dataset ([Zenodo 10.5281/zenodo.7694268](https://doi.org/10.5281/zenodo.7694268)) trained one CrabNet network on the five `matbench_expt_gap` folds in turn, so folds 1 to 4 were scored on compositions the network had already seen. `submitit_evaluate` now builds a new network for every fold and returns each fold's scores. The files here rerun v1 hyperparameter sets with it as a Slurm job array on BYU's supercomputer.
 
 | File | What it does |
 |---|---|

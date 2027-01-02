@@ -1,0 +1,38 @@
+\begin{tabular}{@{}llrrrrrrr@{}}
+\toprule
+Data & Output & $n$ & $R^2$ & Linear & Eff.\ inputs & Top share & NN corr. & Fixed input \\
+\midrule
+MP alloys & formation energy & 2,848 & 0.61 & 0.40 & 12.5 & 0.20 & 0.29 & 0.448 \\
+MP alloys & energy above hull & 2,848 & 0.55 & 0.27 & 15.1 & 0.12 & 0.08 & 0.450 \\
+MP alloys & density & 2,848 & 0.72 & 0.77 & 10.1 & 0.19 & 0.65 & 0.237 \\
+MP alloys & magnetization & 2,848 & 0.50 & 0.69 & 9.5 & 0.22 & 0.53 & 0.226 \\
+\midrule
+MP oxides & band gap & 5,000 & 0.40 & 0.40 & 15.3 & 0.12 & 0.43 & 0.220 \\
+MP oxides & formation energy & 5,000 & 0.94 & 0.81 & 14.3 & 0.15 & 0.94 & 0.200 \\
+MP oxides & energy above hull & 5,000 & 0.44 & 0.14 & 8.6 & 0.28 & 0.28 & 0.671 \\
+MP oxides & density & 5,000 & 0.93 & 0.90 & 11.2 & 0.16 & 0.89 & 0.062 \\
+\midrule
+MP mixed & formation energy & 5,000 & 0.94 & 0.78 & 8.1 & 0.29 & 0.95 & 0.208 \\
+MP mixed & band gap & 5,000 & 0.58 & 0.60 & 13.4 & 0.16 & 0.60 & 0.143 \\
+MP mixed & energy above hull & 5,000 & 0.40 & 0.38 & 7.9 & 0.26 & 0.54 & 0.673 \\
+MP mixed & density & 5,000 & 0.88 & 0.95 & 13.3 & 0.13 & 0.92 & 0.055 \\
+\midrule
+CrabNet, box & MAE & 5,000 & 0.97 & 0.57 & 4.9 & 0.36 & 0.49 & 0.006 \\
+CrabNet, box & runtime & 5,000 & 0.99 & 0.71 & 3.2 & 0.41 & 0.63 & 0.004 \\
+CrabNet, box & model size & 5,000 & 1.00 & 0.85 & 2.8 & 0.45 & 0.68 &  \\
+\midrule
+CrabNet, sum $\le$ 1 & MAE & 5,000 & 0.99 & 0.71 & 1.7 & 0.76 & 0.78 & 0.002 \\
+CrabNet, sum $\le$ 1 & runtime & 5,000 & 0.99 & 0.85 & 3.0 & 0.51 & 0.89 & 0.005 \\
+CrabNet, sum $\le$ 1 & model size & 5,000 & 0.98 & 0.86 & 2.1 & 0.64 & 0.94 &  \\
+\midrule
+CrabNet, alloys 0 & MAE & 2,848 & 1.00 & 0.78 & 1.6 & 0.78 & 0.87 & 0.002 \\
+CrabNet, alloys 0 & runtime & 2,848 & 0.99 & 0.90 & 3.4 & 0.38 & 0.86 & 0.005 \\
+CrabNet, alloys 0 & model size & 2,848 & 0.97 & 0.97 & 2.1 & 0.65 & 0.95 &  \\
+CrabNet, alloys 1 & MAE & 2,848 & 0.99 & 0.74 & 2.6 & 0.61 & 0.76 & 0.002 \\
+CrabNet, alloys 1 & runtime & 2,848 & 0.99 & 0.86 & 2.3 & 0.63 & 0.91 & 0.005 \\
+CrabNet, alloys 1 & model size & 2,848 & 1.00 & 0.95 & 1.5 & 0.82 & 0.97 &  \\
+CrabNet, alloys 2 & MAE & 2,848 & 1.00 & 0.64 & 2.1 & 0.67 & 0.71 & 0.002 \\
+CrabNet, alloys 2 & runtime & 2,848 & 0.99 & 0.86 & 2.8 & 0.52 & 0.89 & 0.005 \\
+CrabNet, alloys 2 & model size & 2,848 & 0.97 & 0.90 & 2.0 & 0.67 & 0.96 &  \\
+\bottomrule
+\end{tabular}
