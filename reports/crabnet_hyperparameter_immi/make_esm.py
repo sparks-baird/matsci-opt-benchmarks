@@ -74,9 +74,10 @@ doc.insert_pdf(p2, links=True, annots=True)
 # page numbers on Part 2 in the place and size of Part 1's (the number on page 2)
 words = doc[1].get_text("words")
 num = max((w for w in words if w[4] == "2"), key=lambda w: w[3])
-x_mid, y_base, size = (num[0] + num[2]) / 2, num[3] - 1.6, (num[3] - num[1]) * 0.93
+below, size = doc[1].rect.height - (num[3] - 1.6), (num[3] - num[1]) * 0.93  # baseline above the bottom edge
 for i in range(n1, doc.page_count):
-    page = doc[i]
+    page = doc[i]  # portrait or landscape: centered, at the same height above the bottom edge
+    x_mid, y_base = page.rect.width / 2, page.rect.height - below
     label = str(i + 1)
     width = pymupdf.get_text_length(label, fontname="tiro", fontsize=size)
     clip = pymupdf.Rect(x_mid - 40, y_base - size, x_mid + 40, y_base + 3)

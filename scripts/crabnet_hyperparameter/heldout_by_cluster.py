@@ -39,6 +39,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 from sklearn.cluster import KMeans
 from sklearn.compose import TransformedTargetRegressor
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
@@ -141,9 +143,11 @@ def run_cluster(method, output, out_dir):
         pred[te] = m.predict(df.loc[te, cols])
         fold[te] = i
         print(method, output, "fold", i, round(time.time() - t0), flush=True)
-    res = pd.DataFrame({"run_id": df["run_id"], "fold": fold.astype("int8"), "pred": pred.astype("float32")})
+    res = pd.DataFrame({"run_id": df["run_id"].astype("int32"), "fold": fold.astype("int8"), "pred": pred.astype("float32")})
     (out_dir / "cluster").mkdir(parents=True, exist_ok=True)
-    res.to_parquet(out_dir / "cluster" / f"{method}_{output}.parquet", index=False)
+    enc = {"run_id": "DELTA_BINARY_PACKED", "fold": "DELTA_BINARY_PACKED", "pred": "BYTE_STREAM_SPLIT"}
+    table = pa.Table.from_pandas(res.sort_values("run_id"), preserve_index=False)
+    pq.write_table(table, out_dir / "cluster" / f"{method}_{output}.parquet", use_dictionary=False, compression="zstd", column_encoding=enc)
 
 
 def run_buffer(method, out_dir):

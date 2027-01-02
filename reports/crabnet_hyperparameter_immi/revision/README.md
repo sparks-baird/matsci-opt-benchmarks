@@ -79,10 +79,13 @@ excludes 0 (`noise_effect.csv`, baseline `gauss`).
 | `response-to-reviewers.tex` (+ `.pdf`) | Point-by-point response to the editor and the three reviewers. |
 | `../supplementary.tex` (+ `.pdf`) | Supplementary Information (IMMI electronic supplementary material): S-numbered sections, figures, tables and equations, cross-referenced with the manuscript through `xr-hyper`. |
 | `../make_si.py`, `../si/` | Writes every table, figure and number of the Supplementary Information into `../si/` from committed and deposited files (usage in its header). |
+| `../ai-history/` | Part 2 of the supplementary PDF: the history of the AI prompts and posted outputs, built from HTML (its own README), and the AI-use statements of Section 2.6, the declaration, the acknowledgment and SI Section S-12. |
+| `../make_esm.py`, `../ESM_1.pdf` | Joins Part 1 (`../supplementary.pdf`) and Part 2 (`../ai-history/ai-history.pdf`) into the one supplementary PDF, with one contents list, continuous page numbers and working links. |
+| `analysis/heldout_cluster/` | Held-out error of the three candidate surrogates with near neighbors kept out of training (`scripts/crabnet_hyperparameter/heldout_by_cluster.py`): the 400 k-means clusters of the sets, per-run predictions, the buffer check and `summary.json`. |
 | `manuscript_v0_submitted.tex` (+ `.pdf`) | Submitted version, latexdiff baseline. |
 | `manuscript_diff.tex`, `manuscript_diff.pdf` | Tracked changes, submitted vs revision (source and PDF). |
 | `make-tracked-changes.sh` | Rebuilds `manuscript_diff.tex` and `manuscript_diff.pdf`. |
-| `upload/` | Files for the journal, in one flat folder: the clean manuscript, the manuscript with tracked changes and the response letter as PDF, with their LaTeX sources, the bibliography, the class and style files, and the figures. |
+| `upload/` | Files for the journal, in one flat folder: the clean manuscript, the manuscript with tracked changes and the response letter as PDF, with their LaTeX sources, the bibliography, the class and style files, the figures, and `ESM_1.pdf`. In these sources the references to the Supplementary Information are written as S-numbers, so each compiles without the SI. |
 | `make-upload-folder.sh` | Rebuilds `upload/`, compiles each document in a clean copy of it, and keeps the PDFs. |
 
 ## Submitting the revision
@@ -93,8 +96,13 @@ Manuscript number IMMJ-D-26-00144. The data are in version 3 of the Zenodo recor
 `surrogate_models_hgbr_mono.pkl`, `README_paired_fidelity.md` and `MD5SUMS_paired_fidelity`).
 Merge this pull request first: Section 6 and Section 2.5 of the manuscript, and the READMEs of
 the Zenodo record, cite scripts and files that are only on this branch until then. The
-`upload/` folder is built from the final files; rebuild it only after an edit
-(`bash make-tracked-changes.sh && bash make-upload-folder.sh`). Then, in Editorial Manager:
+`upload/` folder is built from the final files; rebuild it only after an edit, in the order
+given under "Common tasks" (the SI and `ESM_1.pdf` first, then
+`bash make-tracked-changes.sh && bash make-upload-folder.sh`). Before submitting, the authors
+still need to confirm the two sentences of the AI statements marked as proposed wording
+(Section 2.6 and the declaration of AI use) and decide whether Part 2 keeps the reviewers'
+comments in rows S015, S018, S044 and S057 (the default) or points to the response letter instead
+(`REVIEWS=omit`, see `../ai-history/README.md`). Then, in Editorial Manager:
 
 1. Open the submission under "Submissions Needing Revision" and choose "Revise Submission".
    Editorial Manager lists Xavier Zaitzeff as the corresponding author, while the manuscript
@@ -111,10 +119,11 @@ the Zenodo record, cite scripts and files that are only on this branch until the
    | LaTeX source files | `upload/manuscript.bbl`, `upload/references.bib`, `upload/sn-jnl.cls`, `upload/sn-mathphys-num.bst` | needed to compile `manuscript.tex` |
    | Figure | `upload/histograms_panel.pdf` (Fig. 1), `pareto_rawdata.pdf` and `pareto_surrogate.pdf` (Fig. 2), `fidelity_measured.pdf` (Fig. 3), `noise_ablation.pdf` (Fig. 4), `optimizer_crabnet_convergence.pdf` (Fig. 5), `optimizer_comparison.pdf` (Fig. 6), `optimizer_crabnet_mf_mo.pdf` (Fig. 7) | vector PDF, as the editor asked |
    | Supplementary Material | `upload/manuscript_diff.pdf` | the tracked-changes version; the journal asks for it as Supplementary Material. Its source is `manuscript_diff.tex` with `manuscript_diff.bbl` |
-   | Supplementary Material | `../supplementary.pdf`, renamed `ESM_1.pdf` | the Supplementary Information; IMMI asks for one PDF with all supplementary text, figures and tables, named consecutively (`ESM_1.pdf`). Not yet in `upload/` |
+   | Supplementary Material | `upload/ESM_1.pdf` | the one supplementary PDF IMMI asks for (all supplementary text, figures and tables, first page "Supplementary Material for:"): Part 1, the technical Supplementary Information, and Part 2, the history of the AI prompts and posted outputs. The companion web page of Part 2 (`ai-history-outputs.html`) is not uploaded, since IMMI lists no HTML type; Part 2 and SI Section S-12 link it at a fixed commit of the repository |
 
    `response-to-reviewers.tex` (with `marginals.pdf` and `constraint_duck_test_scorecard.png`,
-   which are not manuscript figures) is the source of the letter; upload it only if asked.
+   which are not manuscript figures) is the source of the letter; upload it only if asked. The
+   cover letter is the one from the first submission, unchanged.
 3. Enter NSF DMR-1651668 (National Science Foundation, Division of Materials Research) in
    the Funding Information field. There are no other funders. The response letter says
    this field is filled in.
@@ -177,13 +186,20 @@ latexmk -g manuscript.tex
 ```
 
 The letter also cites the SI (`\externaldocument[si-]{../supplementary}`), so build it after
-the SI. `make-upload-folder.sh` does not yet copy `supplementary.aux` or the SI into
-`upload/`, so a rebuilt upload copy of the manuscript would show `??` for the SI references
-until the script is updated.
-
-Assemble the upload folder and check that each document compiles on its own:
+the SI. Then join the SI (Part 1) and the AI history (Part 2, built by
+`../ai-history/make_pdf.sh`) into `ESM_1.pdf`; the script adds Part 2's sections to the SI's
+contents list and recompiles the SI until its page count is stable:
 
 ```
+python make_esm.py
+```
+
+Finally, from this folder, rebuild the tracked changes and assemble the upload folder, which
+writes the SI's S-numbers into the uploaded sources, copies `ESM_1.pdf`, and checks that each
+document compiles on its own:
+
+```
+bash make-tracked-changes.sh
 bash make-upload-folder.sh
 ```
 
