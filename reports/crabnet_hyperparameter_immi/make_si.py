@@ -1187,6 +1187,50 @@ table(
     rows,
     sub=["Scoring", "RF", "GB", "Mono.", "RF", "GB", "Mono."],
 )
+# tuned against default gradient boosting settings, with and without the monotone constraints
+SETTINGS = [("hgbr", "Tuned"), ("hgbr_mono", "Tuned, monotone"), ("hgbr_def", "Default"), ("hgbr_def_mono", "Default, monotone")]
+rows = []
+for scheme, lab in [("set", "Grouped by set"), ("cluster", "Grouped by cluster"), ("paired", "Paired random sets")]:
+    rows += ([] if not rows else ["\\addlinespace[2pt]"]) + [f"\\multicolumn{{5}}{{@{{}}l}}{{\\emph{{{lab}}}}} \\\\"]
+    for m, name in SETTINGS:
+        row = [name]
+        for o in ["mae", "rmse", "runtime", "model_size"]:
+            f = {"eV": "{:.4f}", "s": "{:.1f}", "parameters": "{:,.0f}"}[UNITS[o]]
+            row.append(f.format(hc[scheme][f"{m}_{o}"]["mae"]))
+            put(f"hd_{scheme}_{m}_{o}", hc[scheme][f"{m}_{o}"]["mae"], f)
+        rows.append(row)
+    for m, _ in SETTINGS:
+        if scheme != "paired":
+            put(f"hd_{scheme}_{m}_best10", hc[scheme][f"{m}_mae"]["mae_best10"], "{:.4f}")
+put("hd_gain_pct", 100 * (1 - hc["cluster"]["hgbr_def_mae"]["mae"] / hc["cluster"]["hgbr_mono_mae"]["mae"]), "{:.0f}")
+table("heldoutsettings", "@{}lrrrr@{}", ["Settings", "MAE (eV)", "RMSE (eV)", "Runtime (s)", "Model size"], rows)
+# the ten candidates of the search, and the default settings, scored by cluster (MAE)
+srch = pd.DataFrame(hc["search"]["mae"]).sort_values("candidate")
+acc_ = pd.read_csv(REV / "analysis/surrogate_heldout_accuracy.csv").query("method == 'hgbr' and output == 'mae' and data == 'v2'").iloc[0]
+picked = json.loads(acc_["params"])
+rows = []
+for _, r_ in srch.iterrows():
+    leaves = "none" if pd.isna(r_["max_leaf_nodes"]) else f"{r_['max_leaf_nodes']:.0f}"
+    tag = "default" if r_["source"] == "default" else f"{r_['candidate'] + 1:.0f}"
+    if r_["source"] == "search" and np.isclose(r_["learning_rate"], picked["learning_rate"]) and r_["max_iter"] == picked["max_iter"]:
+        tag += " (chosen)"
+        put("hd_search_chosen_mae", r_["mae"], "{:.4f}")
+    rows.append([tag, f"{r_['learning_rate']:.3f}", f"{r_['max_iter']:.0f}", leaves, f"{r_['mae']:.4f}", f"{np.sqrt(r_['mse']):.4f}"])
+best_ = srch.loc[srch["mae"].idxmin()]
+put("hd_search_best_mae", best_["mae"], "{:.4f}")
+put("hd_search_best_leaves", "none" if pd.isna(best_["max_leaf_nodes"]) else f"{best_['max_leaf_nodes']:.0f}", "{}")
+cand_ = srch[srch["source"] == "search"]
+put("hd_search_best_cand_mae", cand_["mae"].min(), "{:.4f}")
+put("hd_search_nolimit_lo", cand_.loc[cand_["max_leaf_nodes"].isna(), "mae"].min(), "{:.4f}")
+put("hd_search_nolimit_hi", cand_.loc[cand_["max_leaf_nodes"].isna(), "mae"].max(), "{:.4f}")
+put("hd_search_limit_lo", cand_.loc[cand_["max_leaf_nodes"].notna(), "mae"].min(), "{:.4f}")
+put("hd_search_limit_hi", cand_.loc[cand_["max_leaf_nodes"].notna(), "mae"].max(), "{:.4f}")
+table("searchcluster", "@{}lrrrrr@{}", ["Candidate", "Learning rate", "Iterations", "Leaves", "MAE error (eV)", "RMSE (eV)"], rows)
+# the selection rule with the two default-settings models added (all 4,500 A100 runs)
+wd = hc["selection_check"]["all_a100_with_defaults"]
+for variant in ["set", "cluster"]:
+    for m in ["rf", "hgbr", "hgbr_mono", "hgbr_def", "hgbr_def_mono"]:
+        put(f"hd_rule_{variant}_{m}", wd[variant]["rank_sum"][m], "{:.0f}")
 
 
 def md_to_latex(text):
