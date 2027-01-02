@@ -234,7 +234,7 @@ In: \bbtitle{Advances in Neural Information Processing Systems 36 (NeurIPS)}
 
 %%% 12
 \bibitem[\protect\citeauthoryear{Baird
-  et~al.}{2023a}]{Existing07_09_Baird2023_Compactness}
+  et~al.}{2023}]{Existing07_09_Baird2023_Compactness}
 \begin{barticle}
 \bauthor{\bsnm{Baird}, \binits{S.G.}},
 \bauthor{\bsnm{Hall}, \binits{J.R.}},
@@ -245,31 +245,11 @@ In: \bbtitle{Advances in Neural Information Processing Systems 36 (NeurIPS)}
 \bvolume{224},
 \bfpage{112134}
 (\byear{2023})
-\doiurl{10.1016/j.commatsci.2023.112134} .
-\bcomment{Supersedes ChemRxiv preprints doi:10.26434/chemrxiv-2022-nz2w8-v2 and
-  doi:10.26434/chemrxiv-2022-nz2w8-v3.}
+\doiurl{10.1016/j.commatsci.2023.112134}
 \end{barticle}
 \endbibitem
 
 %%% 13
-\bibitem[\protect\citeauthoryear{Baird
-  et~al.}{2023b}]{Existing08_Baird2023_HardSphere}
-\begin{barticle}
-\bauthor{\bsnm{Baird}, \binits{S.G.}},
-\bauthor{\bsnm{Issa}, \binits{R.}},
-\bauthor{\bsnm{Sparks}, \binits{T.D.}}:
-\batitle{Materials science optimization benchmark dataset for multi-objective,
-  multi-fidelity optimization of hard-sphere packing simulations}.
-\bjtitle{Data in Brief}
-\bvolume{50},
-\bfpage{109487}
-(\byear{2023})
-\doiurl{10.1016/j.dib.2023.109487} .
-\bcomment{Supersedes ChemRxiv preprint doi:10.26434/chemrxiv-2023-fjjk7.}
-\end{barticle}
-\endbibitem
-
-%%% 14
 \bibitem[\protect\citeauthoryear{Hickman et~al.}{2025}]{Hickman2025_Anubis}
 \begin{barticle}
 \bauthor{\bsnm{Hickman}, \binits{R.J.}},
@@ -284,6 +264,23 @@ In: \bbtitle{Advances in Neural Information Processing Systems 36 (NeurIPS)}
 \bfpage{2104}--\blpage{2122}
 (\byear{2025})
 \doiurl{10.1039/D5DD00018A}
+\end{barticle}
+\endbibitem
+
+%%% 14
+\bibitem[\protect\citeauthoryear{Baird
+  et~al.}{2023}]{Existing08_Baird2023_HardSphere}
+\begin{barticle}
+\bauthor{\bsnm{Baird}, \binits{S.G.}},
+\bauthor{\bsnm{Issa}, \binits{R.}},
+\bauthor{\bsnm{Sparks}, \binits{T.D.}}:
+\batitle{Materials science optimization benchmark dataset for multi-objective,
+  multi-fidelity optimization of hard-sphere packing simulations}.
+\bjtitle{Data in Brief}
+\bvolume{50},
+\bfpage{109487}
+(\byear{2023})
+\doiurl{10.1016/j.dib.2023.109487}
 \end{barticle}
 \endbibitem
 
@@ -461,27 +458,6 @@ In: \bbtitle{Advances in Neural Information Processing Systems 36 (NeurIPS)}
 \endbibitem
 
 %%% 22
-\bibitem[\protect\citeauthoryear{Hickman et~al.}{2025}]{Hickman2025_Atlas}
-\begin{barticle}
-\bauthor{\bsnm{Hickman}, \binits{R.J.}},
-\bauthor{\bsnm{Sim}, \binits{M.}},
-\bauthor{\bsnm{Pablo-Garc{\'\i}a}, \binits{S.}},
-\bauthor{\bsnm{Tom}, \binits{G.}},
-\bauthor{\bsnm{Woolhouse}, \binits{I.}},
-\bauthor{\bsnm{Hao}, \binits{H.}},
-\bauthor{\bsnm{Bao}, \binits{Z.}},
-\bauthor{\bsnm{Bannigan}, \binits{P.}},
-\bauthor{\bsnm{Allen}, \binits{C.J.}},
-\bauthor{\bsnm{Aldeghi}, \binits{M.}},
-\bauthor{\bsnm{Aspuru-Guzik}, \binits{A.}}:
-\batitle{Atlas: A brain for self-driving laboratories}.
-\bjtitle{Digital Discovery}
-(\byear{2025})
-\doiurl{10.1039/D4DD00115J}
-\end{barticle}
-\endbibitem
-
-%%% 23
 \bibitem[\protect\citeauthoryear{Eggensperger
   et~al.}{2021}]{Eggensperger2021_HPOBench}
 \begin{bchapter}
@@ -504,7 +480,7 @@ vol. \bseriesno{1}
 \end{bchapter}
 \endbibitem
 
-%%% 24
+%%% 23
 \bibitem[\protect\citeauthoryear{Pfisterer
   et~al.}{2022}]{Pfisterer2022_YAHPOGym}
 \begin{bchapter}
@@ -525,7 +501,7 @@ pp. \bfpage{3}--\blpage{139}
 \end{bchapter}
 \endbibitem
 
-%%% 25
+%%% 24
 \bibitem[\protect\citeauthoryear{Tom et~al.}{2024}]{Tom2024_SDL_Review}
 \begin{barticle}
 \bauthor{\bsnm{Tom}, \binits{G.}},
@@ -553,7 +529,7 @@ pp. \bfpage{3}--\blpage{139}
 \end{barticle}
 \endbibitem
 
-%%% 26
+%%% 25
 \bibitem[\protect\citeauthoryear{Abolhasani and
   Kumacheva}{2023}]{Abolhasani2023_SDL}
 \begin{barticle}
@@ -565,6 +541,27 @@ pp. \bfpage{3}--\blpage{139}
 \bfpage{483}--\blpage{492}
 (\byear{2023})
 \doiurl{10.1038/s44160-022-00231-0}
+\end{barticle}
+\endbibitem
+
+%%% 26
+\bibitem[\protect\citeauthoryear{Hickman et~al.}{2025}]{Hickman2025_Atlas}
+\begin{barticle}
+\bauthor{\bsnm{Hickman}, \binits{R.J.}},
+\bauthor{\bsnm{Sim}, \binits{M.}},
+\bauthor{\bsnm{Pablo-Garc{\'\i}a}, \binits{S.}},
+\bauthor{\bsnm{Tom}, \binits{G.}},
+\bauthor{\bsnm{Woolhouse}, \binits{I.}},
+\bauthor{\bsnm{Hao}, \binits{H.}},
+\bauthor{\bsnm{Bao}, \binits{Z.}},
+\bauthor{\bsnm{Bannigan}, \binits{P.}},
+\bauthor{\bsnm{Allen}, \binits{C.J.}},
+\bauthor{\bsnm{Aldeghi}, \binits{M.}},
+\bauthor{\bsnm{Aspuru-Guzik}, \binits{A.}}:
+\batitle{Atlas: A brain for self-driving laboratories}.
+\bjtitle{Digital Discovery}
+(\byear{2025})
+\doiurl{10.1039/D4DD00115J}
 \end{barticle}
 \endbibitem
 

@@ -94,7 +94,7 @@ Manuscript number IMMJ-D-26-00144. The data are in version 3 of the Zenodo recor
 [10.5281/zenodo.25887524](https://doi.org/10.5281/zenodo.25887524) (the eight files of version 2,
 [10.5281/zenodo.25814761](https://doi.org/10.5281/zenodo.25814761), unchanged, plus the paired runs,
 `surrogate_models_hgbr_mono.pkl`, `README_paired_fidelity.md` and `MD5SUMS_paired_fidelity`).
-Merge this pull request first: Section 6 and Section 2.5 of the manuscript, and the READMEs of
+Merge this pull request first: Section 6 of the manuscript, the Supplementary Information, and the READMEs of
 the Zenodo record, cite scripts and files that are only on this branch until then. The
 `upload/` folder is built from the final files; rebuild it only after an edit, in the order
 given under "Common tasks" (the SI and `ESM_1.pdf` first, then
