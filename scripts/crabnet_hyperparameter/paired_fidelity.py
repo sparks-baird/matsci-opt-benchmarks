@@ -479,20 +479,30 @@ if args.mode == "figure":
     t = pd.read_csv(out_dir / "set_means.csv").dropna(subset=["mae_1/9", "mae_1/3", "mae_1"])
     t["g"] = np.where(t["group"] == "random", "random", "good")
     color = {"random": "#257de0", "good": "#ec4647"}
-    name = {"random": "Random sets", "good": "Good sets"}
+    name = {"random": "random sets", "good": "good sets"}
     model = {"rf": "random forest", "hgbr": "gradient boosting", "hgbr_mono": "monotone gradient boosting"}
-    plt.rcParams.update({"font.size": 7, "axes.spines.top": False, "axes.spines.right": False})
+    # drawn at the text width of the journal template (372 pt), so it prints at 100% scale
+    plt.rcParams.update({"font.size": 8, "axes.labelsize": 8, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5,
+                         "legend.fontsize": 7.5, "axes.spines.top": False, "axes.spines.right": False,
+                         "pdf.fonttype": 42, "ps.fonttype": 42})
     plt.rcParams.update({"axes.edgecolor": "#666666", "xtick.color": "#666666", "ytick.color": "#666666"})
-    fig, ax = plt.subplots(2, 2, figsize=(17 / 2.54, 12.5 / 2.54), constrained_layout=True)
-    for a, f, letter in [(ax[0, 0], "1/9", "a"), (ax[0, 1], "1/3", "b")]:
+    marker = {"random": "o", "good": "s"}
+    fig, ax = plt.subplots(2, 2, figsize=(372 / 72.27, 5.0), layout="constrained")
+    fig.get_layout_engine().set(w_pad=0.03, h_pad=0.03, wspace=0.06, hspace=0.06)
+    ax[0, 1].sharey(ax[0, 0])
+    for a, f in [(ax[0, 0], "1/9"), (ax[0, 1], "1/3")]:
         for g in ["random", "good"]:
             d = t[t["g"] == g]
             v = m["groups"][g][f]["spearman"]
-            lab = f"{name[g]} ({len(d)}): Spearman {v['value']:.2f} ({v['ci95'][0]:.2f} to {v['ci95'][1]:.2f})"
-            a.plot(d[f"mae_{f}"], d["mae_1"], "o", ms=2.2, alpha=0.6, mec="none", color=color[g], label=lab)
-        a.set(xlabel=f"MAE at train_frac = {f} (eV)", ylabel="MAE at train_frac = 1 (eV)")
-        a.set_title(f"({letter}) Measured set means (all repeats), {f} against 1", loc="left", fontsize=7)
-        a.legend(fontsize=5.5, frameon=False, loc="upper left")
+            lab = f"{g}: $\\rho$ = {v['value']:.2f} ({v['ci95'][0]:.2f} to {v['ci95'][1]:.2f})"
+            a.plot(d[f"mae_{f}"], d["mae_1"], marker[g], ms=2.2, alpha=0.6, mec="none", color=color[g], label=lab)
+        a.set(xlabel=f"MAE at train_frac = {f} (eV)")
+        a.legend(frameon=False, loc="upper left", handletextpad=0.2, handlelength=1.0, labelspacing=0.3,
+                 markerscale=1.6, borderaxespad=0.2)
+    ax[0, 0].set_ylabel("MAE at train_frac = 1 (eV)")
+    ax[0, 1].tick_params(labelleft=False)
+    lo, hi = ax[0, 0].get_ylim()
+    ax[0, 0].set_ylim(lo, hi + 0.2 * (hi - lo))  # room for the legend above the points
     a = ax[1, 0]
     for g in ["random", "good"]:
         for s, ls in [(chosen, "-"), (other, "--")]:
@@ -501,33 +511,35 @@ if args.mode == "figure":
         for f, x in [("1/9", 1 / 9), ("1/3", 1 / 3)]:
             v = m["groups"][g][f]["spearman"]
             err = [[v["value"] - v["ci95"][0]], [v["ci95"][1] - v["value"]]]
-            a.errorbar(x, v["value"], yerr=err, fmt="o", color=color[g], ms=4, mec="white", mew=0.6, capsize=2, lw=1)
+            a.errorbar(x, v["value"], yerr=err, fmt=marker[g], color=color[g], ms=4, mec="white", mew=0.6, capsize=2, lw=1)
             a.plot(x, m["groups"][g][f]["noise_ceiling"]["value"], "_", color=color[g], ms=8, mew=1.2)
+    # the two groups are labeled directly, the line styles in the legend below the panels
+    a.text(0.05, 0.9, "random", color=color["random"], fontsize=7.5, va="bottom")
+    a.text(0.05, 0.25, "good", color=color["good"], fontsize=7.5, va="center")
     a.set_xscale("log")
     a.set_xticks([0.05, 1 / 9, 0.2, 1 / 3, 0.5, 1], ["0.05", "1/9", "0.2", "1/3", "0.5", "1"])
     a.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
-    a.set(xlabel="train_frac", ylabel="Spearman correlation with train_frac = 1", ylim=(min(0.0, curves["spearman_noisy"].min() - 0.05), 1.02), xlim=(0.045, 1.05))
-    handles = [plt.Line2D([], [], color=color[g], lw=4, label=name[g]) for g in ["random", "good"]]
-    handles += [plt.Line2D([], [], ls="none", marker="o", color="#666666", ms=4, label="Measured (95% interval)")]
-    handles += [plt.Line2D([], [], ls="none", marker="_", color="#666666", ms=8, mew=1.2, label="Ceiling set by run-to-run noise")]
-    handles += [plt.Line2D([], [], ls=ls, color="#666666", lw=1, label=f"Surrogate: {model[s]}") for s, ls in [(chosen, "-"), (other, "--")]]
-    a.legend(handles=handles, fontsize=5.5, loc="lower right", framealpha=0.9, edgecolor="none")
-    a.set_title("(c) Ranking agreement with full fidelity", loc="left", fontsize=7)
+    a.set(xlabel="train_frac", ylabel="Spearman $\\rho$ with train_frac = 1", ylim=(min(0.0, curves["spearman_noisy"].min() - 0.05), 1.02), xlim=(0.045, 1.05))
     a = ax[1, 1]
+    # region where Sabanza-Gil et al. found multi-fidelity BO to pay off, labeled above it
     a.add_patch(plt.Rectangle((0, 0.8), 0.1, 0.2, color="#e8e8e8", lw=0))
-    a.text(0.004, 0.985, "favorable for\nmulti-fidelity BO\n(Sabanza-Gil et al.)", va="top", fontsize=5.5, color="#666666")
+    a.text(0.003, 1.015, "favorable for multi-fidelity BO\n(Sabanza-Gil et al.)", va="bottom", fontsize=7.5, color="#555555", linespacing=1.1)
     for g in ["random", "good"]:
-        for f, mk in [("1/9", "o"), ("1/3", "s")]:
+        for f in ["1/9", "1/3"]:
             c, r2 = m["a100_cost"][g][f], m["groups"][g][f]["r2_linear"]
             xerr = [[c["median_ratio"] - c["iqr"][0]], [c["iqr"][1] - c["median_ratio"]]]
             yerr = [[r2["value"] - r2["ci95"][0]], [r2["ci95"][1] - r2["value"]]]
-            a.errorbar(c["median_ratio"], r2["value"], xerr=xerr, yerr=yerr, fmt=mk, color=color[g], ms=4, mec="white", mew=0.6, capsize=2, lw=1)
-            a.annotate(f"{f}", (c["median_ratio"], r2["value"]), xytext=(4, 3), textcoords="offset points", fontsize=5.5, color="#191919")
-    a.set(xlim=(0, 0.6), ylim=(0, 1.0), xlabel="Cost ratio (A100 runtime over that at train_frac = 1)",
-          ylabel="Informativeness ($R^2$ of a linear fit\nof MAE at 1 on MAE at train_frac)")  # fmt: skip
-    handles = [plt.Line2D([], [], ls="none", marker=mk, color="#666666", ms=4, label=f"train_frac = {f}") for f, mk in [("1/9", "o"), ("1/3", "s")]]
-    a.legend(handles=handles + [plt.Line2D([], [], color=color[g], lw=4, label=name[g]) for g in ["random", "good"]], fontsize=5.5, frameon=False, loc="lower right")
-    a.set_title("(d) Informativeness against cost", loc="left", fontsize=7)
+            a.errorbar(c["median_ratio"], r2["value"], xerr=xerr, yerr=yerr, fmt=marker[g], color=color[g], ms=4, mec="white", mew=0.6, capsize=2, lw=1)
+            a.annotate(f"{f}", (c["median_ratio"], r2["value"]), xytext=(5, 2), textcoords="offset points", fontsize=7.5, color="#191919")
+    a.set(xlim=(0, 0.6), ylim=(0, 1.2), yticks=np.arange(0, 1.01, 0.2), xlabel="cost ratio", ylabel="informativeness ($R^2$)")
+    a.spines["left"].set_bounds(0, 1)
+    handles = [plt.Line2D([], [], ls="none", marker=marker[g], color=color[g], ms=4, label=name[g]) for g in ["random", "good"]]
+    handles += [plt.Line2D([], [], ls="none", marker="o", color="#666666", ms=4, label="measured (95% interval)")]
+    handles += [plt.Line2D([], [], ls=ls, color="#666666", lw=1, label=f"surrogate: {model[s]}") for s, ls in [(chosen, "-"), (other, "--")]]
+    handles += [plt.Line2D([], [], ls="none", marker="_", color="#666666", ms=8, mew=1.2, label="ceiling set by run-to-run noise")]
+    fig.legend(handles=handles, loc="outside lower center", ncol=2, frameon=False, fontsize=7.5, handlelength=1.8, columnspacing=2.0)
+    for a, letter in zip(ax.ravel(), "abcd"):
+        a.set_title(f"({letter})", loc="left", fontweight="bold", fontsize=8, pad=3)
     for ext in ("pdf", "png"):
         fig.savefig(f"{stem}.{ext}", dpi=300)
     print("figure", stem)

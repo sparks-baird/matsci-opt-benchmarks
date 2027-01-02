@@ -1,29 +1,31 @@
 """Plot Pareto fronts for the CrabNet hyperparameter benchmark dataset (v2).
 
 Two multi-panel figures are produced, one subplot per objective pair
-(MAE, RMSE, runtime, model size -> six pairwise combinations):
+(MAE, RMSE, runtime, model size -> six pairwise combinations), and
+``pareto_fronts`` puts them in one figure, the raw data above the surrogate
+(Figure 2 of the article):
 
-* ``pareto_surrogate`` -- objectives predicted by the random forest surrogate refit on
-  v2 (``surrogate_models.pkl`` from ``fit_surrogates_v2.py``) evaluated at the median
-  noise percentile (rank = 0.5) for every unique hyperparameter set.
+* ``pareto_surrogate`` -- objectives predicted by the surrogate passed with ``--surrogate``
+  (in the article the monotone gradient boosting model, ``surrogate_models_hgbr_mono.pkl``)
+  evaluated at the median noise percentile (rank = 0.5) for every unique hyperparameter set.
 * ``pareto_rawdata`` -- objectives taken directly from the v2 runs, averaged over the
   repeated evaluations of each hyperparameter set. Runtime is averaged over the runs on
   A100 GPUs only (all but 34 runs).
 
 All four objectives are minimized, so the Pareto front is the lower-left
-frontier of each scatter. Each subplot title reports the Spearman rank
-correlation between the two objectives.
+frontier of each scatter. Each panel gives the Spearman rank correlation
+between the two objectives and the number of sets on the front.
 
 A third figure, ``pareto_mae_rmse_zoom``, zooms into the low-error corner of
 MAE vs RMSE for the repeat-averaged sets, the individual runs, and the
-surrogate, with points colored by loss function (``criterion``) and the
+surrogate, with points colored and marked by loss function (``criterion``) and the
 region dominated by the Pareto front shaded. The numbers behind the figures go to
 ``revision/analysis/pareto_summary.json``.
 
 Usage (from the repository root)::
 
     python scripts/crabnet_hyperparameter/plot_pareto_fronts.py \
-        --surrogate ~/crabnet_rerun/surrogates_v2/rf/surrogate_models.pkl
+        --surrogate /path/to/surrogate_models_hgbr_mono.pkl
 
 Optional arguments::
 
@@ -46,7 +48,13 @@ import numpy as np
 import pandas as pd
 
 plt.switch_backend("Agg")  # non-interactive backend for headless figure export
-plt.rcParams.update({"font.size": 7, "axes.titlesize": 7, "axes.labelsize": 7})
+# drawn at the printed width so the lettering prints at 7.5 to 8 pt: text width of the journal
+# template (372 pt) for Figure 2, text width of the supplementary information (16.2 cm) for the zoom
+W = 372 / 72.27
+W_SI = 16.2 / 2.54
+plt.rcParams.update({"font.size": 8, "axes.labelsize": 8, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5,
+                     "legend.fontsize": 8, "pdf.fonttype": 42, "ps.fonttype": 42})
+MINUS = str.maketrans("-", "\u2212")
 
 # --------------------------------------------------------------------------- #
 # Paths / constants
@@ -76,18 +84,18 @@ HP_COLUMNS = NUMERIC + ["bias", "criterion", "elem_prop"]
 
 OBJECTIVES = ["mae", "rmse", "runtime", "model_size"]
 OBJ_LABELS = {
-    "mae": "MAE [eV]",
-    "rmse": "RMSE [eV]",
-    "runtime": "A100 runtime [s]",
-    "model_size": "model size [$10^6$ parameters]",
+    "mae": "MAE (eV)",
+    "rmse": "RMSE (eV)",
+    "runtime": "A100 runtime (s)",
+    "model_size": "parameters ($10^6$)",
 }
-OBJ_SHORT = {"mae": "MAE", "rmse": "RMSE", "runtime": "runtime", "model_size": "model size"}
 RANK_COL = {"mae": "mae_rank", "rmse": "rmse_rank", "runtime": "runtime_rank"}
 
 # Low-error corner shown in the MAE vs RMSE zoom figure [eV]; set from the data in main
 ZOOM_MAE = (0.0, 1.0)
 ZOOM_RMSE = (0.0, 1.0)
 LOSS_COLORS = {"RobustL1": "#2a78d6", "RobustL2": "#eb6834"}
+LOSS_MARKERS = {"RobustL1": "o", "RobustL2": "^"}
 INK = "#0b0b0b"
 
 
@@ -155,11 +163,18 @@ def _use_log(values: np.ndarray) -> bool:
 # --------------------------------------------------------------------------- #
 # Plotting
 # --------------------------------------------------------------------------- #
-def plot_panels(data: pd.DataFrame, title: str, out_stem: Path) -> dict:
-    """Draw a 2x3 grid of pairwise objective scatters with Pareto fronts."""
+def plot_panels(fig, data: pd.DataFrame, part: str) -> dict:
+    """Draw a 2x3 grid of pairwise objective scatters with Pareto fronts into ``fig``,
+    a figure or subfigure W wide and 2.8 in tall.
+
+    ``part`` is the part label of the grid, drawn above the first panel. Each panel
+    gives the Spearman correlation and the number of sets on the front in a band
+    added above the data.
+    """
     pairs = list(combinations(OBJECTIVES, 2))
     stats = {}
-    fig, axes = plt.subplots(2, 3, figsize=(7.1, 4.7))
+    axes = fig.subplots(2, 3)
+    fig.subplots_adjust(left=0.085, right=0.99, bottom=0.135, top=0.93, wspace=0.52, hspace=0.52)
     axes = axes.ravel()
     for ax, (ox, oy) in zip(axes, pairs):
         x = data[ox].to_numpy(dtype=float)
@@ -171,64 +186,46 @@ def plot_panels(data: pd.DataFrame, title: str, out_stem: Path) -> dict:
         finite = np.isfinite(x) & np.isfinite(y)
         x, y = x[finite], y[finite]
 
-        ax.scatter(
-            x,
-            y,
-            s=1.5,
-            c="#9ecae1",
-            alpha=0.35,
-            edgecolors="none",
-            rasterized=True,
-            label="all sets",
-        )
+        ax.scatter(x, y, s=1, c="#9ecae1", alpha=0.35, edgecolors="none", rasterized=True)
         mask = pareto_mask(x, y)
         fx, fy = x[mask], y[mask]
         line_order = np.argsort(fx)
-        ax.plot(fx[line_order], fy[line_order], "-", color="#d62728", lw=0.9, zorder=5)
-        ax.scatter(
-            fx,
-            fy,
-            s=7,
-            c="#d62728",
-            edgecolors="k",
-            linewidths=0.3,
-            zorder=6,
-            label=f"Pareto front (n={mask.sum()})",
-        )
+        ax.plot(fx[line_order], fy[line_order], "-", color="#d62728", lw=0.8, zorder=5)
+        ax.scatter(fx, fy, s=5, c="#d62728", edgecolors="k", linewidths=0.3, zorder=6)
 
         if _use_log(x):
             ax.set_xscale("log")
         if _use_log(y):
             ax.set_yscale("log")
-        ax.set_xlabel(OBJ_LABELS[ox])
-        ax.set_ylabel(OBJ_LABELS[oy])
+        lo, hi = ax.get_ylim()
+        if ax.get_yscale() == "log":
+            ax.set_ylim(lo, hi * (hi / lo) ** 0.24)
+        else:
+            ax.set_ylim(lo, hi + 0.24 * (hi - lo))
+        ax.set_xlabel(OBJ_LABELS[ox], labelpad=1.5)
+        ax.set_ylabel(OBJ_LABELS[oy], labelpad=1.5)
         rho = _spearman(x, y)
         stats[f"{ox}-{oy}"] = {"spearman": rho, "n_front": int(mask.sum())}
-        ax.set_title(
-            f"{OBJ_SHORT[ox]} vs {OBJ_SHORT[oy]} (Spearman "
-            f"$\\rho$={rho:.2f})",
-            fontsize=6.5,
-        )
-        ax.legend(fontsize=6, loc="upper right", framealpha=0.9, markerscale=1.5)
-        ax.grid(True, which="both", ls=":", lw=0.4, alpha=0.5)
-
-    fig.suptitle(title, fontsize=8, y=0.995)
-    fig.tight_layout(rect=(0, 0, 1, 0.98))
-    out_stem.parent.mkdir(parents=True, exist_ok=True)
-    png = out_stem.with_suffix(".png")
-    pdf = out_stem.with_suffix(".pdf")
-    fig.savefig(png, dpi=300)
-    fig.savefig(pdf)  # vector version for print-quality submission
-    plt.close(fig)
-    print(f"  wrote {png}")
-    print(f"  wrote {pdf}")
+        ax.text(0.03, 0.97, f"$\\rho$ = {rho:.2f}".translate(MINUS) + f", n = {mask.sum()}",
+                transform=ax.transAxes, ha="left", va="top", fontsize=7.5)
+        ax.grid(True, which="major", ls=":", lw=0.4, alpha=0.6)
+        ax.tick_params(pad=2)
+    axes[0].set_title(part, loc="left", fontweight="bold", fontsize=8, pad=3, x=-0.33)
     return stats
+
+
+def save(fig, out_stem: Path) -> None:
+    out_stem.parent.mkdir(parents=True, exist_ok=True)
+    for ext in ("png", "pdf"):  # PDF: vector version for print-quality submission
+        fig.savefig(out_stem.with_suffix(f".{ext}"), dpi=300)
+        print(f"  wrote {out_stem.with_suffix(f'.{ext}')}")
+    plt.close(fig)
 
 
 def plot_mae_rmse_zoom(
     raw: pd.DataFrame, runs: pd.DataFrame, surrogate: pd.DataFrame, out_stem: Path
 ) -> dict:
-    """Zoom into the low-error corner of MAE vs RMSE, colored by loss function.
+    """Zoom into the low-error corner of MAE vs RMSE, marked by loss function.
 
     Panel (a) is the full repeat-averaged scatter with the zoom window drawn on
     it; panels (b) to (d) show the window for the repeat-averaged sets, the
@@ -236,16 +233,12 @@ def plot_mae_rmse_zoom(
     points, and in the zoomed panels the region it dominates is shaded. The
     Spearman correlation is computed over the points shown in each panel.
     """
-    panels = [
-        ("(a) All sets, repeat-averaged", raw, False),
-        ("(b) Zoom: repeat-averaged sets", raw, True),
-        ("(c) Zoom: individual runs", runs, True),
-        ("(d) Zoom: surrogate (median percentile)", surrogate, True),
-    ]
+    panels = [("(a)", raw, False), ("(b)", raw, True), ("(c)", runs, True), ("(d)", surrogate, True)]
     rng = np.random.default_rng(0)
     stats = {}
-    fig, axes = plt.subplots(2, 2, figsize=(7.1, 6.8))
-    for ax, (title, data, zoom) in zip(axes.ravel(), panels):
+    fig, axes = plt.subplots(2, 2, figsize=(W_SI, 5.6))
+    fig.subplots_adjust(left=0.085, right=0.975, bottom=0.135, top=0.95, wspace=0.26, hspace=0.34)
+    for ax, (label, data, zoom) in zip(axes.ravel(), panels):
         x = data["mae"].to_numpy(dtype=float)
         y = data["rmse"].to_numpy(dtype=float)
         loss = data["criterion"].to_numpy()
@@ -258,18 +251,23 @@ def plot_mae_rmse_zoom(
                 & (y >= ZOOM_RMSE[0])
                 & (y <= ZOOM_RMSE[1])
             )
-        # shuffle so neither loss function is always drawn on top
+        # shuffle, and draw the two loss functions in alternating chunks so that
+        # neither is always drawn on top
         idx = rng.permutation(np.flatnonzero(shown))
-        ax.scatter(
-            x[idx],
-            y[idx],
-            s=6 if zoom else 1.5,
-            c=[LOSS_COLORS[c] for c in loss[idx]],
-            alpha=0.6 if zoom else 0.3,
-            edgecolors="none",
-            rasterized=not zoom,
-            zorder=2,
-        )
+        for chunk in np.array_split(idx, 20):
+            for name, color in LOSS_COLORS.items():
+                sel = chunk[loss[chunk] == name]
+                ax.scatter(
+                    x[sel],
+                    y[sel],
+                    s=7 if zoom else 1,
+                    marker=LOSS_MARKERS[name] if zoom else "o",
+                    c=color,
+                    alpha=0.6 if zoom else 0.3,
+                    edgecolors="none",
+                    rasterized=True,
+                    zorder=2,
+                )
         if zoom:
             ax.set_xlim(ZOOM_MAE)
             ax.set_ylim(ZOOM_RMSE)
@@ -285,6 +283,10 @@ def plot_mae_rmse_zoom(
                     zorder=6,
                 )
             )
+            # the two loss functions form two bands: label them directly
+            for name, (tx, ty) in {"RobustL1": (0.5, 1.37), "RobustL2": (0.86, 1.08)}.items():
+                ax.text(tx, ty, name, color=LOSS_COLORS[name], fontsize=8, ha="center",
+                        rotation=0, zorder=7)
         xlim, ylim = ax.get_xlim(), ax.get_ylim()
 
         order = np.argsort(x[front])
@@ -308,17 +310,18 @@ def plot_mae_rmse_zoom(
         ax.set_ylim(ylim)
 
         rho = _spearman(x[shown], y[shown])
-        stats[title.split(")")[0] + ")"] = {"n_front": int(front.sum()), "spearman_shown": rho, "n_shown": int(shown.sum()), "front_mae": fx.tolist(), "front_rmse": fy.tolist()}
-        ax.set_title(
-            f"{title}\nPareto front n = {front.sum()}, Spearman $\\rho$ = {rho:.2f}"
-        )
+        stats[label] = {"n_front": int(front.sum()), "spearman_shown": rho, "n_shown": int(shown.sum()), "front_mae": fx.tolist(), "front_rmse": fy.tolist()}
+        ax.text(0.03, 0.97, f"$\\rho$ = {rho:.2f}".translate(MINUS) + f", n = {front.sum()}",
+                transform=ax.transAxes, ha="left", va="top", fontsize=8,
+                bbox=dict(fc="white", ec="none", pad=1.5, alpha=0.85), zorder=8)
+        ax.set_title(label, loc="left", fontweight="bold", fontsize=8, pad=7, x=-0.13)
         ax.set_xlabel(OBJ_LABELS["mae"])
         ax.set_ylabel(OBJ_LABELS["rmse"])
         ax.grid(True, color="#e1e0d9", lw=0.4)
 
     handles = [
         plt.Line2D(
-            [], [], ls="", marker="o", ms=4, mfc=color, mec="none",
+            [], [], ls="", marker=LOSS_MARKERS[name], ms=4, mfc=color, mec="none",
             label=f"{name} loss",
         )
         for name, color in LOSS_COLORS.items()
@@ -330,8 +333,8 @@ def plot_mae_rmse_zoom(
         plt.Rectangle((0, 0), 1, 1, fc="#ebeae5", ec="none", label="dominated region"),
         plt.Rectangle((0, 0), 1, 1, fill=False, ec=INK, lw=0.8, label="zoom window"),
     ]
-    fig.legend(handles=handles, loc="lower center", ncol=5, frameon=False)
-    fig.tight_layout(rect=(0, 0.035, 1, 1))
+    fig.legend(handles=handles, loc="lower center", ncol=5, frameon=False, handlelength=1.6,
+               columnspacing=1.2, bbox_to_anchor=(0.5, 0.0))
     out_stem.parent.mkdir(parents=True, exist_ok=True)
     png = out_stem.with_suffix(".png")
     pdf = out_stem.with_suffix(".pdf")
@@ -380,17 +383,19 @@ def main(argv: list[str] | None = None) -> int:
 
     summary = {"n_sets": len(raw)}
     print("Plotting raw-data Pareto fronts ...")
-    summary["rawdata"] = plot_panels(
-        raw,
-        "Raw data (objectives averaged over repeats)",
-        args.out_dir / "pareto_rawdata",
-    )
+    fig = plt.figure(figsize=(W, 2.8))
+    summary["rawdata"] = plot_panels(fig, raw, "(a)")
+    save(fig, args.out_dir / "pareto_rawdata")
     print("Plotting surrogate-model Pareto fronts ...")
-    summary["surrogate"] = plot_panels(
-        surrogate,
-        "Surrogate model (median noise percentile, rank = 0.5)",
-        args.out_dir / "pareto_surrogate",
-    )
+    fig = plt.figure(figsize=(W, 2.8))
+    summary["surrogate"] = plot_panels(fig, surrogate, "(b)")
+    save(fig, args.out_dir / "pareto_surrogate")
+    print("Plotting both in one figure (Figure 2) ...")
+    fig = plt.figure(figsize=(W, 5.6))
+    top, bottom = fig.subfigures(2, 1)
+    plot_panels(top, raw, "(a)")
+    plot_panels(bottom, surrogate, "(b)")
+    save(fig, args.out_dir / "pareto_fronts")
     summary["max_abs_spearman_difference"] = max(
         abs(summary["rawdata"][k]["spearman"] - summary["surrogate"][k]["spearman"])
         for k in summary["rawdata"]

@@ -232,9 +232,8 @@ The four outputs show genuine trade-offs (Figure~\ref{fig:pareto}). MAE and RMSE
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.96\linewidth]{pareto_rawdata.pdf}\\[2pt]
-\includegraphics[width=0.96\linewidth]{pareto_surrogate.pdf}
-\caption{Pairwise Pareto fronts (red) of the four minimized outputs. Top six panels: raw data, averaged over the repeats of each of the 41,543 hyperparameter sets (runtime: mean of the A100 runs). Bottom six panels: the monotone gradient boosting surrogate (Section~\ref{sec:methods-paired}), evaluated at the same hyperparameter sets with the noise rank fixed at the median (0.5). Panel titles give the Spearman rank correlation.}
+\includegraphics[width=\linewidth]{pareto_fronts.pdf}
+\caption{Pairwise Pareto fronts (red points joined by lines) of the four minimized outputs. (a) Raw data, averaged over the repeats of each of the 41,543 hyperparameter sets (runtime: mean of the A100 runs). (b) The monotone gradient boosting surrogate (Section~\ref{sec:methods-paired}), evaluated at the same hyperparameter sets with the noise rank fixed at the median (0.5). Each panel gives the Spearman rank correlation $\rho$ and the number $n$ of sets on the front.}
 \label{fig:pareto}
 \end{figure}
 
@@ -325,7 +324,7 @@ For single-objective optimization at full fidelity, CrabNet therefore ranks opti
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{optimizer_comparison.pdf}
-\caption{The eight strategies on the nine benchmarks of Table~\ref{tab:benchmarks}, with each benchmark's own noise (20 campaigns of 50 evaluations per strategy and benchmark). (a) Gain over random search after 50 evaluations, mean and 95\% bootstrap interval; points below $-2$ are drawn at $-2$ with their value. (b) Spearman correlation between benchmarks of the strategies' mean gains. (c) Change in gain when the benchmark's noise is added, paired by seed, with 95\% bootstrap intervals, for the genetic algorithm and the model-based strategies; the second column compares CrabNet's rank-conditioned noise with constant Gaussian noise of the same size.}
+\caption{The eight strategies on the nine benchmarks of Table~\ref{tab:benchmarks}, with each benchmark's own noise (20 campaigns of 50 evaluations per strategy and benchmark). (a) Gain over random search after 50 evaluations, mean and 95\% bootstrap interval; points below $-2$ are drawn at $-2$ with their value. (b) Spearman correlation between benchmarks of the strategies' mean gains. (c) Change in gain when the benchmark's noise is added, paired by seed, with 95\% bootstrap intervals, for the genetic algorithm and the model-based strategies; the second row compares CrabNet's rank-conditioned (uneven) noise with constant Gaussian noise of the same size.}
 \label{fig:comparison}
 \end{figure}
 

@@ -3,7 +3,8 @@
 # make-upload-folder.sh -- collect what the journal needs into one flat folder,
 # revision/upload/: the manuscript and tracked-changes sources, the response letter, the
 # bibliography, the Springer Nature class and style files, every figure the three
-# documents include, and the supplementary PDF (ESM_1.pdf, from make_esm.py). References to
+# documents include (the article's figures as Fig1, Fig2, ..., as the journal asks), and the
+# supplementary PDF (ESM_1.pdf, from make_esm.py). References to
 # the Supplementary Information are written in as S-numbers, from ../supplementary.aux.
 # Each document is then compiled in its own clean copy of the folder,
 # to check that it builds from the folder alone, and the resulting PDFs (clean
@@ -48,6 +49,24 @@ for path in sys.argv[2:]:
     s = re.sub(r"(?m)^\\usepackage\{xr-hyper\}.*\n|^\\externaldocument\[si-\]\{[^}]*\}.*\n", "", s)
     s = re.sub(r"\\ref\{si-([^}]*)\}", lambda m: num[m.group(1)], s)
     open(path, "w").write(s)
+PY
+
+# the journal's file names for the article's figures: Fig1, Fig2, ... in the order the
+# manuscript includes them, in the manuscript and the tracked-changes source
+python3 - "${UP}" <<'PY'
+import re, sys, pathlib
+up = pathlib.Path(sys.argv[1])
+pat = r"(\\includegraphics(?:\[[^]]*\])?\{)([^}]*)\}"
+figs = []
+for line in (up / "manuscript.tex").read_text().splitlines():
+    if not line.lstrip().startswith("%"):
+        figs += [m.group(2) for m in re.finditer(pat, line) if m.group(2) not in figs]
+new = {f: f"Fig{i}{pathlib.Path(f).suffix}" for i, f in enumerate(figs, 1)}
+for f, n in new.items():
+    (up / f).rename(up / n)
+for doc in ["manuscript.tex", "manuscript_diff.tex"]:
+    p = up / doc
+    p.write_text(re.sub(pat, lambda m: m.group(1) + new.get(m.group(2), m.group(2)) + "}", p.read_text()))
 PY
 cp "${MANU_DIR}/ESM_1.pdf" "${UP}/"
 

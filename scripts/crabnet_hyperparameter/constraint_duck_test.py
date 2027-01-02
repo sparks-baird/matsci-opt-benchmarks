@@ -39,6 +39,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 import shap
 import os
+import runpy
 from joblib import Parallel, delayed
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import RidgeCV
@@ -667,83 +668,9 @@ fig.suptitle(
 )
 fig.savefig(fig_dir / "constraint_duck_test_inputs.png")
 
-# %% figure 3: response-surface scorecard
-card_rows = [
-    ("CrabNet no constraint", "CrabNet, no constraint", ["mae", "runtime", "model_size"], "cube"),
-    ("CrabNet sum ≤ 1", "CrabNet, sum ≤ 1", ["mae", "runtime", "model_size"], "comp"),
-    ("CrabNet on MP alloys", "CrabNet on MP alloy comps.", ["mae", "runtime", "model_size"], "mpin"),
-    ("MP alloys", "MP alloys", mp_targets["MP alloys"], "mp"),
-    ("MP oxides", "MP oxides", mp_targets["MP oxides"], "mp"),
-    ("MP mixed", "MP mixed", mp_targets["MP mixed"], "mp"),
-]  # fmt: skip
-marker = {
-    "cube": dict(mfc="white", mec=blue),
-    "comp": dict(mfc=blue, mec=blue),
-    "mpin": dict(mfc=aqua, mec=aqua),
-    "mp": dict(mfc=orange, mec=orange),
-}
-m = metrics.assign(dataset=metrics["dataset"].str.replace(r"(?<=alloys) \d$", "", regex=True))
-cols = ["r2_hgb", "lin_share", "n_eff", "nn_autocorr", "within_share"]
-agg = m.groupby(["dataset", "target"])[cols].agg(["mean", "min", "max"])
-card = pd.DataFrame(
-    [
-        {"key": key, "label": f"{label} · {nice[t]}", "kind": kind, "target": t}
-        for key, label, targets, kind in card_rows
-        for t in targets
-    ]
-)
-columns = [
-    ("r2_hgb", "Predictable from inputs\n(CV R², boosted trees)", (-0.1, 1.05)),
-    ("lin_share", "Captured by linear mixing\n(R² linear / R² trees)", (0, 1.05)),
-    ("n_eff", "Effective inputs of 20\n(from mean |SHAP|)", (0, 20)),
-    ("nn_autocorr", "Smoothness (corr. with\nnearest composition)", (-0.1, 1.05)),
-    ("within_share", "Variance at fixed input\n(noise / polymorphs)", (0, 1)),
-]
-fig, axs = plt.subplots(1, len(columns), figsize=(12.5, 6.6), sharey=True,
-                        layout="constrained")  # fmt: skip
-mp_rows = card["kind"].eq("mp").to_numpy()
-for ax, (col, title, lim) in zip(axs, columns):
-    vals, lo_, hi_ = (
-        np.array([agg.loc[(r.key, r.target), (col, s)] for r in card.itertuples()])
-        for s in ("mean", "min", "max")
-    )
-    band = vals[mp_rows & np.isfinite(vals)]
-    ax.axvspan(band.min(), band.max(), color=orange, alpha=0.1, lw=0)
-    for i, r in enumerate(card.itertuples()):
-        if r.kind == "mpin":
-            ax.plot([lo_[i], hi_[i]], [i, i], color=aqua, lw=2, solid_capstyle="round")
-        ax.plot(vals[i], i, "o", ms=6, mew=1.5, **marker[r.kind])
-    for b in card.index[card["key"].ne(card["key"].shift())][1:]:
-        ax.axhline(b - 0.5, color=rule, lw=0.6)
-    ax.set_xlim(*lim)
-    ax.set_title(title, fontsize=7.5)
-    ax.grid(axis="y", visible=False)
-axs[0].set_yticks(range(len(card)), card["label"])
-axs[0].invert_yaxis()
-fig.legend(
-    handles=[
-        plt.Line2D([], [], ls="", marker="o", mew=1.5, **marker["cube"],
-                   label="CrabNet surrogate, no constraint"),
-        plt.Line2D([], [], ls="", marker="o", mew=1.5, **marker["comp"],
-                   label=f"CrabNet surrogate, sum ≤ 1 (≥{min_active} active)"),
-        plt.Line2D([], [], color=aqua, marker="o", mew=1.5, **marker["mpin"],
-                   label="CrabNet surrogate on MP alloy compositions"
-                         " (mean, range of 3 mappings)"),
-        plt.Line2D([], [], ls="", marker="o", mew=1.5, **marker["mp"],
-                   label=f"Materials Project, ≥{min_active} elements,"
-                         " lowest-energy polymorph"),
-        plt.Rectangle((0, 0), 1, 1, color=orange, alpha=0.2,
-                      label="range of the MP datasets"),
-    ],
-    loc="outside lower center",
-    ncol=3,
-)  # fmt: skip
-fig.suptitle(
-    "Response surface under the sum constraint compared with Materials Project"
-    " composition-property data",
-    **suptitle,
-)
-fig.savefig(fig_dir / "constraint_duck_test_scorecard.png")
+# %% figure 3: response-surface scorecard, drawn from the metrics table by its own script
+with plt.rc_context():
+    runpy.run_path(str(Path(__file__).with_name("plot_constraint_scorecard.py")))
 
 # %% figure 4: effect of each input (SHAP dependence and presence effects)
 shap_rows = [

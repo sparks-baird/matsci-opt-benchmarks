@@ -154,41 +154,48 @@ checks["units"] = {
 (OUT_DIR / "data_checks.json").write_text(json.dumps(checks, indent=2, default=float))
 
 # ---------------------------------------------------------------- figure
+# drawn at the text width of the journal template (372 pt), so it prints at 100% scale
+W = 372 / 72.27
 plt.rcParams.update(
     {
         "font.size": 8,
         "axes.labelsize": 8,
-        "xtick.labelsize": 7,
-        "ytick.labelsize": 7,
+        "xtick.labelsize": 7.5,
+        "ytick.labelsize": 7.5,
         "axes.spines.top": False,
         "axes.spines.right": False,
         "pdf.fonttype": 42,
+        "ps.fonttype": 42,
     }
 )
 color = "#2a78d6"
-fig, axes = plt.subplots(2, 3, figsize=(17 / 2.54, 10.5 / 2.54), layout="constrained")
+fig, axes = plt.subplots(2, 3, figsize=(W, 3.75), layout="constrained", width_ratios=[1.1, 1, 1])
+fig.get_layout_engine().set(w_pad=0.03, h_pad=0.03, wspace=0.06, hspace=0.08)
 ax_a, ax_b, ax_c, ax_d, ax_e, ax_f = axes.ravel()
 
-ax_a.bar(rep_counts.index, rep_counts.values, width=0.7, color=color)
+ax_a.barh(rep_counts.index, rep_counts.values, height=0.7, color=color)
 kfmt = FuncFormatter(lambda v, _: f"{v / 1000:g}k" if v >= 1000 else f"{v:g}")
 for k, v in rep_counts.items():
-    ax_a.annotate(kfmt(round(v, -2) if v >= 1000 else v), (k, v), xytext=(0, 2),
-                  textcoords="offset points", ha="center", fontsize=7)  # fmt: skip
-ax_a.set(xlabel="repeats per hyperparameter set",
-         ylabel="number of hyperparameter sets", xticks=range(1, 6))  # fmt: skip
-ax_a.yaxis.set_major_formatter(kfmt)
-ax_a.set_ylim(0, rep_counts.max() * 1.12)
+    ax_a.annotate(kfmt(round(v, -2) if v >= 1000 else v), (v, k), xytext=(2, 0),
+                  textcoords="offset points", va="center", fontsize=8)  # fmt: skip
+ax_a.set(ylabel="repeats per set", xlabel="hyperparameter sets", yticks=range(1, 6))
+ax_a.xaxis.set_major_formatter(kfmt)
+ax_a.set_xlim(0, rep_counts.max() * 1.32)
+ax_a.set_xticks([0, 5000, 10000, 15000])
 
+runs_fmt = FuncFormatter(lambda v, _: f"{v / 1000:g}k" if v >= 1000 else f"{v:g}")
 ax_b.hist(df.mae, bins=100, color=color)
-ax_b.set(xlabel="MAE (eV)", ylabel="number of runs")
+ax_b.set(xlabel="MAE (eV)", ylabel="runs")
 ax_c.hist(df.rmse, bins=100, color=color)
-ax_c.set(xlabel="RMSE (eV)", ylabel="number of runs")
+ax_c.set(xlabel="RMSE (eV)", ylabel="runs")
+for ax in (ax_b, ax_c):
+    ax.yaxis.set_major_formatter(runs_fmt)
 
 # runtime spans about three decades, so both axes are logarithmic
 rt = a100["runtime"]
 log_bins = np.logspace(np.log10(rt.min()), np.log10(rt.max()), 61)
 ax_d.hist(rt, bins=log_bins, color=color)
-ax_d.set(xscale="log", yscale="log", xlabel="runtime on one A100 (s)", ylabel="number of runs")
+ax_d.set(xscale="log", yscale="log", xlabel="runtime on one A100 (s)", ylabel="runs")
 for axis in (ax_d.xaxis, ax_d.yaxis):
     axis.set_major_locator(LogLocator(base=10))
     axis.set_major_formatter(LogFormatterSciNotation(base=10))
@@ -198,19 +205,22 @@ ax_d.yaxis.set_minor_locator(LogLocator(base=10, subs=[]))
 ax_d.set_ylim(0.7, None)
 
 ax_e.hist(df.model_size / 1e6, bins=100, color=color)
-ax_e.set(xlabel="model size (millions of trainable parameters)", ylabel="number of runs")
+ax_e.set(xlabel="model size (10$^6$ parameters)", ylabel="runs")
+ax_e.yaxis.set_major_formatter(runs_fmt)
 
 lim = (0.15, 1.25)
 ax_f.hexbin(df.v1_mae, df.mae, gridsize=60, bins="log", cmap="Blues", mincnt=1,
             linewidths=0, extent=(*lim, *lim))  # fmt: skip
 ax_f.plot(lim, lim, color="#0b0b0b", lw=0.8, ls="--")
-ax_f.set(xlim=lim, ylim=lim, xlabel="v1 MAE, same run (eV)", ylabel="v2 MAE (eV)")
-ax_f.text(0.97, 0.05, "1:1", transform=ax_f.transAxes, ha="right", fontsize=7)
+ax_f.set(xlim=lim, ylim=lim, xlabel="v1 MAE (eV)", ylabel="v2 MAE (eV)")
+ax_f.set_xticks([0.2, 0.6, 1.0])
+ax_f.set_yticks([0.2, 0.6, 1.0])
+ax_f.text(0.97, 0.05, "1:1", transform=ax_f.transAxes, ha="right", fontsize=8)
 
 for ax, label in zip(axes.ravel(), "abcdef"):
-    ax.set_title(f"({label})", loc="left", fontweight="bold", fontsize=8)
+    ax.set_title(f"({label})", loc="left", fontweight="bold", fontsize=8, pad=3)
     if ax is not ax_f:
-        ax.grid(axis="y", color="#e0e0e0", linewidth=0.5)
+        ax.grid(axis="x" if ax is ax_a else "y", color="#e0e0e0", linewidth=0.5)
     ax.set_axisbelow(True)
 
 fig.savefig(FIG_DIR / "histograms_panel.pdf")

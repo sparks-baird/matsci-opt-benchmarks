@@ -18,7 +18,9 @@ successful runs; scored on held-out individual runs.
 
 With ``SPLIT=cluster`` the 80/20 split is over the 400 k-means clusters of
 ``heldout_by_cluster.py`` instead, so that no held-out set has a close neighbor in
-the training data, and the outputs get the suffix ``_cluster``.
+the training data, and the outputs get the suffix ``_cluster``. With ``MODE=figure``
+the figure is redrawn from the saved summary and the per-set statistics, without
+refitting.
 """
 
 import json
@@ -46,6 +48,8 @@ DATA = os.environ.get(
 A100 = "NVIDIA A100-SXM4-80GB"
 SPLIT = os.environ.get("SPLIT", "set")
 SUFFIX = "" if SPLIT == "set" else f"_{SPLIT}"
+SUMMARY = OUT_DIR / f"noise_ablation{SUFFIX}_summary.json"
+FIGURE_ONLY = os.environ.get("MODE") == "figure"
 
 NUMERIC = [
     "N", "alpha", "d_model", "dim_feedforward", "dropout", "emb_scaler", "eps",
@@ -135,7 +139,7 @@ summary = {
 }
 rng = np.random.default_rng(SEED)
 fig_data = {}
-for target in TARGETS:
+for target in [] if FIGURE_ONLY else TARGETS:
     y = df[target].to_numpy()
     rank = df[f"{target}_rank"].to_numpy()
     grp = df.groupby("group")[target]
@@ -232,57 +236,73 @@ for target in TARGETS:
     summary[target] = {"heteroskedasticity": hetero, "scores": res}
     fig_data[target] = {"g_sd": g_sd, "g_mean": g_mean, "pooled_sd": pooled_sd, "res": res}
 
-(OUT_DIR / f"noise_ablation{SUFFIX}_summary.json").write_text(json.dumps(summary, indent=2, default=float))
+if FIGURE_ONLY:
+    summary = json.loads(SUMMARY.read_text())
+    for target in TARGETS:
+        grp = df.groupby("group")[target]
+        res = summary[target]["scores"]
+        fig_data[target] = {"g_sd": grp.std(ddof=1), "g_mean": grp.mean(), "pooled_sd": res["pooled_sd"], "res": res}
+else:
+    SUMMARY.write_text(json.dumps(summary, indent=2, default=float))
 
 # ---------------------------------------------------------------- figure
+# drawn at the text width of the journal template (372 pt), so it prints at 100% scale
 plt.rcParams.update(
     {
         "font.size": 8,
         "axes.labelsize": 8,
-        "xtick.labelsize": 7,
-        "ytick.labelsize": 7,
-        "legend.fontsize": 7,
+        "xtick.labelsize": 7.5,
+        "ytick.labelsize": 7.5,
+        "legend.fontsize": 8,
         "axes.spines.top": False,
         "axes.spines.right": False,
         "pdf.fonttype": 42,
+        "ps.fonttype": 42,
     }
 )
 models = {"m1": "M1 rank ensemble", "m2": "M2 constant Gaussian", "m3": "M3 hetero. Gaussian"}
 colors = {"m1": "#2a78d6", "m2": "#eb6834", "m3": "#1baf7a"}
-fig, axes = plt.subplots(2, 2, figsize=(17 / 2.54, 10 / 2.54), layout="constrained")
+markers = {"m1": "o", "m2": "s", "m3": "^"}
+fig, axes = plt.subplots(2, 2, figsize=(372 / 72.27, 3.6), layout="constrained")
+fig.get_layout_engine().set(w_pad=0.03, h_pad=0.03, wspace=0.06, hspace=0.06)
 ax_a, ax_b, ax_c, ax_d = axes.ravel()
 width = 0.25
 for i, m in enumerate(models):
     rel = [fig_data[t]["res"][m]["crps_mean"] / fig_data[t]["res"]["m2"]["crps_mean"] for t in TARGETS]
-    ax_a.bar(np.arange(len(TARGETS)) + (i - 1) * width, rel, width, color=colors[m], label=models[m])
+    ax_a.bar(np.arange(len(TARGETS)) + (i - 1) * width, rel, width, color=colors[m])
+    for j in range(len(TARGETS)):  # model named on each bar
+        ax_a.text(j + (i - 1) * width, 0.04, m.upper(), ha="center", va="bottom", color="white", fontsize=7.5)
     for j, t in enumerate(TARGETS):
         r = fig_data[t]["res"][m]
         ax_b.plot([80, 90][0:2], [r["coverage80"] * 100, r["coverage90"] * 100],
-                  marker="os"[j], color=colors[m], lw=1, ms=4,
+                  marker=markers[m], color=colors[m], lw=1, ms=4,
                   ls="-" if j == 0 else "--")  # fmt: skip
+    ax_b.plot([], [], marker=markers[m], color=colors[m], lw=1, ms=4, label=models[m])
 ax_a.set_xticks(range(len(TARGETS)), ["MAE", "runtime"])
 ax_a.set_ylabel("CRPS relative to M2")
 ax_a.axhline(1, color="#888888", lw=0.6)
 ax_b.plot([75, 95], [75, 95], color="#888888", lw=0.6)
 ax_b.set(xlabel="nominal coverage (%)", ylabel="observed coverage (%)", xticks=[80, 90])
-ax_b.plot([], [], "ko-", ms=4, lw=1, label="MAE")
-ax_b.plot([], [], "ks--", ms=4, lw=1, label="runtime")
+ax_b.plot([], [], color="k", lw=1, label="MAE")
+ax_b.plot([], [], color="k", ls="--", lw=1, label="runtime")
 
 sd = fig_data["mae"]["g_sd"]
 ax_c.hist(sd[sd > 0], bins=np.logspace(np.log10(sd[sd > 0].min()), np.log10(sd.max()), 50), color="#2a78d6")
 ax_c.axvline(fig_data["mae"]["pooled_sd"], color="#0b0b0b", lw=0.8, ls="--")
-ax_c.annotate("pooled SD (M2)", (fig_data["mae"]["pooled_sd"], 0.95), xycoords=("data", "axes fraction"),
-              xytext=(3, 0), textcoords="offset points", fontsize=7, va="top")  # fmt: skip
-ax_c.set(xscale="log", xlabel="per-set SD of MAE (eV)", ylabel="number of hyperparameter sets")
+ax_c.annotate("pooled SD (M2)", (fig_data["mae"]["pooled_sd"], 0.97), xycoords=("data", "axes fraction"),
+              xytext=(3, 0), textcoords="offset points", fontsize=7.5, va="top")  # fmt: skip
+ax_c.set(xscale="log", xlabel="per-set SD of MAE (eV)", ylabel="hyperparameter sets")
 ax_c.set_xlim(1e-4, 0.5)
 ax_d.hexbin(fig_data["mae"]["g_mean"], sd.clip(lower=1e-4), yscale="log", gridsize=40, bins="log", cmap="Blues", mincnt=1, linewidths=0)
 ax_d.set(xlabel="per-set mean MAE (eV)", ylabel="per-set SD of MAE (eV)")
 rho = summary["mae"]["heteroskedasticity"]["spearman_sd_vs_mean"]
-ax_d.text(0.02, 0.97, f"Spearman $\\rho$ = {rho:.2f}", transform=ax_d.transAxes, fontsize=7, va="top")
+ax_d.text(0.98, 0.03, f"Spearman $\\rho$ = {rho:.2f}".replace("-", "\u2212"), transform=ax_d.transAxes, fontsize=7.5, ha="right")
 for ax, label in zip(axes.ravel(), "abcd"):
-    ax.set_title(f"({label})", loc="left", fontweight="bold", fontsize=8)
-h_a, l_a = ax_a.get_legend_handles_labels()
-h_b, l_b = ax_b.get_legend_handles_labels()
-fig.legend(h_a + h_b, l_a + l_b, loc="outside upper center", ncol=5, frameon=False)
+    ax.set_title(f"({label})", loc="left", fontweight="bold", fontsize=8, pad=3)
+h, l = ax_b.get_legend_handles_labels()
+blank = plt.Line2D([], [], alpha=0)
+# models in the first row, line styles of the two outputs in the second
+fig.legend([h[0], h[3], h[1], h[4], h[2], blank], [l[0], l[3], l[1], l[4], l[2], ""], loc="outside upper center",
+           ncol=3, frameon=False, handlelength=2.2, columnspacing=1.5)
 fig.savefig(FIG_DIR / f"noise_ablation{SUFFIX}.pdf")
 fig.savefig(FIG_DIR / f"noise_ablation{SUFFIX}.png", dpi=300)

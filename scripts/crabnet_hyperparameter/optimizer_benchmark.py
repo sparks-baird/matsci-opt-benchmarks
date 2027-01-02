@@ -67,6 +67,7 @@ Usage (from the repository root, ``BENCH_DIR`` holds forests, manifest and resul
     python optimizer_benchmark.py collect_mfmo OUT_DIR        # MFMO tables and figure
     python optimizer_benchmark.py importance OUT_DIR          # inputs behind the MAE variance
     python optimizer_benchmark.py fidelity_agreement OUT_DIR  # ranking at train_frac 1/9, 1/3
+    python optimizer_benchmark.py plot RESULTS_DIR FIG_DIR    # figures from committed results
 """
 
 import json
@@ -839,6 +840,281 @@ def reference(bench, log_path):
         f.write(json.dumps({"campaign": f"{bench}/reference", "done": True}) + "\n")
 
 
+# ----------------------------------------------------------------------- figures
+# Drawn at the printed width (text width of the journal template, 372 pt, or of the
+# supplementary information, 16.2 cm), so that the lettering prints at 7 to 8 pt.
+# collect and collect_mfmo call these with the tables they compute; plot redraws them
+# from the committed results.
+W_PAPER, W_SI = 372 / 72.27, 16.2 / 2.54
+LABELS = {"random": "Random", "grid": "Grid", "sobol": "Sobol", "lhs": "LHS", "ga": "GA (pymoo)", "ax": "Ax (default)"}
+LABELS |= {"ax_saasbo": "Ax + SAASBO", "bofire": "BoFire"}
+NAMES = {"crabnet": "CrabNet v2", "particle_packing": "Particle packing", "fullerenes": "Fullerenes", "suzuki_i": "Suzuki i"}
+NAMES |= {"hplc": "HPLC", "oer_plate_3496": "OER plate", "branin": "Branin", "levy": "Levy", "styblinski_tang": "Styblinski-Tang"}
+COLORS = dict(zip(METHODS, ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]))
+MARKERS = dict(zip(METHODS, "osD^vPXh"))
+DESIGNS = ("random", "grid", "sobol", "lhs")
+MF_LABELS = {"random": "Random", "sobol": "Sobol", "nsga2": "NSGA-II (pymoo)", "bofire": "BoFire, train_frac = 1"}
+MF_LABELS |= {"bofire_mf": "BoFire multi-fidelity", "hyperband": "Hyperband (Optuna)", "bofire_mobo": "BoFire MOBO"}
+MF_LABELS |= {"tpe_hyperband": "TPE + Hyperband (Optuna)", "screen": "Screening at 1/9, then 1"}
+MF_COLORS = {"random": "#257de0", "sobol": "#00b894", "nsga2": "#ee7fac", "bofire": "#ec4647", "bofire_mf": "#6a4ce2"}
+MF_COLORS |= {"hyperband": "#f2a600", "bofire_mobo": "#ec4647", "tpe_hyperband": "#00a3a3", "screen": "#4d4d4d"}
+MF_MARKERS = {"random": "o", "sobol": "D", "nsga2": "v", "bofire": "h", "bofire_mf": "p", "hyperband": "^"}
+MF_MARKERS |= {"bofire_mobo": "h", "tpe_hyperband": "d", "screen": "s"}
+
+
+def pyplot():
+    """pyplot with the style of the figures, imported only by the modes that draw."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    plt.rcParams.update({"font.size": 8, "axes.labelsize": 8, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5})
+    plt.rcParams.update({"legend.fontsize": 7.5, "legend.title_fontsize": 7.5, "pdf.fonttype": 42, "ps.fonttype": 42})
+    plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#666666"})
+    plt.rcParams.update({"xtick.color": "#666666", "ytick.color": "#666666", "axes.labelcolor": "#191919", "text.color": "#191919"})
+    return plt
+
+
+def save(fig, stem):
+    for ext in ("pdf", "png"):
+        fig.savefig(f"{stem}.{ext}", dpi=300)
+    fig.clear()
+
+
+def part(ax, letter):
+    return ax.set_title(f"({letter})", loc="left", fontweight="bold", fontsize=8, pad=3)
+
+
+def align_parts(fig, labels):
+    """Move part labels to the left edge of their panel's tick and axis labels."""
+    fig.canvas.draw()
+    for ax, t in labels:
+        t.set_x(ax.transAxes.inverted().transform(ax.get_tightbbox().p0)[0])
+
+
+def front(F):
+    """Non-dominated rows of F, both columns minimized, sorted by the first."""
+    F = F[np.lexsort((F[:, 1], F[:, 0]))]
+    return F[F[:, 1] < np.minimum.accumulate(np.r_[np.inf, F[:-1, 1]])]
+
+
+def fig_comparison(stem, rankings, agreement, noise_effect):
+    """(a) gain over random search after N_EVAL evaluations, (b) agreement of the
+    method rankings between benchmarks, (c) effect of noise on the adaptive methods."""
+    plt = pyplot()
+    from matplotlib.colors import LinearSegmentedColormap
+
+    benches = [b for b in BENCHMARKS if b in set(rankings["benchmark"])]
+    own = {b: BENCHMARKS[b]["noise"][1] for b in benches}
+    fig = plt.figure(figsize=(W_PAPER, 5.7), layout="constrained")
+    fig.get_layout_engine().set(w_pad=0.02, h_pad=0.02, wspace=0.02, hspace=0.02)
+    top, bottom = fig.subfigures(2, 1, height_ratios=[1, 1.12])
+    ax = top.subplots()
+    YLO = -2.0  # points below are drawn at YLO with their value
+    for i, b in enumerate(benches):
+        r = rankings[(rankings["benchmark"] == b) & (rankings["noise"] == own[b])].set_index("method")
+        for j, m in enumerate(METHODS):
+            if m not in r.index:
+                continue
+            x = i + (j - 3.5) * 0.1
+            y, lo, hi = r.loc[m, ["gain_mean", "gain_ci_lo", "gain_ci_hi"]]
+            ax.plot([x, x], [max(lo, YLO), max(hi, YLO)], color=COLORS[m], lw=1.0, solid_capstyle="round")
+            ax.plot(x, max(y, YLO), MARKERS[m], color=COLORS[m], ms=4, mec="white", mew=0.5, zorder=3)
+            if y < YLO:
+                ax.annotate(f"{y:.1f}".replace("-", "−"), (x, YLO), xytext=(0, -5), textcoords="offset points",
+                            ha="center", va="top", fontsize=7, color="#666666")  # fmt: skip
+    ax.axhline(0, color="#666666", lw=0.8, ls=":")
+    ax.axhline(1, color="#666666", lw=0.8, ls=":")
+    short = {"crabnet": "CrabNet\nv2", "particle_packing": "Particle\npacking", "oer_plate_3496": "OER\nplate", "styblinski_tang": "Styblinski-\nTang"}
+    ax.set_xticks(range(len(benches)), [short.get(b, NAMES[b]) for b in benches])
+    ax.set_ylabel("gain over random search")
+    ax.set_xlim(-0.6, len(benches) - 0.4)
+    ax.set_ylim(YLO - 0.5, 1.15)
+    ax.grid(axis="y", color="#e6e6e6", lw=0.5)
+    ax.set_axisbelow(True)
+    # designs in the first row of the legend, adaptive methods in the second
+    order = [m for pair in zip(METHODS[:4], METHODS[4:]) for m in pair]
+    dots = [plt.Line2D([], [], ls="none", marker=MARKERS[m], color=COLORS[m], ms=4.5, mec="white", mew=0.5, label=LABELS[m]) for m in order]
+    ax.legend(handles=dots, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=4, frameon=False, handletextpad=0.2, columnspacing=1.4)
+    parts = [(ax, part(ax, "a"))]
+
+    axb, axc = bottom.subplots(1, 2, width_ratios=[1.3, 1])
+    sub = agreement[agreement["condition"] == "noisy"]
+    n = len(benches)
+    mat = np.full((n, n), np.nan)
+    for _, r in sub.iterrows():
+        i, j = benches.index(r["benchmark_a"]), benches.index(r["benchmark_b"])
+        mat[j, i] = r["spearman"]
+    cmap = LinearSegmentedColormap.from_list("div", ["#ec4647", "#efefef", "#1757ac"])
+    axb.imshow(np.ma.masked_invalid(mat[1:, :-1]), cmap=cmap, vmin=-1, vmax=1)
+    for i in range(1, n):
+        for j in range(i):
+            if np.isfinite(mat[i, j]):
+                txt = f"{mat[i, j]:.2f}".replace("0.", ".").replace("-", "−")
+                axb.text(j, i - 1, txt, ha="center", va="center", fontsize=7, color="white" if abs(mat[i, j]) > 0.6 else "#191919")
+    axb.set_xticks(range(n - 1), [NAMES[b] for b in benches[:-1]], rotation=60, ha="right", rotation_mode="anchor")
+    axb.set_yticks(range(n - 1), [NAMES[b] for b in benches[1:]])
+    axb.spines[:].set_visible(False)
+    axb.tick_params(length=0)
+    parts.append((axb, part(axb, "b")))
+
+    adaptive = ["ga", "ax", "ax_saasbo", "bofire"]
+    cats = [(b, own[b], "none", NAMES[b]) for b in benches]
+    if "crabnet" in benches:
+        cats.insert(1, ("crabnet", "rank", "gauss", "CrabNet v2, uneven\nminus constant noise"))
+    for i, (b, nz, base, _) in enumerate(cats):
+        r = noise_effect[(noise_effect["benchmark"] == b) & (noise_effect["noise"] == nz) & (noise_effect["baseline"] == base)]
+        r = r.set_index("method")
+        for j, m in enumerate(adaptive):
+            if m in r.index:
+                y = i + (j - 1.5) * 0.19
+                d, lo, hi = r.loc[m, ["difference", "ci_lo", "ci_hi"]]
+                axc.plot([lo, hi], [y, y], color=COLORS[m], lw=1.0, solid_capstyle="round")
+                axc.plot(d, y, MARKERS[m], color=COLORS[m], ms=4, mec="white", mew=0.5, zorder=3)
+    axc.axvline(0, color="#666666", lw=0.8, ls=":")
+    if "crabnet" in benches:
+        axc.axhline(1.5, color="#e6e6e6", lw=0.5)
+    axc.set_yticks(range(len(cats)), [c[3] for c in cats])
+    axc.set_ylim(len(cats) - 0.5, -0.5)
+    axc.tick_params(axis="y", length=0)
+    axc.set_xlabel("change in gain\nwith noise")
+    axc.set_xticks([-1, -0.5, 0, 0.5])
+    axc.grid(axis="x", color="#e6e6e6", lw=0.5)
+    axc.set_axisbelow(True)
+    parts.append((axc, part(axc, "c")))
+    align_parts(fig, parts)
+    save(fig, stem)
+
+
+def fig_convergence(stem, ev, R, ref_loss):
+    """Gain over random search against the number of evaluations, one panel per
+    benchmark with its own noise model (supplementary information)."""
+    plt = pyplot()
+    benches = [b for b in BENCHMARKS if b in set(ev["benchmark"])]
+    own = {b: BENCHMARKS[b]["noise"][1] for b in benches}
+    curve = ev[ev["noise"] == ev["benchmark"].map(own)].copy()
+    curve["gain"] = [(R[(b, nz)] - y) / (R[(b, nz)] - ref_loss[b]) for b, nz, y in zip(curve["benchmark"], curve["noise"], curve["best_loss"])]
+    fig, axes = plt.subplots(3, 3, figsize=(W_SI, 6.3), sharex=True, sharey=True, layout="constrained")
+    fig.get_layout_engine().set(w_pad=0.03, h_pad=0.03, wspace=0.03, hspace=0.03)
+    for axk, b in zip(axes.flat, benches):
+        for k, m in enumerate(METHODS):
+            c = curve[(curve["benchmark"] == b) & (curve["method"] == m)].groupby("iteration")["gain"].mean()
+            if len(c):
+                axk.plot(c.index, c, "--" if m in DESIGNS else "-", color=COLORS[m], lw=1.1, marker=MARKERS[m], ms=3.5,
+                         markevery=(k + 2, 10), mec="white", mew=0.4)  # fmt: skip
+        axk.axhline(0, color="#666666", lw=0.6, ls=":")
+        axk.axhline(1, color="#666666", lw=0.6, ls=":")
+        axk.text(0.03, 0.97, NAMES[b] + "\n" + long_label(b, sep=", ").split(", ", 1)[1], transform=axk.transAxes, va="top", fontsize=8)
+        axk.grid(color="#eeeeee", lw=0.5)
+    axes.flat[0].set(ylim=(-3, 2.15), xlim=(1, N_EVAL), yticks=[-3, -2, -1, 0, 1])
+    for axk in axes[-1]:
+        axk.set_xlabel("evaluation")
+    for axk in axes[:, 0]:
+        axk.set_ylabel("gain over random search")
+    lines = [plt.Line2D([], [], ls="--" if m in DESIGNS else "-", color=COLORS[m], lw=1.1, marker=MARKERS[m], ms=3.5, mec="white", mew=0.4, label=LABELS[m]) for m in METHODS]
+    fig.legend(handles=lines, loc="outside lower center", ncol=4, frameon=False, fontsize=8, handlelength=2.6, columnspacing=1.5)
+    save(fig, stem)
+
+
+def long_label(b, sep="\n"):
+    s = BENCHMARKS[b]
+    tags = f"{s['dim']}-D" + (" mixed" if s["choices"] else "") + (", constrained" if s["constraints"] else "")
+    return NAMES[b] + sep + tags.replace(", ", sep if sep == "\n" else ", ")
+
+
+def fig_crabnet(stem, ev, camp, ref_loss):
+    """CrabNet in its own units: (a) best noise-free MAE so far, mean and standard
+    error over campaigns; (b) after N_EVAL evaluations, one dot per campaign with the
+    mean and standard error."""
+    plt = pyplot()
+    fig, (axk, axs) = plt.subplots(1, 2, figsize=(W_PAPER, 2.75), width_ratios=[1.3, 1], layout="constrained")
+    fig.get_layout_engine().set(w_pad=0.03, h_pad=0.03, wspace=0.04)
+    n_used = {}
+    for k, m in enumerate(METHODS):
+        c = ev[(ev["benchmark"] == "crabnet") & (ev["noise"] == "rank") & (ev["method"] == m)]
+        c = c.pivot(index="iteration", columns="seed", values="best_loss")
+        if c.shape[1]:
+            mean, se = c.mean(axis=1), c.std(axis=1, ddof=1) / np.sqrt(c.shape[1])
+            axk.plot(c.index, mean, "--" if m in DESIGNS else "-", color=COLORS[m], lw=1.1, label=LABELS[m], marker=MARKERS[m],
+                     ms=3.5, markevery=(k + 2, 10), mec="white", mew=0.4)  # fmt: skip
+            axk.fill_between(c.index, mean - se, mean + se, color=COLORS[m], alpha=0.15, lw=0)
+            n_used[m] = c.shape[1]
+    for axx in (axk, axs):
+        axx.axhline(ref_loss["crabnet"], color="#666666", lw=0.8, ls=":")
+        axx.grid(axis="y", color="#eeeeee", lw=0.5)
+        axx.set_axisbelow(True)
+    axk.set(xlabel="evaluation", ylabel="best noise-free MAE so far (eV)", xlim=(1, N_EVAL))
+    axk.set_ylim(top=axk.get_ylim()[1] + 0.06)  # room for the legend above the curves
+    full = max(n_used.values())
+    short = [f"{LABELS[m]} {k}" for m, k in n_used.items() if k < full]
+    note = f"{full} campaigns per strategy" + (" (" + ", ".join(short) + ")" if short else "")
+    axk.legend(frameon=False, ncol=2, title=note, handlelength=2.4, columnspacing=1.0, labelspacing=0.3, borderaxespad=0.2)
+    part(axk, "a")
+    fin = camp[(camp["benchmark"] == "crabnet") & (camp["noise"] == "rank")]
+    jit = np.random.default_rng(1)
+    shown = [m for m in METHODS if m in set(fin["method"])]
+    for j, m in enumerate(shown):
+        y = fin.loc[fin["method"] == m, "final_best"].to_numpy()
+        axs.plot(j + jit.uniform(-0.18, 0.18, len(y)), y, MARKERS[m], color=COLORS[m], ms=3, alpha=0.6, mec="none")
+        se = y.std(ddof=1) / np.sqrt(len(y)) if len(y) > 1 else 0.0
+        axs.plot([j - 0.3, j + 0.3], [y.mean()] * 2, color="#191919", lw=1.0)
+        axs.plot([j, j], [y.mean() - se, y.mean() + se], color="#191919", lw=1.0)
+    axs.set_xticks(range(len(shown)), [LABELS[m] for m in shown], rotation=45, ha="right", rotation_mode="anchor")
+    axs.set_ylabel(f"best noise-free MAE after {N_EVAL} (eV)")
+    part(axs, "b")
+    save(fig, stem)
+
+
+def fig_mfmo(stem, curves, camp_mf, camp_mo, sum_mo, mo, best, ref, B, ref_mae):
+    """(a) multi-fidelity test: noise-free MAE of the recommended set against GPU time;
+    (b) multi-objective test: evaluated points and front of the median campaign."""
+    plt = pyplot()
+    import matplotlib.ticker
+
+    fig, (axa, axb) = plt.subplots(1, 2, figsize=(W_PAPER, 3.45), layout="constrained")
+    fig.get_layout_engine().set(w_pad=0.06, h_pad=0.03, wspace=0.02)
+    # strategies whose N_SEEDS campaigns are complete; the tables also list the others
+    n_mf = camp_mf.groupby("method").size()
+    for k, (m, c) in enumerate(curves.groupby("method", sort=False)):
+        if n_mf[m] < N_SEEDS:
+            continue
+        ls = "--" if m == "random" else "-"
+        axa.plot(c["gpu_hours"], c["mean"], ls, color=MF_COLORS[m], lw=1.1, label=MF_LABELS[m], marker=MF_MARKERS[m], ms=3.5,
+                 markevery=(8 + 6 * k, 40), mec="white", mew=0.4)  # fmt: skip
+        axa.fill_between(c["gpu_hours"], c["mean"] - c["se"], c["mean"] + c["se"], color=MF_COLORS[m], alpha=0.15, lw=0)
+    axa.axhline(ref_mae, color="#666666", lw=0.8, ls=":")
+    # the first recommendations of the BoFire campaigns (up to 0.9 eV) run off the top
+    axa.set(xlabel="A100 GPU hours spent", ylabel="noise-free MAE of the\nrecommended set (eV)")
+    axa.set(xlim=(0, B / 3600), ylim=(ref_mae - 0.012, ref_mae + 0.208))
+    axa.grid(axis="y", color="#eeeeee", lw=0.5)
+    axa.set_axisbelow(True)
+    axa.legend(frameon=False, loc="upper left", bbox_to_anchor=(-0.02, -0.2), handlelength=2.4, labelspacing=0.3)
+    part(axa, "a")
+    # fronts as steps in order of increasing runtime (front() sorts by MAE)
+    axb.step(10 ** best[::-1, 1], best[::-1, 0], where="post", color="#b3b3b3", lw=2.0, label="best known front")
+    hv_mean = sum_mo.set_index("method")["mean"]
+    n_mo = camp_mo.groupby("method").size()
+    for m in [m for m in MFMO["crabnet_mo"] if n_mo.get(m, 0) == N_SEEDS]:
+        cm = camp_mo[camp_mo["method"] == m]
+        g = mo[mo["campaign"] == cm.sort_values(["hv_norm", "seed"]).index[(len(cm) - 1) // 2]]  # lower median
+        F = front(g[["noise_free", "log10_runtime"]].to_numpy())
+        axb.plot(g["noise_free_runtime_s"], g["noise_free"], MF_MARKERS[m], color=MF_COLORS[m], ms=2, alpha=0.35, mec="none")
+        ls = "--" if m in ("random", "sobol") else "-"
+        axb.step(10 ** F[::-1, 1], F[::-1, 0], ls, where="post", color=MF_COLORS[m], lw=1.1, marker=MF_MARKERS[m], ms=3.5, mec="white",
+                 mew=0.4, label=f"{MF_LABELS[m]}, HV {hv_mean[m]:.2f}")  # fmt: skip
+    axb.set_xscale("log")
+    xlim = (10 ** best[:, 1].min() / 1.15, 10 ** ref[1])
+    axb.set(xlim=xlim, ylim=(best[:, 0].min() - 0.01, ref[0]))
+    axb.set_xticks([t for t in (10, 20, 50, 100, 200, 500, 1000) if xlim[0] <= t <= xlim[1]])
+    axb.xaxis.set_major_formatter(matplotlib.ticker.ScalarFormatter())
+    axb.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
+    axb.set(xlabel="A100 runtime (s)", ylabel="MAE (eV)")
+    axb.legend(frameon=False, loc="upper left", bbox_to_anchor=(-0.02, -0.2), handlelength=2.4, labelspacing=0.3)
+    part(axb, "b")
+    save(fig, stem)
+
+
 # ------------------------------------------------------------------------ driver
 def campaign_keys(benches, methods=METHODS, seeds=range(N_SEEDS), first_noise_only=False):
     keys = []
@@ -1121,10 +1397,6 @@ elif mode == "collect":
     # benchmark and y* the best value known for it (best of the study, a 16,384-point
     # Sobol sample, the emulated dataset points and the known optimum). g = 0 is the
     # median random campaign and g = 1 reaches the reference.
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
     from scipy import stats
 
     out = Path(sys.argv[2])
@@ -1351,182 +1623,10 @@ elif mode == "collect":
     print(json.dumps(W, indent=1, default=float))
 
     # ------------------------------------------------------------------- figures
-    LABELS = {
-        "random": "Random",
-        "grid": "Grid",
-        "sobol": "Sobol",
-        "lhs": "LHS",
-        "ga": "GA (pymoo)",
-        "ax": "Ax (default)",
-        "ax_saasbo": "Ax + SAASBO",
-        "bofire": "BoFire",
-    }
-    NAMES = {
-        "crabnet": "CrabNet v2",
-        "particle_packing": "Particle packing",
-        "fullerenes": "Fullerenes",
-        "suzuki_i": "Suzuki i",
-        "hplc": "HPLC",
-        "oer_plate_3496": "OER plate",
-        "branin": "Branin",
-        "levy": "Levy",
-        "styblinski_tang": "Styblinski-Tang",
-    }
-
-    def long_label(b, sep="\n"):
-        s = BENCHMARKS[b]
-        tags = f"{s['dim']}-D" + (" mixed" if s["choices"] else "") + (", constrained" if s["constraints"] else "")
-        return NAMES[b] + sep + tags.replace(", ", sep if sep == "\n" else ", ")
-
-    palette = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
-    colors, markers = dict(zip(METHODS, palette)), dict(zip(METHODS, "osD^vPXh"))
-    designs = ("random", "grid", "sobol", "lhs")
-    plt.rcParams.update({"font.size": 7, "axes.spines.top": False, "axes.spines.right": False})
-    plt.rcParams.update({"axes.edgecolor": "#666666", "xtick.color": "#666666", "ytick.color": "#666666"})
-    plt.rcParams.update({"axes.labelcolor": "#191919", "text.color": "#191919"})
-    dots = [plt.Line2D([], [], ls="none", marker=markers[m], color=colors[m], ms=4.5, mec="white", mew=0.6, label=LABELS[m]) for m in METHODS]
-    benches = [b for b in BENCHMARKS if b in set(camp["benchmark"])]
-    own = {b: BENCHMARKS[b]["noise"][1] for b in benches}
-
-    def point(axk, x, y, lo, hi, m, ylo):
-        axk.plot([x, x], [max(lo, ylo), max(hi, ylo)], color=colors[m], lw=1.0, solid_capstyle="round")
-        if y >= ylo:
-            axk.plot(x, y, markers[m], color=colors[m], ms=4.5, mec="white", mew=0.6, zorder=3)
-        else:  # off the axis: drawn at the edge with its value
-            axk.plot(x, ylo, markers[m], color=colors[m], ms=4.5, mec="white", mew=0.6, zorder=3)
-            axk.annotate(f"{y:.1f}", (x, ylo), xytext=(0, -5), textcoords="offset points", ha="center", va="top", fontsize=5, color="#666666")
-
-    fig = plt.figure(figsize=(17 / 2.54, 14 / 2.54), constrained_layout=True)
-    top, bottom = fig.subfigures(2, 1, height_ratios=[1.1, 1])
-    ax = top.subplots()
-    YLO = -2.0
-    for i, b in enumerate(benches):
-        r = rankings[(rankings["benchmark"] == b) & (rankings["noise"] == own[b])].set_index("method")
-        for j, m in enumerate(METHODS):
-            if m in r.index:
-                point(ax, i + (j - 3.5) * 0.1, *r.loc[m, ["gain_mean", "gain_ci_lo", "gain_ci_hi"]], m, YLO)
-    ax.axhline(0, color="#666666", lw=0.8, ls=":")
-    ax.axhline(1, color="#666666", lw=0.8, ls=":")
-    ax.set_xticks(range(len(benches)), [long_label(b) for b in benches], fontsize=6.5)
-    ax.set_ylabel("Gain over random search after 50 evaluations\n(0 = median random campaign, 1 = best known)")
-    ax.set_xlim(-0.6, len(benches) - 0.4)
-    ax.set_ylim(YLO - 0.45, 1.15)
-    ax.grid(axis="y", color="#e6e6e6", lw=0.5)
-    ax.set_axisbelow(True)
-    ax.legend(handles=dots, loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=8, frameon=False, handletextpad=0.2, columnspacing=1.0)
-    ax.set_title("(a)", loc="left", fontsize=7)
-
-    axb, axc = bottom.subplots(1, 2, width_ratios=[1, 1.3])
-    sub = agreement[agreement["condition"] == "noisy"]
-    if len(sub):
-        n = len(benches)
-        mat = np.full((n, n), np.nan)
-        for _, r in sub.iterrows():
-            i, j = benches.index(r["benchmark_a"]), benches.index(r["benchmark_b"])
-            mat[j, i] = r["spearman"]
-        from matplotlib.colors import LinearSegmentedColormap
-
-        cmap = LinearSegmentedColormap.from_list("div", ["#ec4647", "#efefef", "#1757ac"])
-        axb.imshow(np.ma.masked_invalid(mat[1:, :-1]), cmap=cmap, vmin=-1, vmax=1)
-        for i in range(1, n):
-            for j in range(i):
-                if np.isfinite(mat[i, j]):
-                    txt = f"{mat[i, j]:.2f}".replace("0.", ".").replace("-", "\u2212")
-                    axb.text(j, i - 1, txt, ha="center", va="center", fontsize=5.5, color="#191919")
-        axb.set_xticks(range(n - 1), [NAMES[b] for b in benches[:-1]], rotation=60, ha="right", fontsize=6)
-        axb.set_yticks(range(n - 1), [NAMES[b] for b in benches[1:]], fontsize=6)
-        axb.spines[:].set_visible(False)
-        axb.tick_params(length=0)
-        methods_used = W.get("noisy", {}).get("methods", METHODS)
-        title = "(b) Agreement of method rankings\n(Spearman correlation"
-        title += f", {len(methods_used)} methods)" if len(methods_used) < len(METHODS) else ")"
-        axb.set_title(title, loc="left", fontsize=7)
-    adaptive = ["ga", "ax", "ax_saasbo", "bofire"]
-    cats = [(b, own[b], "none", NAMES[b]) for b in benches]
-    if "crabnet" in benches:
-        cats.insert(1, ("crabnet", "rank", "gauss", "CrabNet v2,\nuneven minus\nconstant noise"))
-    for i, (b, nz, base, _) in enumerate(cats):
-        r = noise_effect[(noise_effect["benchmark"] == b) & (noise_effect["noise"] == nz) & (noise_effect["baseline"] == base)]
-        r = r.set_index("method")
-        for j, m in enumerate(adaptive):
-            if m in r.index:
-                point(axc, i + (j - 1.5) * 0.17, *r.loc[m, ["difference", "ci_lo", "ci_hi"]], m, -np.inf)
-    axc.axhline(0, color="#666666", lw=0.8, ls=":")
-    if "crabnet" in benches:
-        axc.axvline(1.5, color="#e6e6e6", lw=0.5)
-    axc.set_xticks(range(len(cats)), [c[3] for c in cats], rotation=60, ha="right", fontsize=6)
-    axc.set_ylabel("Change in gain with noise\n(noise-free scores, paired seeds)")
-    axc.grid(axis="y", color="#e6e6e6", lw=0.5)
-    axc.set_axisbelow(True)
-    axc.set_title("(c) Effect of noise on the adaptive methods\n(with noise minus without)", loc="left", fontsize=7)
-    for ext in ("pdf", "png"):
-        fig.savefig(out / f"optimizer_comparison.{ext}", dpi=300)
-    plt.close(fig)
-
-    # convergence on the common scale, one panel per benchmark (own noise model)
-    lines = [plt.Line2D([], [], ls="--" if m in designs else "-", color=colors[m], lw=1.2, label=LABELS[m]) for m in METHODS]
-    curve = ev[ev["noise"] == ev["benchmark"].map(own)].copy()
-    Rk = R.to_dict()
-    curve["gain"] = [(Rk[(b, nz)] - y) / (Rk[(b, nz)] - ref_loss[b]) for b, nz, y in zip(curve["benchmark"], curve["noise"], curve["best_loss"])]
-    fig, axes = plt.subplots(3, 3, figsize=(17 / 2.54, 15 / 2.54), sharex=True, sharey=True, constrained_layout=True)
-    for axk, b in zip(axes.flat, benches):
-        for m in METHODS:
-            c = curve[(curve["benchmark"] == b) & (curve["method"] == m)].groupby("iteration")["gain"].mean()
-            if len(c):
-                axk.plot(c.index, c, "--" if m in designs else "-", color=colors[m], lw=1.2)
-        axk.axhline(0, color="#666666", lw=0.6, ls=":")
-        axk.axhline(1, color="#666666", lw=0.6, ls=":")
-        axk.set_title(long_label(b, sep=", "), fontsize=7)
-        axk.grid(color="#eeeeee", lw=0.5)
-    axes.flat[0].set(ylim=(-3, 1.2), xlim=(1, N_EVAL))
-    for axk in axes[-1]:
-        axk.set_xlabel("Evaluation")
-    for axk in axes[:, 0]:
-        axk.set_ylabel("Gain over random")
-    fig.legend(handles=lines, loc="outside lower center", ncol=8, frameon=False, handlelength=2.2, columnspacing=1.2)
-    for ext in ("pdf", "png"):
-        fig.savefig(out / f"optimizer_convergence.{ext}", dpi=300)
-    plt.close(fig)
-
-    # CrabNet in its own units, as in the submitted Figure 5: (a) best noise-free MAE so
-    # far, mean and standard error over campaigns; (b) after 50 evaluations, one dot per
-    # campaign with the mean and standard error
-    if "crabnet" in benches:
-        fig, (axk, axs) = plt.subplots(1, 2, figsize=(17 / 2.54, 6.8 / 2.54), width_ratios=[1.35, 1], constrained_layout=True)
-        n_used = {}
-        for m in METHODS:
-            c = ev[(ev["benchmark"] == "crabnet") & (ev["noise"] == "rank") & (ev["method"] == m)]
-            c = c.pivot(index="iteration", columns="seed", values="best_loss")
-            if c.shape[1]:
-                mean, se = c.mean(axis=1), c.std(axis=1, ddof=1) / np.sqrt(c.shape[1])
-                axk.plot(c.index, mean, "--" if m in designs else "-", color=colors[m], lw=1.2, label=LABELS[m])
-                axk.fill_between(c.index, mean - se, mean + se, color=colors[m], alpha=0.15, lw=0)
-                n_used[m] = c.shape[1]
-        for axx in (axk, axs):
-            axx.axhline(ref_loss["crabnet"], color="#666666", lw=0.8, ls=":")
-            axx.grid(axis="y", color="#eeeeee", lw=0.5)
-            axx.set_axisbelow(True)
-        axk.set(xlabel="Evaluation", ylabel="Best noise-free MAE so far (eV)", xlim=(1, N_EVAL))
-        full = max(n_used.values())
-        short = [f"{LABELS[m]} {k}" for m, k in n_used.items() if k < full]
-        note = f"{full} campaigns per strategy" + (" (" + ", ".join(short) + ")" if short else "")
-        axk.legend(fontsize=5.5, frameon=False, ncol=2, title=note, title_fontsize=5.5)
-        axk.set_title("(a)", loc="left", fontsize=7)
-        fin = camp[(camp["benchmark"] == "crabnet") & (camp["noise"] == "rank")]
-        jit = np.random.default_rng(1)
-        shown = [m for m in METHODS if m in set(fin["method"])]
-        for j, m in enumerate(shown):
-            y = fin.loc[fin["method"] == m, "final_best"].to_numpy()
-            axs.plot(j + jit.uniform(-0.18, 0.18, len(y)), y, markers[m], color=colors[m], ms=3, alpha=0.6, mec="none")
-            se = y.std(ddof=1) / np.sqrt(len(y)) if len(y) > 1 else 0.0
-            axs.plot([j - 0.3, j + 0.3], [y.mean()] * 2, color="#191919", lw=1.0)
-            axs.plot([j, j], [y.mean() - se, y.mean() + se], color="#191919", lw=1.0)
-        axs.set_xticks(range(len(shown)), [LABELS[m] for m in shown], rotation=45, ha="right")
-        axs.set_ylabel("Best noise-free MAE after 50 (eV)")
-        axs.set_title("(b)", loc="left", fontsize=7)
-        for ext in ("pdf", "png"):
-            fig.savefig(out / f"optimizer_crabnet_convergence.{ext}", dpi=300)
-        plt.close(fig)
+    fig_comparison(out / "optimizer_comparison", rankings, agreement, noise_effect)
+    fig_convergence(out / "optimizer_convergence", ev, R.to_dict(), ref_loss)
+    if "crabnet" in set(camp["benchmark"]):
+        fig_crabnet(out / "optimizer_crabnet_convergence", ev, camp, ref_loss)
 
 elif mode == "collect_mfmo":
     # Multi-fidelity: a campaign's score after each evaluation is the noise-free MAE at
@@ -1541,12 +1641,6 @@ elif mode == "collect_mfmo":
     # deposited sets' front plus 10% of its range, so it does not depend on the
     # campaigns. Intervals: 95% bootstrap over seeds (2,000 resamples, the same resamples
     # for every strategy), paired by seed for differences.
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    import matplotlib.ticker
-
     out = Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
     rows = results()
@@ -1635,11 +1729,6 @@ elif mode == "collect_mfmo":
     mo = ev[ev["test"] == "crabnet_mo"].reset_index(drop=True)
     mo["log10_runtime"] = np.log10(mo["noise_free_runtime_s"])
 
-    def front(F):
-        """Non-dominated rows of F, both columns minimized, sorted by the first."""
-        F = F[np.lexsort((F[:, 1], F[:, 0]))]
-        return F[F[:, 1] < np.minimum.accumulate(np.r_[np.inf, F[:-1, 1]])]
-
     def hv2(F, ref):
         """Hypervolume dominated by the rows of F (minimized) up to ref."""
         F = F[(F[:, 0] < ref[0]) & (F[:, 1] < ref[1])]
@@ -1689,51 +1778,39 @@ elif mode == "collect_mfmo":
     print(json.dumps({k: info[k] for k in ("budget_B_s", "median_runtime_s_train_frac_1", "hv_reference_point", "best_front_hypervolume", "best_front_points")}, default=float))
 
     # ------------------------------------------------------------------- figure
-    LABELS = {"random": "Random", "sobol": "Sobol", "nsga2": "NSGA-II (pymoo)", "bofire": "BoFire, train_frac = 1"}
-    LABELS |= {"bofire_mf": "BoFire multi-fidelity", "hyperband": "Hyperband (Optuna)", "bofire_mobo": "BoFire MOBO"}
-    LABELS |= {"tpe_hyperband": "TPE + Hyperband (Optuna)", "screen": "Screening at 1/9, then 1"}
-    colors = {"random": "#257de0", "sobol": "#00b894", "nsga2": "#ee7fac", "bofire": "#ec4647"}
-    colors |= {"bofire_mf": "#6a4ce2", "hyperband": "#f2a600", "bofire_mobo": "#ec4647", "tpe_hyperband": "#00a3a3"}
-    colors |= {"screen": "#4d4d4d"}
-    plt.rcParams.update({"font.size": 7, "axes.spines.top": False, "axes.spines.right": False})
-    plt.rcParams.update({"axes.edgecolor": "#666666", "xtick.color": "#666666", "ytick.color": "#666666"})
-    plt.rcParams.update({"axes.labelcolor": "#191919", "text.color": "#191919"})
-    fig, (axa, axb) = plt.subplots(1, 2, figsize=(17 / 2.54, 7 / 2.54), constrained_layout=True)
-    # strategies whose 20 campaigns are complete; the tables also list the others
-    n_mf = camp_mf.groupby("method").size()
-    for m, c in curves.groupby("method", sort=False):
-        if n_mf[m] < N_SEEDS:
-            continue
-        ls = "--" if m == "random" else "-"
-        axa.plot(c["gpu_hours"], c["mean"], ls, color=colors[m], lw=1.2, label=LABELS[m])
-        axa.fill_between(c["gpu_hours"], c["mean"] - c["se"], c["mean"] + c["se"], color=colors[m], alpha=0.15, lw=0)
-    axa.axhline(REF_MAE, color="#666666", lw=0.8, ls=":")
-    # the first recommendations of the BoFire campaigns (up to 0.9 eV) run off the top
-    axa.set(xlabel="A100 GPU hours spent", ylabel="Noise-free MAE at train_frac = 1\nof the recommended set (eV)", xlim=(0, B / 3600), ylim=(REF_MAE - 0.012, REF_MAE + 0.208))
-    axa.grid(axis="y", color="#eeeeee", lw=0.5)
-    axa.set_axisbelow(True)
-    axa.legend(fontsize=5.5, frameon=False, title=f"{N_SEEDS} campaigns per strategy", title_fontsize=5.5)
-    axa.set_title("(a) Multi-fidelity, same GPU time", loc="left", fontsize=7)
-    # fronts as steps in order of increasing runtime (front() sorts by MAE)
-    axb.step(10 ** best[::-1, 1], best[::-1, 0], where="post", color="#b3b3b3", lw=2.0, label="Best known front")
-    hv_mean = sum_mo.set_index("method")["mean"]
-    n_mo = camp_mo.groupby("method").size()
-    for m in [m for m in MFMO["crabnet_mo"] if n_mo.get(m, 0) == N_SEEDS]:
-        cm = camp_mo[camp_mo["method"] == m]
-        g = mo[mo["campaign"] == cm.sort_values(["hv_norm", "seed"]).index[(len(cm) - 1) // 2]]  # lower median
-        F = front(g[["noise_free", "log10_runtime"]].to_numpy())
-        axb.plot(g["noise_free_runtime_s"], g["noise_free"], "o", color=colors[m], ms=1.8, alpha=0.35, mec="none")
-        ls = "--" if m in ("random", "sobol") else "-"
-        axb.step(10 ** F[::-1, 1], F[::-1, 0], ls, where="post", color=colors[m], lw=1.1, marker="o", ms=2.5, mec="white", mew=0.4, label=f"{LABELS[m]} (mean HV {hv_mean[m]:.2f})")
-    axb.set_xscale("log")
-    xlim = (10 ** best[:, 1].min() / 1.15, 10 ** ref[1])
-    axb.set(xlim=xlim, ylim=(best[:, 0].min() - 0.01, ref[0]))
-    axb.set_xticks([t for t in (10, 20, 50, 100, 200, 500, 1000) if xlim[0] <= t <= xlim[1]])
-    axb.xaxis.set_major_formatter(matplotlib.ticker.ScalarFormatter())
-    axb.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
-    axb.set(xlabel="A100 runtime (s)", ylabel="MAE (eV)")
-    axb.legend(fontsize=5.5, frameon=True, framealpha=0.9, edgecolor="none")
-    axb.set_title(f"(b) Multi-objective, {N_EVAL_MO} evaluations: median campaign", loc="left", fontsize=7)
-    for ext in ("pdf", "png"):
-        fig.savefig(out / f"crabnet_mf_mo.{ext}", dpi=300)
-    plt.close(fig)
+    fig_mfmo(out / "crabnet_mf_mo", curves, camp_mf, camp_mo, sum_mo, mo, best, ref, B, REF_MAE)
+
+elif mode == "plot":
+    # Redraw the figures from the committed results into FIG_DIR, under the names the
+    # paper uses. The evaluations are scored as in collect: a failed campaign keeps its
+    # best value up to N_EVAL.
+    res, fig_dir = Path(sys.argv[2]), Path(sys.argv[3])
+    camp = pd.read_csv(res / "campaigns.csv")
+    sign = {b: 1.0 if s["minimize"] else -1.0 for b, s in BENCHMARKS.items()}
+    refs = pd.read_csv(res / "references.csv")
+    ref_loss = {b: sign[b] * v for b, v in zip(refs["benchmark"], refs["reference"])}
+    R = camp[camp["method"] == "random"].groupby(["benchmark", "noise"])["best_loss"].median().to_dict()
+    ev = pd.read_csv(res / "evaluations.csv.gz")
+    ev["campaign"] = ev["benchmark"] + "/" + ev["noise"] + "/" + ev["method"] + "/" + ev["seed"].astype(str)
+    last = ev.groupby("campaign")["iteration"].max()
+    failed = json.loads((res / "summary.json").read_text())["failed_campaigns"]
+    fill = [{"campaign": k, "iteration": i} for k in failed for i in range(int(last[k]) + 1, N_EVAL + 1)]
+    if fill:
+        ev = pd.concat([ev, pd.DataFrame(fill)], ignore_index=True).sort_values(["campaign", "iteration"], ignore_index=True)
+    ev[["benchmark", "noise", "method", "seed"]] = ev["campaign"].str.split("/", expand=True)
+    ev["seed"] = ev["seed"].astype(int)
+    ev["loss"] = ev["benchmark"].map(sign) * ev["noise_free"]
+    ev["best_loss"] = ev["loss"].fillna(np.inf).groupby(ev["campaign"]).cummin().replace(np.inf, np.nan)
+    fig_comparison(fig_dir / "optimizer_comparison", pd.read_csv(res / "rankings.csv"), pd.read_csv(res / "agreement.csv"),
+                   pd.read_csv(res / "noise_effect.csv"))  # fmt: skip
+    fig_convergence(fig_dir / "optimizer_convergence", ev, R, ref_loss)
+    fig_crabnet(fig_dir / "optimizer_crabnet_convergence", ev, camp, ref_loss)
+    mo = pd.read_csv(res / "crabnet_mf_mo_evaluations.csv.gz", usecols=["test", "noise", "method", "seed", "iteration", "noise_free", "noise_free_runtime_s"])
+    mo = mo[mo["test"] == "crabnet_mo"].reset_index(drop=True)
+    mo["campaign"] = mo["test"] + "/" + mo["noise"] + "/" + mo["method"] + "/" + mo["seed"].astype(str)
+    mo["log10_runtime"] = np.log10(mo["noise_free_runtime_s"])
+    info = json.loads((res / "crabnet_mf_mo.json").read_text())
+    ref = np.array([info["hv_reference_point"]["mae_eV"], info["hv_reference_point"]["log10_runtime_s"]])
+    fig_mfmo(fig_dir / "optimizer_crabnet_mf_mo", pd.read_csv(res / "crabnet_mf_curves.csv"), pd.read_csv(res / "crabnet_mf_campaigns.csv", index_col=0),
+             pd.read_csv(res / "crabnet_mo_campaigns.csv", index_col=0), pd.read_csv(res / "crabnet_mo_summary.csv"), mo,
+             pd.read_csv(res / "crabnet_mo_best_front.csv").to_numpy(), ref, info["budget_B_s"], info["reference_mae_eV"])  # fmt: skip
