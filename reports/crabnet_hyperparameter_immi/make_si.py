@@ -325,6 +325,11 @@ for name, n, cats, con, objs in TIERS:
             ", ".join(tt(m) for m in mapped), len(unmapped),
         ]
     )  # fmt: skip
+tier_maps = {name: set(np.random.default_rng(50).choice(list(USER_RANGES), size=n, replace=False)) for name, n, *_ in TIERS}
+put("tiers_scalers_both", sum({"emb_scaler", "pos_scaler"} <= s for s in tier_maps.values()))
+put("tiers_scalers_none", sum(not ({"emb_scaler", "pos_scaler"} & s) for s in tier_maps.values()))
+put("tiers_betas_both", sum({"betas1", "betas2"} <= s for s in tier_maps.values()))
+put("tiers_trainfrac", sum("train_frac" in s for s in tier_maps.values()))
 table(
     "tiers",
     "@{}l c c l >{\\raggedright\\arraybackslash}p{0.13\\linewidth} >{\\raggedright\\arraybackslash}p{0.36\\linewidth} c@{}",
@@ -366,6 +371,9 @@ for key, X in [
     put(f"nn_{key}_median", np.median(dist), "{:.3f}")
     put(f"nn_{key}_n", len(X))
 put("nn_ratio", np.median(nn["sobol"]) / np.median(nn["deposited"]), "{:.0f}")
+kd = set(pd.util.hash_pandas_object(design[NUM].astype(float).round(8), index=False))
+ks_ = pd.util.hash_pandas_object(sets[NUM].astype(float).round(8), index=False)
+put("regen_matches", int(ks_.isin(kd).sum()))
 ks = {n: stats.ks_2samp(sets[n], design.loc[design["kept_in_param_df"], n]).statistic for n in NUM}
 put("ks_design_median", np.median(list(ks.values())), "{:.3f}")
 put("ks_design_max", max(ks.values()), "{:.3f}")
@@ -706,8 +714,8 @@ na = json.loads((REV / "analysis/noise_ablation_summary.json").read_text())
 put("abl_train_sets", na["design"]["n_train_groups"])
 put("abl_test_sets", na["design"]["n_test_groups"])
 put("abl_test_runs", na["design"]["n_test_runs"])
-LABEL = {"m1": "M1, rank-conditioned", "m1_support": "M1, ranks on [0.2, 1]", "m1_recentered": "M1, recentered",
-         "m2": "M2, constant Gaussian", "m3": "M3, heteroskedastic Gaussian"}  # fmt: skip
+LABEL = {"m1": "M1 rank-conditioned", "m1_support": "M1 ranks on [0.2, 1]", "m1_recentered": "M1 recentered",
+         "m2": "M2 constant Gaussian", "m3": "M3 heterosk.\\ Gaussian"}  # fmt: skip
 rows = []
 for m_, lab in LABEL.items():
     row = [lab]
@@ -718,7 +726,7 @@ for m_, lab in LABEL.items():
 table(
     "noisemodels",
     "@{}lrrrrrr@{}",
-    ["Model", "MAE CRPS (eV)", "cov.\\ 80\\%", "cov.\\ 90\\%", "Runtime CRPS (s)", "cov.\\ 80\\%", "cov.\\ 90\\%"],
+    ["Model", "MAE CRPS (eV)", "80\\%", "90\\%", "Runtime CRPS (s)", "80\\%", "90\\%"],
     rows,
 )
 for o in ["mae", "runtime"]:
@@ -831,6 +839,239 @@ for o in ["mae", "rmse"]:
     put(f"cpu_{o}_sd", d_.std(ddof=1), "{:.3f}")
     put(f"cpu_{o}_rep_sd", np.std(rep_, ddof=1), "{:.3f}")
     put(f"cpu_{o}_rho", stats.spearmanr(bo["cpu"], bo["a100"]).statistic, "{:.3f}")
+
+# %% S-7 surrogates
+import joblib  # noqa: E402
+from sklearn.base import clone  # noqa: E402
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score  # noqa: E402
+
+mono = joblib.load(deposited("v3", "surrogate_models_hgbr_mono.pkl"))
+rows = []
+for o in ["mae", "rmse", "runtime", "model_size"]:
+    m_ = mono[o]
+    inner = m_.regressor_ if hasattr(m_, "regressor_") else m_
+    pr = inner.get_params()
+    cst = pr["monotonic_cst"] or {}
+    rows.append(
+        [
+            tt(o), f"{pr['learning_rate']:.4f}", pr["max_iter"], pr["max_leaf_nodes"] or "none", pr["min_samples_leaf"],
+            ", ".join(f"{tt(k)} {'+' if v > 0 else '$-$'}" for k, v in cst.items()) or "none",
+            "log" if hasattr(m_, "regressor") else "none", inner.n_features_in_,
+        ]
+    )  # fmt: skip
+table(
+    "surrsettings",
+    "@{}lrrrrlcr@{}",
+    ["Output", "Learn.\\ rate", "Iter.", "Max.\\ leaves", "Min.\\ leaf", "Monotone in", "Target", "Inputs"],
+    rows,
+)
+put("mono_random_state", mono["mae"].get_params()["random_state"])
+
+cv = pd.read_parquet(DATA / "cv_heldout.parquet")
+assert (cv["run_id"].to_numpy() == v2["run_id"].to_numpy()).all()
+sel = json.loads((REV / "paired_fidelity/selection_result.json").read_text())
+comp = json.loads((REV / "paired_fidelity/surrogate_comparison.json").read_text())
+comp4252 = json.loads((REV / "paired_fidelity/surrogate_comparison_4252.json").read_text())
+acc = pd.read_csv(REV / "analysis/surrogate_heldout_accuracy.csv")
+acc = acc[acc["data"] == "v2"].set_index(["method", "output"])
+set_mean_mae = v2.groupby("set_id")["mae"].mean()
+best_sets = set_mean_mae.index[set_mean_mae <= set_mean_mae.quantile(0.1)]
+rows = []
+held = {}
+UNITS = {"mae": "eV", "rmse": "eV", "runtime": "s", "model_size": "parameters"}
+for name, o in [("mae", "mae"), ("rmse", "rmse"), ("runtime", "runtime"), ("runtime_seconds", "runtime"), ("model_size", "model_size")]:
+    rowsel = cv[f"fold_{name}"] >= 0
+    y = v2.loc[rowsel, o].to_numpy()
+    pred = cv.loc[rowsel, f"pred_{name}"].to_numpy().astype(float)
+    fold = cv.loc[rowsel, f"fold_{name}"].to_numpy()
+    base = np.empty_like(y)
+    for i in range(5):
+        base[fold == i] = y[fold != i].mean()
+    h = {
+        "mae": mean_absolute_error(y, pred), "rmse": np.sqrt(mean_squared_error(y, pred)), "r2": r2_score(y, pred),
+        "base_mae": mean_absolute_error(y, base), "base_r2": r2_score(y, base), "n": len(y),
+    }  # fmt: skip
+    if o == "mae":
+        inb = v2.loc[rowsel, "set_id"].isin(best_sets).to_numpy()
+        h["best10"] = mean_absolute_error(y[inb], pred[inb])
+    held[name] = h
+    f = {"eV": "{:.4f}", "s": "{:.1f}", "parameters": "{:,.0f}"}[UNITS[o]]
+    for k in ["mae", "rmse", "base_mae"]:
+        put(f"cv_{name}_{k}", h[k], f)
+    put(f"cv_{name}_r2", h["r2"], "{:.3f}")
+    put(f"cv_{name}_base_r2", h["base_r2"], "{:.4f}")
+    put(f"cv_{name}_n", h["n"])
+    if name == "runtime_seconds":
+        continue
+    label = {"mae": "MAE (eV)", "rmse": "RMSE (eV)", "runtime": "Runtime (s)", "model_size": "Model size (parameters)"}[o]
+    r_rf, r_hg = acc.loc[("rf", o)], acc.loc[("hgbr", o)]
+    rows.append(
+        [
+            label, f.format(h["base_mae"]), f.format(r_rf["mae"]), f.format(r_hg["mae"]), f.format(h["mae"]),
+            f"{r_rf['r2']:.3f}", f"{r_hg['r2']:.3f}", f"{h['r2']:.3f}",
+        ]
+    )  # fmt: skip
+table(
+    "heldout",
+    "@{}lrrrrrrr@{}",
+    ["Output", "Mean", "RF", "GB", "Monotone", "$R^2$ RF", "$R^2$ GB", "$R^2$ mono."],
+    rows,
+)
+put("cv_mae_best10", held["mae"]["best10"], "{:.4f}")
+assert abs(held["mae"]["mae"] - sel["criteria"]["hgbr_mono"]["1_heldout_all"]) < 5e-4
+put("sel_crit1_mono", sel["criteria"]["hgbr_mono"]["1_heldout_all"], "{:.4f}")
+
+# the runtime model fit on seconds, on all A100 runs, at the deposited sets
+sec_path = DATA / "runtime_seconds_at_sets.parquet"
+Xs = sets.reset_index().copy()
+Xs["bias"] = Xs["bias"].astype(int)
+Xs["use_RobustL1"] = (Xs["criterion"] == "RobustL1").astype(int)
+for prop in ["magpie", "mat2vec", "onehot"]:
+    Xs[f"elem_prop_{prop}"] = (Xs["elem_prop"] == prop).astype(int)
+Xs["runtime_rank"] = 0.5
+cols_rt = FEATURES + ["runtime_rank"]
+if not sec_path.exists():
+    tr = v2[v2["gpu"] == A100].copy()
+    tr["bias"] = tr["bias"].astype(int)
+    tr["use_RobustL1"] = (tr["criterion"] == "RobustL1").astype(int)
+    for prop in ["magpie", "mat2vec", "onehot"]:
+        tr[f"elem_prop_{prop}"] = (tr["elem_prop"] == prop).astype(int)
+    msec = clone(mono["runtime"].regressor).fit(tr[cols_rt], tr["runtime"])
+    out = {}
+    for f_, tf in [("19", 1 / 9), ("1", 1.0)]:
+        out[f"pred_{f_}"] = msec.predict(Xs[cols_rt].assign(train_frac=tf))
+    pd.DataFrame(out).to_parquet(sec_path, index=False)
+secp = pd.read_parquet(sec_path)
+rt_min = v2.loc[v2["gpu"] == A100, "runtime"].min()
+put("rt_min_measured", rt_min, "{:.1f}")
+put("sec_below_min_share", (secp["pred_19"] < rt_min).mean(), lambda x: f"{100 * x:.0f}\\%")
+put("sec_min_19", secp["pred_19"].min(), "{:.0f}")
+put("sec_negative_share", (secp["pred_19"] < 0).mean(), lambda x: f"{100 * x:.1f}\\%")
+logp = {f_: mono["runtime"].predict(Xs[cols_rt].assign(train_frac=tf)) for f_, tf in [("19", 1 / 9), ("1", 1.0)]}
+put("log_min_19", logp["19"].min(), "{:.1f}")
+put("log_min_1", logp["1"].min(), "{:.1f}")
+put("crit6_sel_mono", sel["criteria"]["hgbr_mono"]["6_runtime_log10"], "{:.3f}")
+put("crit6_4252_mono", comp4252["criteria"]["hgbr_mono"]["6_runtime_log10"], "{:.3f}")
+put("crit6_4252_hgbr", comp4252["criteria"]["hgbr"]["6_runtime_log10"], "{:.3f}")
+put("crit6_4252_rf", comp4252["criteria"]["rf"]["6_runtime_log10"], "{:.3f}")
+for k_ in ["rf", "hgbr", "hgbr_mono"]:
+    put(f"ranksum_sel_{k_}", sel["rank_sum"][k_], "{:.0f}")
+    put(f"ranksum_all_{k_}", comp["rank_sum"][k_], "{:.0f}")
+    put(f"ranksum_4252_{k_}", comp4252["rank_sum"][k_], "{:.0f}")
+nz = comp["details"]["hgbr_mono"]["noise"]
+for g_ in ["random", "good"]:
+    for f_ in ["1/9", "1/3", "1"]:
+        r_ = nz[f"{g_} {f_}"]["surrogate_eV"] / nz[f"{g_} {f_}"]["measured_eV"]
+        put(f"noise_ratio_{g_}_{f_.replace('/', '')}", r_, "{:.1f}")
+# the seven criteria on the three scorings
+CRIT = [
+    ("1_heldout_all", "1. Held-out MAE error, all runs (eV)", "{:.4f}"),
+    ("2_heldout_best10pct", "2. Held-out MAE error, best 10\\% of sets (eV)", "{:.4f}"),
+    ("3_paired_values_random", "3. MAE error, paired random sets (eV)", "{:.4f}"),
+    ("4_paired_values_good_not_own", "4. MAE error, good sets picked by the other (eV)", "{:.4f}"),
+    ("5_rankings_across_fidelities", "5. Ranking across fidelities", "{:.3f}"),
+    ("6_runtime_log10", "6. Runtime ($\\log_{10}$ s)", "{:.3f}"),
+    ("7_noise_log_ratio", "7. Noise (log ratio)", "{:.3f}"),
+]
+rows = []
+for key, lab, f in CRIT:
+    row = [lab]
+    for res in [sel, comp]:
+        row += [f.format(res["criteria"][m__][key]) for m__ in ["rf", "hgbr", "hgbr_mono"]]
+    rows.append(row)
+rows.append("\\midrule")
+rows.append(["Rank sum"] + [f"{res['rank_sum'][m__]:.0f}" for res in [sel, comp] for m__ in ["rf", "hgbr", "hgbr_mono"]])
+table(
+    "criteria",
+    "@{}lrrrrrr@{}",
+    ["", "\\multicolumn{3}{c}{" + f"{sum(sel['n_sets_complete'].values())}" + " sets, rule}", "\\multicolumn{3}{c}{4,500 A100 runs}"],
+    [["Criterion", "RF", "GB", "Mono.", "RF", "GB", "Mono."]] + rows,
+)
+
+
+def md_to_latex(text):
+    out, items, para = [], [], []
+
+    def inline(s):
+        s = s.replace("%", "\\%").replace("&", "\\&")
+        parts = s.split("`")
+        return "".join(p.replace("_", "\\_") if i % 2 == 0 else tt(p) for i, p in enumerate(parts))
+
+    def flush():
+        if para:
+            out.append(inline(" ".join(para)) + "\n")
+            para.clear()
+
+    lines = text.splitlines()
+    k = 0
+    while k < len(lines):
+        s = lines[k]
+        if s.startswith("# "):
+            k += 1
+            continue
+        if s.startswith("## "):
+            flush()
+            out.append(f"\\paragraph{{{inline(s[3:])}}}")
+        elif s.startswith("|"):
+            flush()
+            rows_ = []
+            while k < len(lines) and lines[k].startswith("|"):
+                cells = [c.strip() for c in lines[k].strip("|").split("|")]
+                if not set("".join(cells)) <= set("-: "):
+                    rows_.append(cells)
+                k += 1
+            out.append("\\begin{tabular}{@{}l>{\\raggedright\\arraybackslash}p{0.75\\linewidth}@{}}\\toprule")
+            out.append(" & ".join(f"\\textbf{{{inline(c)}}}" for c in rows_[0]) + " \\\\\\midrule")
+            out += [" & ".join(inline(c) for c in r) + " \\\\" for r in rows_[1:]]
+            out.append("\\bottomrule\\end{tabular}\n")
+            continue
+        elif re.match(r"\d+\. ", s):
+            flush()
+            item = [s.split(". ", 1)[1]]
+            k += 1
+            while k < len(lines) and lines[k].startswith("   "):
+                item.append(lines[k].strip())
+                k += 1
+            items.append(inline(" ".join(item)))
+            if k >= len(lines) or not re.match(r"\d+\. ", lines[k]):
+                out.append("\\begin{enumerate}\n" + "\n".join(f"\\item {i}" for i in items) + "\n\\end{enumerate}")
+                items.clear()
+            continue
+        elif not s.strip():
+            flush()
+        else:
+            para.append(s.strip())
+        k += 1
+    flush()
+    return "\n".join(out) + "\n"
+
+
+(SI / "selection_rule.tex").write_text(md_to_latex((REV / "paired_fidelity/selection_rule.md").read_text()))
+
+fig, axs = plt.subplots(1, 4, figsize=(7.0, 1.95))
+for ax, (name, o, lab, logs) in zip(
+    axs,
+    [("mae", "mae", "MAE (eV)", False), ("rmse", "rmse", "RMSE (eV)", False), ("runtime", "runtime", "runtime (s)", True),
+     ("model_size", "model_size", "model size", True)],
+):  # fmt: skip
+    rowsel = cv[f"fold_{name}"] >= 0
+    y = v2.loc[rowsel, o].to_numpy()
+    pred = cv.loc[rowsel, f"pred_{name}"].to_numpy().astype(float)
+    if logs:
+        y, pred = np.log10(y), np.log10(np.clip(pred, 1, None))
+    lo_, hi_ = np.quantile(np.r_[y, pred], [0.0005, 0.9995])
+    ax.hexbin(y, pred, gridsize=45, bins="log", cmap="Blues", mincnt=1, extent=(lo_, hi_, lo_, hi_), linewidths=0)
+    ax.plot([lo_, hi_], [lo_, hi_], color=GREY, lw=0.8, ls="--")
+    ax.set_xlim(lo_, hi_)
+    ax.set_ylim(lo_, hi_)
+    ax.set_aspect("equal")
+    h = held[name]
+    ax.set_title(f"{lab}, R$^2$ {h['r2']:.3f}", fontsize=7)
+    ax.set_xlabel(("log$_{10}$ measured" if logs else "measured"), fontsize=7)
+    if ax is axs[0]:
+        ax.set_ylabel("held-out prediction", fontsize=7)
+fig.savefig(SI / "fig_parity.pdf")
+plt.close(fig)
 
 # %% write values
 (SI / "values.json").write_text(json.dumps(V, indent=1, sort_keys=True) + "\n")

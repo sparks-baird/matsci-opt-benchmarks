@@ -1,0 +1,27 @@
+Written on 2026-12-31 before any paired-run result was analyzed and before any optimizer campaign was run on a new surrogate. The rule is applied once, to the paired runs that are finished when it is applied, and its result decides the surrogate used for the paper. Optimizer results play no part in it.
+
+\paragraph{Candidates}
+All are fit on the 173,203 version 2 runs only (no paired runs), on the 26 inputs plus the percentile rank, as in the released files.
+
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.75\linewidth}@{}}\toprule
+\textbf{Name} & \textbf{Model} \\\midrule
+\texttt{rf} & released v2 random forest (\texttt{surrogate\_models.pkl} of the version 2 Zenodo record) \\
+\texttt{hgbr} & released v2 gradient boosting (\texttt{surrogate\_models\_hgbr\_opt.pkl} of the same record) \\
+\texttt{hgbr\_mono} & the released gradient boosting settings, with MAE and RMSE constrained to decrease and runtime to increase with \texttt{train\_frac}, and each output to increase with its own percentile rank \\
+\bottomrule\end{tabular}
+
+\paragraph{Criteria (MAE is the objective of the campaigns; lower is better for each)}
+MAE criteria use every finished paired run (A100 or, while the A100s are taken by their owners, CPU nodes with the same code and environment); runtime uses the A100 runs only.
+
+\begin{enumerate}
+\item Held-out error over the whole space: mean absolute error of predicted MAE over all v2 runs, \texttt{GroupKFold(5)} by hyperparameter set (the folds of \texttt{fit\_surrogates\_v2.py}).
+\item Held-out error among the best sets: the same, over the runs of the best 10\% of sets by measured set-mean MAE.
+\item Paired runs, values: mean absolute error between the predicted MAE (rank 0.5) and the measured mean of the repeats, over the random group and the three fidelities.
+\item Paired runs, values among good sets: the same over the good sets that the candidate did not pick, since a surrogate's own picks are biased against it (winner's curse): \texttt{rf} on the 125 sets picked by \texttt{hgbr}, and \texttt{hgbr} and \texttt{hgbr\_mono} on the 125 sets picked by \texttt{rf}.
+\item Paired runs, rankings across fidelities: mean absolute difference between the measured and the surrogate's Spearman correlation of set-mean MAE at \texttt{train\_frac} = 1/9 and 1/3 with that at 1, in the random group and in the good group (four correlations). The surrogate's correlation is computed like the measured one, from one random-rank draw per measured run, averaged over 50 simulations.
+\item Paired runs, runtime: mean absolute error of log10 runtime over the A100 runs.
+\item Paired runs, noise: mean absolute log ratio of the surrogate's to the measured median within-set standard deviation of MAE, per group (random, good) and fidelity (six ratios), over sets with at least two repeats. The surrogate's standard deviation comes from random-rank draws, one per measured run.
+\end{enumerate}
+\paragraph{Rule}
+Rank the candidates on each criterion (1 = best) and add the ranks. The lowest sum wins. If the published \texttt{hgbr} is within 1 of the lowest sum, choose \texttt{hgbr}, since it needs no new surrogate file; otherwise, on a tie, prefer \texttt{rf}, then \texttt{hgbr\_mono}.
+
