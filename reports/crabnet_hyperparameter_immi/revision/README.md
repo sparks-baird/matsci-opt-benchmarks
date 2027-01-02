@@ -79,7 +79,7 @@ excludes 0 (`noise_effect.csv`, baseline `gauss`).
 | `response-to-reviewers.tex` (+ `.pdf`) | Point-by-point response to the editor and the three reviewers. |
 | `../supplementary.tex` (+ `.pdf`) | Supplementary Information (IMMI electronic supplementary material): S-numbered sections, figures, tables and equations, cross-referenced with the manuscript through `xr-hyper`. |
 | `../make_si.py`, `../si/` | Writes every table, figure and number of the Supplementary Information into `../si/` from committed and deposited files (usage in its header). |
-| `../ai-history/` | Part 2 of the supplementary PDF: the history of the AI prompts and posted outputs, built from HTML (its own README), and the AI-use statements of Section 2.6, the declaration, the acknowledgment and SI Section S-12. |
+| `../ai-history/` | Part 2 of the supplementary PDF: the history of the AI prompts and posted outputs, built from HTML (its own README), and the AI-use statements of Section 2.6, the acknowledgment and SI Section S-12. |
 | `../make_esm.py`, `../ESM_1.pdf` | Joins Part 1 (`../supplementary.pdf`) and Part 2 (`../ai-history/ai-history.pdf`) into the one supplementary PDF, with one contents list, continuous page numbers and working links. |
 | `analysis/heldout_cluster/` | Held-out error of the three candidate surrogates with near neighbors kept out of training (`scripts/crabnet_hyperparameter/heldout_by_cluster.py`): the 400 k-means clusters of the sets, per-run predictions, the buffer check and `summary.json`; the same model with scikit-learn's default tree size and 300 iterations, with and without the monotone constraints (`set/`, `cluster/`, `paired/`), the ten candidates of the original settings search scored by cluster (`search/mae.csv`), and the selection rule with the default models added (`selection_defaults.json`, from `paired_fidelity.py surrogates`). |
 | `manuscript_v0_submitted.tex` (+ `.pdf`) | Submitted version, latexdiff baseline. |
@@ -98,14 +98,13 @@ Merge this pull request first: Section 6 and Section 2.5 of the manuscript, and 
 the Zenodo record, cite scripts and files that are only on this branch until then. The
 `upload/` folder is built from the final files; rebuild it only after an edit, in the order
 given under "Common tasks" (the SI and `ESM_1.pdf` first, then
-`bash make-tracked-changes.sh && bash make-upload-folder.sh`). Section 2.6 and the declaration
-of AI use are in the authors' wording, and Part 2 of `ESM_1.pdf` keeps the editor's and
+`bash make-tracked-changes.sh && bash make-upload-folder.sh`). Section 2.6 is in the authors' wording, and Part 2 of `ESM_1.pdf` keeps the editor's and
 reviewers' comments where prompts and outputs quote them (rows S015, S018, S044 and S057), as
 the authors decided. IMMI limits Technical Articles, including Data
 Descriptors, to 8,000 words and the abstract to 150 to 250 words, without saying what counts.
-Sections 1 to 6 with the figure and table captions have 7,748 words (TeXcount, `texcount
+Sections 1 to 6 with the figure and table captions have 7,313 words (TeXcount, `texcount
 -sub=section -nobib manuscript.tex`: text, headings and captions, without inline math), and the
-abstract has 235. Then, in Editorial Manager:
+abstract has 223. Then, in Editorial Manager:
 
 1. Open the submission under "Submissions Needing Revision" and choose "Revise Submission".
    Editorial Manager lists Xavier Zaitzeff as the corresponding author, while the manuscript

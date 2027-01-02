@@ -11,6 +11,7 @@ Run from the repository root after ``make_si.py``::
 
     python reports/crabnet_hyperparameter_immi/revision/check_si_numbers.py
 """
+import binascii
 import hashlib
 import json
 import re
@@ -189,7 +190,7 @@ for k_ in ["cpu_mae_mean", "cpu_mae_se", "cpu_mae_sd", "cpu_mae_rep_sd", "cpu_ma
 stated("held-out error of MAE", "cv_mae_mae", "{:.3f}~eV for MAE", ms)
 stated("held-out error of RMSE", "cv_rmse_mae", "{:.3f}~eV for RMSE", ms)
 stated("rank sum at selection, monotone", "ranksum_sel_hgbr_mono", "rank sum of {:.0f}", ms)
-stated("rank sum at selection, gradient boosting", "ranksum_sel_hgbr", "against {:.0f} for the published", ms)
+stated("rank sum at selection, gradient boosting", "ranksum_sel_hgbr", "against {:.0f} for the version 2 gradient boosting", ms)
 stated("noise ratio, random sets at 1", "noise_ratio_random_1", "{:.1f} times the measured", ms)
 stated("noise ratio, good sets at 1", "noise_ratio_good_1", "{:.1f} times for good sets", ms)
 in_si("noise ratio, random sets at 1/9", "noise_ratio_random_19")
@@ -197,40 +198,35 @@ in_si("median runtime at full fidelity", "mf_median_rt")
 stated("budget of the multi-fidelity test", "mf_B_h", "{:.1f} GPU hours", ms)
 stated("CrabNet reference value", "ref_crabnet", "{:.3f}~eV", ms)
 
-# held-out error with near neighbors kept out (Sections 2.5 and 4, Table 1, Usage Notes, letter)
-stated("nearest training set, split by set", "hc_nn_set_median", "(median distance {:.3f};", ms)
-stated("nearest training set, split by cluster", "hc_nn_cluster_median", "nearest training set {:.2f})", ms)
+# held-out error with near neighbors kept out (Section 4, Usage Notes, letter; the details are in the SI)
+in_si("nearest training set, split by set", "hc_nn_set_median")
+in_si("nearest training set, split by cluster", "hc_nn_cluster_median")
 in_si("paired random sets to nearest deposited set", "hc_nn_paired_random_median")
-stated("cluster split, MAE, monotone", "hc_cluster_hgbr_mono_mae", "gives {:.3f}~eV for MAE", ms)
-stated("cluster split, runtime, monotone", "hc_cluster_hgbr_mono_runtime", "{:.1f}~s for runtime ($R^2$", ms)
+stated("cluster split, MAE, monotone", "hc_cluster_hgbr_mono_mae", "the errors are {:.3f}~eV,", ms)
+stated("cluster split, runtime, monotone", "hc_cluster_hgbr_mono_runtime", "and {:.1f}~s ($R^2$ = 0.92", ms)
 stated("paired random sets, MAE, monotone", "hc_paired_hgbr_mono_mae", "design ({:.3f}~eV,", ms)
 stated("paired random sets, runtime, monotone", "hc_paired_hgbr_mono_runtime", "and {:.1f}~s). About", ms)
-stated("cluster split, MAE, gradient boosting", "hc_cluster_hgbr_mae", "have {:.3f} and", ms)
-stated("cluster split, MAE, random forest", "hc_cluster_rf_mae", "and {:.3f}~eV (supplementary", ms)
 stated("Usage Notes, MAE at new sets", "hc_cluster_hgbr_mono_mae", "about {:.3f}~eV, twice the error", ms)
-stated("Table 1, criterion 1 by cluster, RF", "hc_cluster_rf_mae", "are {:.4f} and", ms)
-stated("Table 1, criterion 2 by cluster, RF", "hc_cluster_rf_best10", "and {:.4f}~eV for the random forest,", ms)
-stated("Table 1, criterion 1 by cluster, GB", "hc_cluster_hgbr_mae", "{:.4f} and", ms)
-stated("Table 1, criterion 2 by cluster, GB", "hc_cluster_hgbr_best10", "and {:.4f}~eV for gradient boosting", ms)
-stated("Table 1, criterion 1 by cluster, mono", "hc_cluster_hgbr_mono_mae", "and {:.4f} and", ms)
-stated("Table 1, criterion 2 by cluster, mono", "hc_cluster_hgbr_mono_best10", "and {:.4f}~eV for the monotone model", ms)
+for k_ in ["hc_cluster_rf_mae", "hc_cluster_rf_best10", "hc_cluster_hgbr_mae", "hc_cluster_hgbr_best10", "hc_cluster_hgbr_mono_mae", "hc_cluster_hgbr_mono_best10"]:
+    in_si(f"criteria 1 and 2 by cluster ({k_[11:]})", k_)
 stated("letter, cluster split, monotone", "hc_cluster_hgbr_mono_mae", "({:.3f} against", let)
 stated("letter, split by set, monotone", "cv_mae_mae", "against {:.3f}~eV for MAE for the surrogate", let)
-stated("letter, cluster split, GB", "hc_cluster_hgbr_mae", "; {:.3f} and", let)
+stated("letter, cluster split, GB", "hc_cluster_hgbr_mae", "gives {:.3f} and", let)
 stated("letter, cluster split, RF", "hc_cluster_rf_mae", "and {:.3f}~eV for the other two candidates", let)
 # noise models with the split by cluster (Section 4, letter)
 stated("noise, cluster split, held-out sets", "ablc_test_sets", "({:,.0f} held-out sets", let)
 stated("noise, cluster split, runtime CRPS, M1", "ablc_runtime_m1_crps", "({:.2f} against", let)
 stated("noise, cluster split, runtime CRPS, M2", "ablc_runtime_m2_crps", "against {:.2f}~s", let)
-stated("noise, cluster split, runtime CRPS, M1 (manuscript)", "ablc_runtime_m1_crps", "for runtime ({:.2f} against", ms)
-stated("noise, cluster split, runtime CRPS, M2 (manuscript)", "ablc_runtime_m2_crps", "against {:.2f}~s). The percentile", ms)
+tab_noise = ("SI table", (HERE / "si/tab_noisemodels.tex").read_text())
+stated("noise, cluster split, runtime CRPS, M1 (SI table)", "ablc_runtime_m1_crps", "& {:.2f} &", tab_noise)
+stated("noise, cluster split, runtime CRPS, M2 (SI table)", "ablc_runtime_m2_crps", "& {:.2f} &", tab_noise)
 for k_ in ["ablc_test_sets", "ablc_test_runs", "ablc_mae_m1_cov80", "ablc_runtime_m1_cov80"]:
     in_si(f"noise, cluster split ({k_})", k_)
 # tuned against default gradient boosting settings (Section 4, Usage Notes, S-7.3, letter)
-stated("default settings, cluster split, MAE", "hd_cluster_hgbr_def_mae", "error of {:.3f}~eV with whole clusters held out", ms)
+stated("default settings, cluster split, MAE", "hd_cluster_hgbr_def_mae", "({:.3f}~eV with whole clusters held out;", ms)
 stated("default settings, cluster split, MAE (letter)", "hd_cluster_hgbr_def_mae", "({:.3f}~eV with whole clusters held out)", let)
-stated("default settings against the chosen surrogate", "hd_gain_pct", "{:.0f}\\% below that of the chosen surrogate", ms)
-stated("default settings, split by set, MAE", "hd_set_hgbr_def_mae", "({:.3f} against", ms)
+in_si("default settings against the chosen surrogate", "hd_gain_pct")
+stated("default settings, split by set, MAE (SI table)", "hd_set_hgbr_def_mae", "Default & {:.4f} &", ("SI table", (HERE / "si/tab_heldoutsettings.tex").read_text()))
 for k_ in ["hd_cluster_hgbr_def_mae", "hd_cluster_hgbr_mono_mae", "hd_paired_hgbr_def_mae", "hd_rule_set_hgbr_mono", "hd_rule_set_hgbr_def", "hd_rule_cluster_hgbr_def"]:
     in_si(f"default settings ({k_})", k_)
 # numbers written out in the SI (moved from Section 4), against the campaign results
@@ -251,6 +247,51 @@ fo_ = imp_["first_order"].to_numpy()
 literal("SI, first-order shares of alpha and emb_scaler", f"first-order shares of {fo_[0]:.2f} and {fo_[1]:.2f} (together {100 * fo_[:2].sum():.0f}\\%)", "importance.csv", sup)
 literal("SI, first-order share of the four largest", f"the four explain {100 * fo_[:4].sum():.0f}\\%", "importance.csv", sup)
 literal("manuscript, first-order share of alpha and emb_scaler", f"alone explain {100 * fo_[:2].sum():.0f}\\% of its variance", "importance.csv", ms)
+
+# %% Part 3: numbers added in the final round, recomputed from the data and the campaign results
+g = v2.groupby("set_id").agg(mae=("mae", "mean"), rmse=("rmse", "mean"), tf=("train_frac", "first"))
+g["rt"] = a100.groupby("set_id")["runtime"].mean()
+g = g[g["tf"] >= 0.9].dropna()
+
+
+def front(x, y):
+    """Number of non-dominated points when both x and y are minimized."""
+    y = y[np.lexsort((y, x))]
+    return int((y < np.concatenate([[np.inf], np.minimum.accumulate(y)[:-1]])).sum())
+
+
+both = ("manuscript", MS), ("letter", LET), ("SI", SUP)
+literal("sets with train_frac of at least 0.9", f"{len(g):,} sets with \\texttt{{train\\_frac}} $\\ge 0.9$", "data", *both)
+rho_ = [stats.spearmanr(g[c], g["rt"]).statistic for c in ("mae", "rmse")]
+assert round(rho_[0], 2) == round(rho_[1], 2)
+literal("accuracy against runtime, train_frac of at least 0.9", f"both correlations are $-{-rho_[0]:.2f}$", "data", *both[:2])
+literal("accuracy against runtime, train_frac of at least 0.9", f"is $-{-rho_[0]:.2f}$ for both MAE and RMSE", "data", both[2])
+literal("fronts, train_frac of at least 0.9", f"the fronts have {front(g['mae'].to_numpy(), g['rt'].to_numpy())} and {front(g['rmse'].to_numpy(), g['rt'].to_numpy())} sets", "data", *both)
+n_rep = a100.groupby("set_id").size()
+n_rep = n_rep[n_rep >= 3]
+rng = np.random.default_rng(0)
+sim = np.concatenate([np.sqrt(stats.chi2.rvs(k - 1, size=c, random_state=rng) / (k - 1)) for k, c in n_rep.value_counts().items()])
+fold = np.quantile(sim, 0.95) / np.quantile(sim, 0.05)
+literal("fold range of the SD with constant noise", f"about {fold:.0f}-fold", f"{fold:.2f} (simulation)", *both)
+literal("fold range of the SD with constant noise (SI)", f"({fold:.1f}-fold in a simulation", f"{fold:.2f} (simulation)", ("SI", SUP))
+literal("noise ranks in the data", f"run from {v2['mae_rank'].min():.1f} to {v2['mae_rank'].max():.0f} with a median of {v2['mae_rank'].median():.1f}", "data", ("manuscript", MS), ("letter", LET))
+literal("lowest measured MAE of a run", f"lowest run {v2['mae'].min():.3f}~eV", "data", ("manuscript", MS), ("SI", SUP))
+RES = HERE / "revision/optimizer_comparison/results"
+ref_ = pd.read_csv(RES / "references.csv").set_index("benchmark").loc["crabnet"]
+literal("best value any campaign found", f"({ref_['study_best']:.3f}~eV)", "references.csv", ("manuscript", MS), ("letter", LET), ("SI", SUP))
+rk = pd.read_csv(RES / "rankings.csv")
+gain = rk[(rk["benchmark"] == "crabnet") & (rk["noise"] == "rank")].set_index("method").loc[["ax", "ax_saasbo", "bofire"], "gain_mean"]
+gain2 = gain * (ref_["random_median"] - ref_["reference"]) / (ref_["random_median"] - ref_["study_best"])
+literal("mean gain with the study best as the reference", f"the mean gain is {gain2.mean():.2f}", "rankings.csv, references.csv", ("manuscript", MS), ("letter", LET))
+literal("gains with the study best as the reference (SI)", ", ".join(f"{v_:.2f}" for v_ in gain2[:2]) + f" and {gain2.iloc[2]:.2f}", "rankings.csv, references.csv", ("SI", SUP))
+# share of the GPU time that Hyperband spent on rungs a standard Hyperband would skip (Optuna's bracket of a trial is
+# crc32("<study>_<trial>") mod 17, with 9, 5 and 3 of the 17 for the brackets that start at 1/9, 1/3 and 1)
+ev = pd.read_csv(RES / "crabnet_mf_mo_evaluations.csv.gz")
+ev = ev[(ev["test"] == "crabnet_mf") & ev["method"].isin(["hyperband", "tpe_hyperband"])]
+m_ = np.array([binascii.crc32(f"crabnet_mf/rank/{a_}/{b_}_{int(c_)}".encode()) % 17 for a_, b_, c_ in zip(ev["method"], ev["seed"], ev["trial"])])
+extra = ((m_ >= 9) & (m_ < 14) & (ev["rung"] == 1)) | ((m_ >= 14) & (ev["rung"] < 9))
+share = (ev["cost_s"] * extra).groupby(ev["method"]).sum() / ev["cost_s"].groupby(ev["method"]).sum()
+literal("GPU time of Hyperband on rungs a standard Hyperband would skip", f"({100 * share['hyperband']:.1f}\\% and {100 * share['tpe_hyperband']:.1f}\\% of the GPU time", "crabnet_mf_mo_evaluations.csv.gz", ("SI", SUP))
 
 # %% report
 w = max(len(r[1]) for r in rows)
