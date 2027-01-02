@@ -15,6 +15,10 @@ hyperparameter set, all built from HistGradientBoostingRegressor models:
 One 80/20 split by unique hyperparameter set; runs on A100 GPUs (all but 34 runs,
 so that runtimes are comparable); groups with at least 3
 successful runs; scored on held-out individual runs.
+
+With ``SPLIT=cluster`` the 80/20 split is over the 400 k-means clusters of
+``heldout_by_cluster.py`` instead, so that no held-out set has a close neighbor in
+the training data, and the outputs get the suffix ``_cluster``.
 """
 
 import json
@@ -40,6 +44,8 @@ DATA = os.environ.get(
     REPO / "data" / "processed" / "crabnet_hyperparameter" / "crabnet_hyperparameter_v2.parquet",
 )
 A100 = "NVIDIA A100-SXM4-80GB"
+SPLIT = os.environ.get("SPLIT", "set")
+SUFFIX = "" if SPLIT == "set" else f"_{SPLIT}"
 
 NUMERIC = [
     "N", "alpha", "d_model", "dim_feedforward", "dropout", "emb_scaler", "eps",
@@ -57,6 +63,11 @@ df = df[df.gpu == A100].copy()  # runtimes from one GPU type
 df["group"] = df["set_id"]
 df["n_runs"] = df.groupby("group")["mae"].transform("size")
 df = df[df.n_runs >= 3].reset_index(drop=True)
+if SPLIT == "cluster":
+    lab = pd.read_parquet(OUT_DIR / "heldout_cluster" / "clusters.parquet").set_index("set_id")["cluster"]
+    df["split_group"] = df["set_id"].map(lab)
+else:
+    df["split_group"] = df["group"]
 for col in TARGETS:  # percentile ranks within the A100 runs of each set
     df[f"{col}_rank"] = df[col].round(6).groupby(df["group"]).rank(method="dense", pct=True)
 X_all = pd.get_dummies(df[HP_COLUMNS], columns=["criterion", "elem_prop"], dtype=float)
@@ -64,7 +75,7 @@ X_all["bias"] = X_all["bias"].astype(float)
 
 train_idx, test_idx = next(
     GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=SEED).split(
-        X_all, groups=df["group"]
+        X_all, groups=df["split_group"]
     )
 )
 is_train = np.zeros(len(df), bool)
@@ -107,7 +118,9 @@ def ensemble_scores(y, ens):
 
 summary = {
     "design": {
-        "split": "one GroupShuffleSplit, 80/20 by unique hyperparameter set, seed 0",
+        "split": "one GroupShuffleSplit, 80/20 by unique hyperparameter set, seed 0"
+        if SPLIT == "set"
+        else "one GroupShuffleSplit, 80/20 by k-means cluster of the sets (400 clusters), seed 0; bootstrap over test clusters",
         "learner": "sklearn HistGradientBoostingRegressor(max_iter=500, lr=0.1)",
         "features": "21 numeric hyperparameters (incl. train_frac), bias, one-hot criterion and elem_prop",
         "groups_used": "sets with at least 3 runs on A100 GPUs (34 runs on other GPUs left out)",
@@ -183,7 +196,7 @@ for target in TARGETS:
     hetero["m3_test_spearman_pred_vs_obs_group_sd"] = stats.spearmanr(sd_g, obs_sd_test).statistic
 
     # summaries and paired bootstrap over test groups
-    test_groups = df.loc[~is_train, "group"].to_numpy()
+    test_groups = df.loc[~is_train, "split_group"].to_numpy()
     codes, uniq = pd.factorize(test_groups)
     res = {}
     crps_by_group = {}
@@ -219,7 +232,7 @@ for target in TARGETS:
     summary[target] = {"heteroskedasticity": hetero, "scores": res}
     fig_data[target] = {"g_sd": g_sd, "g_mean": g_mean, "pooled_sd": pooled_sd, "res": res}
 
-(OUT_DIR / "noise_ablation_summary.json").write_text(json.dumps(summary, indent=2, default=float))
+(OUT_DIR / f"noise_ablation{SUFFIX}_summary.json").write_text(json.dumps(summary, indent=2, default=float))
 
 # ---------------------------------------------------------------- figure
 plt.rcParams.update(
@@ -271,5 +284,5 @@ for ax, label in zip(axes.ravel(), "abcd"):
 h_a, l_a = ax_a.get_legend_handles_labels()
 h_b, l_b = ax_b.get_legend_handles_labels()
 fig.legend(h_a + h_b, l_a + l_b, loc="outside upper center", ncol=5, frameon=False)
-fig.savefig(FIG_DIR / "noise_ablation.pdf")
-fig.savefig(FIG_DIR / "noise_ablation.png", dpi=300)
+fig.savefig(FIG_DIR / f"noise_ablation{SUFFIX}.pdf")
+fig.savefig(FIG_DIR / f"noise_ablation{SUFFIX}.png", dpi=300)

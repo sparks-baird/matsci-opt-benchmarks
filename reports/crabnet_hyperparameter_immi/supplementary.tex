@@ -237,8 +237,10 @@ Model size is the same for every repeat of a set. For the other outputs, Table~\
 
 Table~\ref{tab:si-noisemodels} gives the full comparison behind Fig.~\ref{ms-fig:noise} of the main text: \sival{abl_train_sets} training and \sival{abl_test_sets} held-out sets (\sival{abl_test_runs} held-out runs), one split by set (seed 0), gradient-boosted trees with 500 iterations and learning rate 0.1. M1 is the rank-conditioned model of the released surrogate, evaluated as an ensemble over 21 ranks; ``ranks on $[0.2, 1]$'' and ``recentered'' are two variants of M1 (ranks spread over $[0.2, 1]$ instead of $(0, 1)$, and the ensemble shifted to the mean of M2). M2 is a Gaussian with the pooled within-set SD (\sival{abl_mae_pooled_sd}~eV, \sival{abl_runtime_pooled_sd}~s), and M3 a Gaussian whose SD is predicted from the hyperparameters (Spearman correlation between predicted and observed set SD on the held-out sets: \sival{abl_mae_m3_rho} for MAE, \sival{abl_runtime_m3_rho} for runtime). For MAE, M1 minus M2 is \sival{abl_mae_m1_minus_m2}~eV (95\% interval \sival{abl_mae_m1_minus_m2_lo} to \sival{abl_mae_m1_minus_m2_hi}) and M3 minus M2 \sival{abl_mae_m3_minus_m2}~eV (\sival{abl_mae_m3_minus_m2_lo} to \sival{abl_mae_m3_minus_m2_hi}); for runtime, M1 minus M2 is \sival{abl_runtime_m1_minus_m2}~s (\sival{abl_runtime_m1_minus_m2_lo} to \sival{abl_runtime_m1_minus_m2_hi}) and M3 minus M2 \sival{abl_runtime_m3_minus_m2}~s (\sival{abl_runtime_m3_minus_m2_lo} to \sival{abl_runtime_m3_minus_m2_hi}).
 
+Because the sets come in clusters of close neighbors (Section~\ref{sec:si-design}), a held-out set usually has a close neighbor among the training sets. The lower block of Table~\ref{tab:si-noisemodels} repeats the comparison with the 80/20 split made over the 400 k-means clusters of Section~\ref{sec:si-heldout-cluster} (\texttt{SPLIT=cluster} in \path{scripts/crabnet_hyperparameter/noise_ablation.py}; \sival{ablc_train_sets} training and \sival{ablc_test_sets} held-out sets, \sival{ablc_test_runs} held-out runs), with the bootstrap over held-out clusters. Every score is worse, because the mean models are less accurate far from their training data: the root-mean-square error of the predicted set mean is \sival{ablc_mae_mean_rmse}~eV for MAE and \sival{ablc_runtime_mean_rmse}~s for runtime, against \sival{abl_mae_mean_rmse}~eV and \sival{abl_runtime_mean_rmse}~s with the split by set. For MAE the order is unchanged: M1 minus M2 is \sival{ablc_mae_m1_minus_m2}~eV (\sival{ablc_mae_m1_minus_m2_lo} to \sival{ablc_mae_m1_minus_m2_hi}) and M3 minus M2 \sival{ablc_mae_m3_minus_m2}~eV (\sival{ablc_mae_m3_minus_m2_lo} to \sival{ablc_mae_m3_minus_m2_hi}). For runtime M3 is still the best (M3 minus M2 \sival{ablc_runtime_m3_minus_m2}~s, \sival{ablc_runtime_m3_minus_m2_lo} to \sival{ablc_runtime_m3_minus_m2_hi}), but M1 no longer beats M2: M1 minus M2 is \sival{ablc_runtime_m1_minus_m2}~s (\sival{ablc_runtime_m1_minus_m2_lo} to \sival{ablc_runtime_m1_minus_m2_hi}). The central 80\% intervals of M1 hold even fewer of the held-out runs: \sival{ablc_mae_m1_cov80} for MAE and \sival{ablc_runtime_m1_cov80} for runtime.
+
 \begin{table}[htbp]
-\caption{Noise models on held-out sets: mean continuous ranked probability score (CRPS, lower is better) and the share of held-out runs inside the central 80\% and 90\% predictive intervals. Intervals from bootstrap over held-out sets are in the text.}\label{tab:si-noisemodels}
+\caption{Noise models on held-out sets: mean continuous ranked probability score (CRPS, lower is better) and the share of held-out runs inside the central 80\% and 90\% predictive intervals. Upper block: 80/20 split by set, as in Fig.~\ref{ms-fig:noise} of the main text; lower block: 80/20 split by k-means cluster of the sets. Intervals from the bootstrap over held-out sets or clusters are in the text.}\label{tab:si-noisemodels}
 \centering\footnotesize
 \setlength{\tabcolsep}{3pt}
 \input{si/tab_noisemodels.tex}
@@ -294,6 +296,34 @@ Held-out errors come from five folds grouped by hyperparameter set (\texttt{Grou
 \caption{Held-out predictions of the monotone surrogate against the measured values for every run (\sival{cv_mae_n} runs; runtime: \sival{cv_runtime_n} A100 runs), with the noise rank of each run as input. Hexagons are colored by the logarithm of the number of runs; dashed line: 1:1. Runtime and model size on logarithmic axes. The panel titles give $R^2$; predicting the training-fold mean gives $R^2 = 0.000$ and the mean absolute errors in Table~\ref{tab:si-heldout}. The figure does not show the error at new hyperparameter sets far from the deposited ones (Section~\ref{sec:si-weak}).}\label{fig:si-parity}
 \end{figure}
 
+\subsection{Held-out error with near neighbors kept out}\label{sec:si-heldout-cluster}
+
+The folds above keep each set out of its own training data but not its neighbors. Since the design is a hit-and-run chain (Section~\ref{sec:si-design}), the median distance from a set held out this way to the nearest set in the training folds is \sival{hc_nn_set_median} (10th to 90th percentile \sival{hc_nn_set_p10} to \sival{hc_nn_set_p90}), with the 21 numerical inputs scaled to $[0, 1]$ by their bounds. New points are much farther from the data: the 250 random paired sets of Section~\ref{sec:si-paired}, drawn independently of the design, lie at a median distance of \sival{hc_nn_paired_random_median} (\sival{hc_nn_paired_random_p10} to \sival{hc_nn_paired_random_p90}) from the nearest deposited set. To hold out sets at such distances, we grouped the \sival{v2_sets} sets into \sival{hc_clusters} clusters by k-means on the same scaled inputs (\texttt{KMeans(400, n\_init=1, random\_state=0)}; \sival{hc_size_median} sets per cluster in the median, \sival{hc_size_p10} to \sival{hc_size_p90}) and ran five-fold cross-validation over the clusters (\texttt{GroupKFold(5)}) for the three candidates of the selection rule, refit with their own settings, for every output (\path{scripts/crabnet_hyperparameter/heldout_by_cluster.py}; cluster labels in \path{revision/analysis/heldout_cluster/clusters.parquet}). The median distance from a held-out set to the nearest training set is then \sival{hc_nn_cluster_median} (\sival{hc_nn_cluster_p10} to \sival{hc_nn_cluster_p90}). As a second reference, we fit each candidate on all version 2 runs and scored it on the A100 runs of the 250 random paired sets, each run with its own noise rank among the repeats of its set at its fidelity.
+
+Table~\ref{tab:si-heldoutcluster} gives the three errors. Held out by cluster, the monotone model's error is \sival{hc_cluster_hgbr_mono_mae}~eV for MAE ($R^2 = \sival{hc_cluster_hgbr_mono_mae_r2}$), \sival{hc_ratio_hgbr_mono_mae} times the error grouped by set, \sival{hc_cluster_hgbr_mono_rmse}~eV for RMSE and \sival{hc_cluster_hgbr_mono_runtime}~s for runtime; at the random paired sets it is \sival{hc_paired_hgbr_mono_mae}~eV, \sival{hc_paired_hgbr_mono_rmse}~eV and \sival{hc_paired_hgbr_mono_runtime}~s. The split by cluster therefore reproduces the error at independently drawn sets, and the split by set understates it by about half for MAE and RMSE. Over the best 10\% of sets, the monotone model's MAE error is \sival{hc_cluster_hgbr_mono_best10}~eV by cluster, against \sival{hc_set_hgbr_mono_best10}~eV by set. The error grows steadily with the distance to the nearest training set (Table~\ref{tab:si-heldoutdistance}).
+
+\begin{table}[htbp]
+\caption{Mean absolute error of each candidate (RF: random forest; GB: version 2 gradient boosting; Mono.: the monotone surrogate of the main text) in five-fold cross-validation grouped by set (Table~\ref{tab:si-heldout}) and grouped by k-means cluster of the sets, and at the \sival{hc_paired_n} A100 runs of the 250 random paired sets with each model fit on all version 2 runs. Runtime: A100 runs. The monotone model uses the version 2 gradient boosting model for model size. One split per scheme, so no error bars; Table~\ref{tab:si-heldoutbuffer} shows the spread over three random choices of held-out sets.}\label{tab:si-heldoutcluster}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{si/tab_heldoutcluster.tex}
+\end{table}
+
+\begin{table}[htbp]
+\caption{Held-out MAE error of the monotone model (eV) by distance from the held-out set to the nearest set in the training folds (21 scaled numerical inputs), for the split by set and the split by cluster. Bins with fewer than 200 runs are left out.}\label{tab:si-heldoutdistance}
+\centering\footnotesize
+\input{si/tab_heldoutdistance.tex}
+\end{table}
+
+A simpler check gives the same picture (Table~\ref{tab:si-heldoutbuffer}). For each of three seeds we held out 1,000 random sets and removed from the training data every set within a distance of 0.3 or 0.6 of a held-out set; as a control, the same number of training sets was removed at random. Removing the near neighbors raises the MAE error of every candidate, while removing as many sets at random hardly changes it, so the increase comes from the distance and not from the smaller training set.
+
+\begin{table}[htbp]
+\caption{Held-out MAE error (eV) of the three candidates for 1,000 random held-out sets, mean over three seeds (range in parentheses), with the training sets within a distance of 0.3 or 0.6 of a held-out set removed, or the same number of training sets removed at random. Number: training sets kept (mean over seeds). Distance: median distance from a held-out set to the nearest training set.}\label{tab:si-heldoutbuffer}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{si/tab_heldoutbuffer.tex}
+\end{table}
+
 \subsection{The selection rule}\label{sec:si-rule}
 
 The rule was committed as \path{reports/crabnet_hyperparameter_immi/revision/paired_fidelity/selection_rule.md} before the paired runs were analyzed. Its text, word for word (the title left out):
@@ -303,6 +333,14 @@ The rule was committed as \path{reports/crabnet_hyperparameter_immi/revision/pai
 \end{quote}
 
 Table~\ref{tab:si-criteria} gives the seven criteria as applied (to the paired runs of the \sival{sel_sets} sets complete at the time) and on all 4,500 A100 runs with the refit runtime model.
+
+Criteria 1 and 2 used cross-validation grouped by set, which understates the error at new sets (Section~\ref{sec:si-heldout-cluster}). In a later check, after the rule had been applied and the surrogate chosen, we replaced them with the errors of the split by cluster: \sival{hc_cluster_rf_mae}, \sival{hc_cluster_hgbr_mae} and \sival{hc_cluster_hgbr_mono_mae}~eV over all runs and \sival{hc_cluster_rf_best10}, \sival{hc_cluster_hgbr_best10} and \sival{hc_cluster_hgbr_mono_best10}~eV over the best 10\% of sets, for the random forest, the version 2 gradient boosting model and the monotone model. The rank sums that result are in Table~\ref{tab:si-selectioncheck}: \sival{hs_as_applied_rf}, \sival{hs_as_applied_hgbr} and \sival{hs_as_applied_hgbr_mono} for the rule as applied, so the choice is unchanged.
+
+\begin{table}[htbp]
+\caption{Rank sums of the selection rule with criteria 1 and 2 from cross-validation grouped by set (as applied) and grouped by cluster (the later check), for the three scorings of Table~\ref{tab:si-criteria} and Section~\ref{sec:si-refit}: as applied, after the runtime refit on 4,252 runs, and on all 4,500 A100 runs.}\label{tab:si-selectioncheck}
+\centering\footnotesize
+\input{si/tab_selectioncheck.tex}
+\end{table}
 
 \begin{table}[htbp]
 \caption{The seven criteria of the selection rule for the three candidates (lower is better), as applied and on all 4,500 A100 runs. The monotone model's runtime criterion on the right uses the runtime model refit on log runtime (Section~\ref{sec:si-refit}).}\label{tab:si-criteria}
@@ -318,7 +356,7 @@ After the rule was applied, we found that the runtime model of the chosen surrog
 
 \begin{itemize}
 \item \textit{Noise.} On the 4,500 A100 runs, the run-to-run standard deviation of MAE that the monotone surrogate draws from random noise ranks is \sival{noise_ratio_random_1} and \sival{noise_ratio_good_1} times the measured one at full fidelity for random and good sets, \sival{noise_ratio_random_13} and \sival{noise_ratio_good_13} times at 1/3, and \sival{noise_ratio_random_19} and \sival{noise_ratio_good_19} times at 1/9. It ranks last of the three candidates on this criterion.
-\item \textit{New points.} The held-out error over sets (\sival{cv_mae_mae}~eV for MAE) is about half of the error at the 250 random paired sets (criterion 3, Table~\ref{tab:si-criteria}). Part of the difference is that the deposited sets come in clusters of close neighbors (Section~\ref{sec:si-design}), so a held-out set usually has a close neighbor in the training folds.
+\item \textit{New points.} The held-out error grouped by set (\sival{cv_mae_mae}~eV for MAE) is about half of the error at new sets: \sival{hc_cluster_hgbr_mono_mae}~eV with whole clusters of sets held out and \sival{hc_paired_hgbr_mono_mae}~eV at the 250 random paired sets (Section~\ref{sec:si-heldout-cluster}). The deposited sets come in clusters of close neighbors (Section~\ref{sec:si-design}), so a set held out alone usually has a close neighbor in the training folds.
 \item \textit{Calibration.} The percentile ranks describe run-to-run spread but not the surrogate's error, so intervals drawn from them are too narrow (Table~\ref{tab:si-noisemodels}).
 \item \textit{Constrained mode.} Under the sum constraint, most inputs sit at or near their lower bounds, far from the deposited sets, and the \texttt{PseudoCrab} classes can leave the native constraints (Section~\ref{sec:si-tiers}).
 \item \textit{Model size.} The model size model takes \texttt{train\_frac} as an input although the measured model size does not depend on it (Section~\ref{ms-sec:data-records}).

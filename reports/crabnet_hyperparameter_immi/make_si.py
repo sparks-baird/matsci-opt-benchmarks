@@ -807,28 +807,41 @@ put("abl_test_sets", na["design"]["n_test_groups"])
 put("abl_test_runs", na["design"]["n_test_runs"])
 LABEL = {"m1": "M1 rank-conditioned", "m1_support": "M1 ranks on [0.2, 1]", "m1_recentered": "M1 recentered",
          "m2": "M2 constant Gaussian", "m3": "M3 heterosk.\\ Gaussian"}  # fmt: skip
+# the same comparison with the split over the 400 k-means clusters of heldout_by_cluster.py
+nc = json.loads((REV / "analysis/noise_ablation_cluster_summary.json").read_text())
+put("ablc_train_sets", nc["design"]["n_train_groups"])
+put("ablc_test_sets", nc["design"]["n_test_groups"])
+put("ablc_test_runs", nc["design"]["n_test_runs"])
 rows = []
-for m_, lab in LABEL.items():
-    row = [lab]
-    for o, f in [("mae", "{:.4f}"), ("runtime", "{:.2f}")]:
-        s_ = na[o]["scores"][m_]
-        row += [f.format(s_["crps_mean"]), pct(s_["coverage80"], 0), pct(s_["coverage90"], 0)]
-    rows.append(row)
+for split, res_ in [("Split by set", na), ("Split by cluster", nc)]:
+    rows.append([f"\\multicolumn{{7}}{{@{{}}l}}{{\\textit{{{split}}}}}"])
+    for m_, lab in LABEL.items():
+        row = [lab]
+        for o, f in [("mae", "{:.4f}"), ("runtime", "{:.2f}")]:
+            s_ = res_[o]["scores"][m_]
+            row += [f.format(s_["crps_mean"]), pct(s_["coverage80"], 0), pct(s_["coverage90"], 0)]
+        rows.append(row)
 table(
     "noisemodels",
     "@{}lrrrrrr@{}",
     ["Model", "MAE CRPS (eV)", "80\\%", "90\\%", "Runtime CRPS (s)", "80\\%", "90\\%"],
     rows,
 )
-for o in ["mae", "runtime"]:
-    for dk in ["crps_diff_m1_minus_m2", "crps_diff_m1_minus_m3", "crps_diff_m3_minus_m2"]:
-        d_ = na[o]["scores"][dk]
-        f = "{:.4f}" if o == "mae" else "{:.2f}"
-        put(f"abl_{o}_{dk[10:]}", d_["mean"], f)
-        put(f"abl_{o}_{dk[10:]}_lo", d_["ci95"][0], f)
-        put(f"abl_{o}_{dk[10:]}_hi", d_["ci95"][1], f)
-    put(f"abl_{o}_m3_rho", na[o]["heteroskedasticity"]["m3_test_spearman_pred_vs_obs_group_sd"], "{:.2f}")
-    put(f"abl_{o}_pooled_sd", na[o]["scores"]["pooled_sd"], "{:.4f}" if o == "mae" else "{:.1f}")
+for pre, res_ in [("abl", na), ("ablc", nc)]:
+    for o in ["mae", "runtime"]:
+        for dk in ["crps_diff_m1_minus_m2", "crps_diff_m1_minus_m3", "crps_diff_m3_minus_m2"]:
+            d_ = res_[o]["scores"][dk]
+            f = "{:.4f}" if o == "mae" else "{:.2f}"
+            put(f"{pre}_{o}_{dk[10:]}", d_["mean"], f)
+            put(f"{pre}_{o}_{dk[10:]}_lo", d_["ci95"][0], f)
+            put(f"{pre}_{o}_{dk[10:]}_hi", d_["ci95"][1], f)
+        put(f"{pre}_{o}_m3_rho", res_[o]["heteroskedasticity"]["m3_test_spearman_pred_vs_obs_group_sd"], "{:.2f}")
+        put(f"{pre}_{o}_pooled_sd", res_[o]["scores"]["pooled_sd"], "{:.4f}" if o == "mae" else "{:.1f}")
+        for m_ in ["m1", "m2", "m3"]:
+            s_ = res_[o]["scores"][m_]
+            put(f"{pre}_{o}_{m_}_crps", s_["crps_mean"], "{:.4f}" if o == "mae" else "{:.2f}")
+            put(f"{pre}_{o}_{m_}_cov80", s_["coverage80"], lambda x: f"{100 * x:.0f}\\%")
+        put(f"{pre}_{o}_mean_rmse", res_[o]["scores"]["mean_model_rmse_vs_test_group_means"], "{:.4f}" if o == "mae" else "{:.1f}")
 
 # %% S-6 paired runs at three fidelities
 PF = REV / "paired_fidelity"
@@ -1078,6 +1091,88 @@ table(
     "@{}lrrrrrr@{}",
     ["", "\\multicolumn{3}{c}{" + f"{sum(sel['n_sets_complete'].values())}" + " sets, rule}", "\\multicolumn{3}{c}{4,500 A100 runs}"],
     [["Criterion", "RF", "GB", "Mono.", "RF", "GB", "Mono."]] + rows,
+)
+
+# a later check: held-out error with near neighbors kept out of training (heldout_by_cluster.py)
+hc = json.loads((REV / "analysis/heldout_cluster/summary.json").read_text())
+METHODS = ["rf", "hgbr", "hgbr_mono"]
+put("hc_clusters", hc["n_clusters"])
+for q_, k_ in [("0.1", "p10"), ("0.5", "median"), ("0.9", "p90")]:
+    put(f"hc_size_{k_}", hc["cluster_size"][q_], "{:.0f}")
+    for split in ["set", "cluster", "deposited", "paired_random"]:
+        put(f"hc_nn_{split}_{k_}", hc["nn"][split][q_], "{:.2f}" if split != "deposited" else "{:.3f}")
+rows = []
+for o in ["mae", "rmse", "runtime", "model_size"]:
+    f = {"eV": "{:.4f}", "s": "{:.1f}", "parameters": "{:,.0f}"}[UNITS[o]]
+    label = {"mae": "MAE (eV)", "rmse": "RMSE (eV)", "runtime": "Runtime (s)", "model_size": "Model size"}[o]
+    row = [label]
+    for scheme in ["set", "cluster", "paired"]:
+        row += [f.format(hc[scheme][f"{m}_{o}"]["mae"]) for m in METHODS]
+    rows.append(row)
+    for m in METHODS:
+        for scheme in ["set", "cluster", "paired"]:
+            put(f"hc_{scheme}_{m}_{o}", hc[scheme][f"{m}_{o}"]["mae"], f)
+            put(f"hc_{scheme}_{m}_{o}_r2", hc[scheme][f"{m}_{o}"]["r2"], "{:.2f}")
+        if o != "model_size":
+            put(f"hc_paired_{m}_{o}_setmean", hc["paired"][f"{m}_{o}"]["set_mean_mae"], f)
+        for fid in ["1/9", "1/3", "1"]:
+            put(f"hc_paired_{m}_{o}_{fid.replace('/', '')}", hc["paired"][f"{m}_{o}"][f"mae_{fid}"], f)
+    for m in METHODS:
+        put(f"hc_ratio_{m}_{o}", hc["cluster"][f"{m}_{o}"]["mae"] / hc["set"][f"{m}_{o}"]["mae"], "{:.1f}")
+for m in METHODS:
+    put(f"hc_cluster_{m}_best10", hc["cluster"][f"{m}_mae"]["mae_best10"], "{:.4f}")
+    put(f"hc_set_{m}_best10", hc["set"][f"{m}_mae"]["mae_best10"], "{:.4f}")
+table(
+    "heldoutcluster",
+    "@{}lrrrrrrrrr@{}",
+    ["", "\\multicolumn{3}{c}{Grouped by set}", "\\multicolumn{3}{c}{Grouped by cluster}", "\\multicolumn{3}{c}{Paired random sets}"],
+    [["Output"] + ["RF", "GB", "Mono."] * 3] + rows,
+)
+put("hc_paired_nn_median", hc["paired_points"]["nn_median"], "{:.2f}")
+put("hc_paired_n", hc["paired"]["hgbr_mono_mae"]["n"])
+# error of the monotone model against the distance from a held-out set to the nearest training set
+rows = []
+ebd = pd.DataFrame(hc["error_by_distance"], columns=["method", "split", "lo", "hi", "d_median", "mae", "n"])
+ebd = ebd[ebd["method"] == "hgbr_mono"]
+for (lo, hi), g in ebd.groupby(["lo", "hi"], sort=True):
+    row = [f"{lo:g} to {hi:g}"]
+    for split in ["set", "cluster"]:
+        r_ = g[g["split"] == split]
+        row += [f"{int(r_['n'].iloc[0]):,}", f"{r_['mae'].iloc[0]:.4f}"] if len(r_) else ["", ""]
+    rows.append(row)
+table("heldoutdistance", "@{}lrrrr@{}", ["Distance", "Runs, by set", "Error", "Runs, by cluster", "Error"], rows)
+# the buffer check (MAE only, 1,000 held-out sets, three seeds)
+if "buffer" in hc:
+    bf = pd.DataFrame(hc["buffer"])
+    rows = []
+    for (kind, r_), g in bf.groupby(["kind", "radius"], sort=True):
+        if kind == "random" and r_ == 0:
+            continue
+        lab = "none removed" if r_ == 0 else (f"within {r_:g} removed" if kind == "buffer" else f"same number removed at random ({r_:g})")
+        g = g.set_index("method")
+        row = [lab, f"{g['n_train_sets'].mean():,.0f}", f"{g['nn_median'].mean():.2f}"]
+        row += [f"{g.loc[m, 'mae']:.4f} ({g.loc[m, 'mae_min']:.4f} to {g.loc[m, 'mae_max']:.4f})" if m in g.index else "" for m in METHODS]
+        rows.append(row)
+        for m in METHODS:
+            if m in g.index:
+                put(f"hb_{kind}_{str(r_).replace('.', '')}_{m}", g.loc[m, "mae"], "{:.4f}")
+        put(f"hb_{kind}_{str(r_).replace('.', '')}_sets", g["n_train_sets"].mean(), "{:,.0f}")
+        put(f"hb_{kind}_{str(r_).replace('.', '')}_nn", g["nn_median"].mean(), "{:.2f}")
+    table("heldoutbuffer", "@{}lrrlll@{}", ["Training sets", "Number", "Distance", "RF", "GB", "Mono."], rows)
+# the rule with criteria 1 and 2 from the cluster split
+rows = []
+for name, lab in [("as_applied", "As applied"), ("refit", "Runtime refit"), ("all_a100", "All A100 runs")]:
+    c_ = hc["selection_check"][name]
+    rows.append([lab] + [f"{c_['set']['rank_sum'][m]:.0f}" for m in METHODS] + [f"{c_['cluster']['rank_sum'][m]:.0f}" for m in METHODS])
+    for m in METHODS:
+        put(f"hs_{name}_{m}", c_["cluster"]["rank_sum"][m], "{:.0f}")
+        for ci in ["1_heldout_all", "2_heldout_best10pct"]:
+            put(f"hs_{name}_{m}_rank{ci[0]}", c_["cluster"]["ranks_1_2"][m][ci], "{:.0f}")
+table(
+    "selectioncheck",
+    "@{}lrrrrrr@{}",
+    ["", "\\multicolumn{3}{c}{Criteria 1, 2 by set}", "\\multicolumn{3}{c}{Criteria 1, 2 by cluster}"],
+    [["Scoring", "RF", "GB", "Mono.", "RF", "GB", "Mono."]] + rows,
 )
 
 
