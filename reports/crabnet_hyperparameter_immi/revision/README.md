@@ -85,28 +85,38 @@ excludes 0 (`noise_effect.csv`, baseline `gauss`).
 
 ## Submitting the revision
 
-Manuscript number IMMJ-D-26-00144. Rebuild first (`bash make-tracked-changes.sh && bash
-make-upload-folder.sh`), then in Editorial Manager:
+Manuscript number IMMJ-D-26-00144. The data are in version 3 of the Zenodo record,
+[10.5281/zenodo.25887524](https://doi.org/10.5281/zenodo.25887524) (the eight files of version 2,
+[10.5281/zenodo.25814761](https://doi.org/10.5281/zenodo.25814761), unchanged, plus the paired runs,
+`surrogate_models_hgbr_mono.pkl`, `README_paired_fidelity.md` and `MD5SUMS_paired_fidelity`).
+Merge this pull request first: Section 6 and Section 2.5 of the manuscript, and the READMEs of
+the Zenodo record, cite scripts and files that are only on this branch until then. Rebuild
+(`bash make-tracked-changes.sh && bash make-upload-folder.sh`), then in Editorial Manager:
 
 1. Open the submission under "Submissions Needing Revision" and choose "Revise Submission".
-2. Upload the files in `upload/`, choosing the closest item type the system offers for each:
-   - response letter: `response-to-reviewers.pdf` (its source `response-to-reviewers.tex`
-     uses `marginals.pdf` and `constraint_duck_test_scorecard.png`, which are not
-     manuscript figures);
-   - clean revised manuscript: `manuscript.pdf`, with its LaTeX source `manuscript.tex`,
-     `manuscript.bbl`, `references.bib`, `sn-jnl.cls`, `sn-mathphys-num.bst` and its eight
-     figure files: `histograms_panel.pdf`, `pareto_rawdata.pdf`, `pareto_surrogate.pdf`,
-     `fidelity_measured.pdf`, `noise_ablation.pdf`, `optimizer_crabnet_convergence.pdf`,
-     `optimizer_comparison.pdf` and `optimizer_crabnet_mf_mo.pdf`;
-   - manuscript with tracked changes: `manuscript_diff.pdf` (source `manuscript_diff.tex`
-     and `manuscript_diff.bbl`).
+   Editorial Manager lists Xavier Zaitzeff as the corresponding author, while the manuscript
+   marks Sterling Baird; submit from the corresponding author's account, or ask the editorial
+   office to change the corresponding author first (the journal accepts this change in a
+   revision with the new corresponding author's agreement).
+2. Upload the files, choosing the closest item type the system offers for each:
+
+   | Item type | File | Notes |
+   |---|---|---|
+   | Cover Letter | `reports/crabnet_hyperparameter/cover-letter.docx` | the original cover letter, uploaded as it is (not edited) |
+   | Response to Reviewer Comments | `upload/response-to-reviewers.pdf` | the point-by-point response the journal requires |
+   | Manuscript | `upload/manuscript.tex` (LaTeX) or `upload/manuscript.pdf` | the clean revised manuscript; if the system builds the PDF from LaTeX, upload `manuscript.tex` here and the files in the next two rows as LaTeX source or supplementary files |
+   | LaTeX source files | `upload/manuscript.bbl`, `upload/references.bib`, `upload/sn-jnl.cls`, `upload/sn-mathphys-num.bst` | needed to compile `manuscript.tex` |
+   | Figure | `upload/histograms_panel.pdf` (Fig. 1), `pareto_rawdata.pdf` and `pareto_surrogate.pdf` (Fig. 2), `fidelity_measured.pdf` (Fig. 3), `noise_ablation.pdf` (Fig. 4), `optimizer_crabnet_convergence.pdf` (Fig. 5), `optimizer_comparison.pdf` (Fig. 6), `optimizer_crabnet_mf_mo.pdf` (Fig. 7) | vector PDF, as the editor asked |
+   | Supplementary Material | `upload/manuscript_diff.pdf` | the tracked-changes version; the journal asks for it as Supplementary Material. Its source is `manuscript_diff.tex` with `manuscript_diff.bbl` |
+
+   `response-to-reviewers.tex` (with `marginals.pdf` and `constraint_duck_test_scorecard.png`,
+   which are not manuscript figures) is the source of the letter; upload it only if asked.
 3. Enter NSF DMR-1651668 (National Science Foundation, Division of Materials Research) in
    the Funding Information field. There are no other funders. The response letter says
    this field is filled in.
-4. Give the data availability as the version 3 Zenodo record once it is published (it adds the
-   paired runs and the surrogate used in the article; replace `\vthreedoi` in `manuscript.tex`),
-   or else the version 2 record,
-   [10.5281/zenodo.25814761](https://doi.org/10.5281/zenodo.25814761), if the form asks.
+4. If the form asks for data availability, give version 3 of the Zenodo record,
+   [10.5281/zenodo.25887524](https://doi.org/10.5281/zenodo.25887524); the manuscript's Data
+   availability statement says the same.
 5. Compare the PDF that Editorial Manager builds with `upload/manuscript.pdf`, then approve
    and submit.
 
@@ -121,9 +131,22 @@ sudo apt-get install -y latexmk latexdiff pandoc libalgorithm-diff-perl \
   texlive-fonts-recommended texlive-science
 ```
 
+MiKTeX works as well (used for the January 2027 build, Ubuntu 26.04). It installs missing
+LaTeX packages on first use:
+
+```
+sudo curl -fsSL https://miktex.org/download/key -o /usr/share/keyrings/miktex.asc
+echo "deb [signed-by=/usr/share/keyrings/miktex.asc] https://miktex.org/download/ubuntu resolute universe" \
+  | sudo tee /etc/apt/sources.list.d/miktex.list
+sudo apt-get update && sudo apt-get install -y miktex libalgorithm-diff-perl
+sudo miktexsetup --shared=yes finish
+sudo initexmf --admin --set-config-value [MPM]AutoInstall=1
+sudo miktex --admin packages check-update   # MiKTeX refuses to run until this has been done once
+```
+
 ## Common tasks
 
-Compile the point-by-point response (standalone, 9 pages):
+Compile the point-by-point response (standalone, 10 pages):
 
 ```
 latexmk -pdf response-to-reviewers.tex

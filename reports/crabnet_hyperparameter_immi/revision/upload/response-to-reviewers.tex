@@ -27,13 +27,16 @@
    \begingroup\color{revrule}\leaders\vrule width 2pt\hfill\kern0pt\par\nobreak
    \endgroup
    \begin{list}{}{\setlength{\leftmargin}{1.5em}\setlength{\rightmargin}{0.5em}}%
-   \item\itshape\ignorespaces}
+   \item\stepcounter{pt}{\upshape\bfseries\ptfmt}\ \itshape\ignorespaces}
   {\end{list}\par}
 
 \newcommand{\response}{\par\noindent\textbf{\color{respblue}Response.}\ }
 
-\newcommand{\reviewer}[1]{\bigskip\noindent{\large\bfseries #1}\par
-  \noindent\rule{\linewidth}{0.8pt}\par}
+% each quoted comment is numbered (E1, R1.1, R2.a, R3.1, ...) so responses can refer to it
+\newcounter{pt}
+\newcommand{\ptfmt}{}
+\newcommand{\reviewer}[2]{\bigskip\noindent{\large\bfseries #1}\par
+  \noindent\rule{\linewidth}{0.8pt}\par\setcounter{pt}{0}\renewcommand{\ptfmt}{#2}}
 
 \title{Response to Reviewers\\[-0.2em]
   \large Manuscript IMMJ-D-26-00144\\[-0.1em]
@@ -63,7 +66,7 @@ We thank you and the three reviewers for careful and constructive reviews. We ha
 \end{itemize}
 
 % ========================================================================= %
-\reviewer{Editor}
+\reviewer{Editor}{E\arabic{pt}}
 
 \begin{comment}
 Provide a data dictionary and demonstrate FAIR compliance: IMMI asks that data supporting published articles meet FAIR principles and carry sufficient metadata to describe provenance and enable reuse.
@@ -96,7 +99,7 @@ NSF DMR-1651668 is acknowledged in the text but the Funding Information field in
 \response We have entered NSF DMR-1651668 in the Funding Information field; there are no other funders.
 
 % ========================================================================= %
-\reviewer{Reviewer 1}
+\reviewer{Reviewer 1}{R1.\arabic{pt}}
 
 \begin{comment}
 The manuscript states ``applying a contrived constraint that the sum of all parameters must equal one'' and argues that this mimics metal-alloy composition constraints. This requires proper justification, as the constraint is artificial, and its physical motivation is possibly overstated.
@@ -138,7 +141,7 @@ Authors should justify ``SHAP analysis as shown in Figure 6 analyzes the differe
 \response The reviewer is correct; our description was inaccurate. SHAP values attribute a model prediction relative to the expected prediction over a background dataset. Because the SHAP analysis was not essential to the data record, we removed the figure and the corresponding section.
 
 % ========================================================================= %
-\reviewer{Reviewer 2}
+\reviewer{Reviewer 2}{R2.\alph{pt}}
 
 \noindent\emph{Reviewer 2's assessment is a single paragraph; we split it into its distinct points.}
 
@@ -189,7 +192,7 @@ The writing would benefit from more critical self-assessment of limitations, a m
 \response Related work now includes general hyperparameter optimization benchmarks (HPOBench, YAHPO Gym), recent multi-fidelity, high-dimensional, and constrained Bayesian optimization methods, and self-driving laboratory reviews (Section 1). Limitations are stated where they apply: the data support of the constrained mode and the scope of the alloy analogy (Section 2.2), and the calibration of the rank-based noise description (Section 4). Section 1 states what the dataset adds relative to existing resources: a real materials model with measured run-to-run noise, a fidelity parameter with a known cost, four outputs with a real trade-off between accuracy and runtime (MAE and RMSE act as one accuracy objective), and composition-like constraint modes; Table 3 sets these features beside eight established benchmarks.
 
 % ========================================================================= %
-\reviewer{Reviewer 3}
+\reviewer{Reviewer 3}{R3.\arabic{pt}}
 
 \begin{comment}
 This was a fine effort at a data-descriptor type article. A bit more context would have been appreciated: (1) what CrabNet is, and why anyone would care about it; (2) what Matbench is; (3) the Ax platform.
