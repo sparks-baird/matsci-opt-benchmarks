@@ -198,13 +198,15 @@ stated("failed BoFire campaigns", "mf_failed_n", "in {:.0f} of its 20 campaigns"
 stated("BoFire proposals at 1/9", "bmf_share_19_proposals", "{:.0f}\\% of its proposals", ms)
 stated("hyperparameter sets", "v2_sets", "{:,.0f}", ms, let)
 # the sum constraint: Section 2.2 and the letter against the SI values
-stated("sum needed, n = 10 and 20", "to_10_sum_needed", "a sum of about {:.1f} or " + SIV["to_20_sum_needed"], ms)
+in_si("sum needed, n = 10", "to_10_sum_needed")
+in_si("sum needed, n = 20", "to_20_sum_needed")
 stated("cost of the constraint, n = 10 and 20", "to_10_cost", "a median of {:.3f} or " + SIV["to_20_cost"] + "~eV", ms)
-stated("cost of the constraint, n = 5", "to_5_cost", "higher by {:.3f}~eV and above the noise in " + SIV["to_5_cost_above"] + " of " + SIV["to_5_problems"] + " problems", ms)
+stated("cost of the constraint, n = 5", "to_5_cost", "little effect ({:.3f}~eV)", ms)
+in_si("cost of the constraint above the noise, n = 5", "to_5_cost_above")
 literal("benchmark problems of the constraint test", f"{len(to)} benchmark problems", "constraint_tradeoff.csv", ms, let)
 literal("surrogate under the constraint, mean difference", f"reads {-si('real_simplex_bias'):.3f}~eV too low", SIV["real_simplex_bias"], ms)
-stated("surrogate under the constraint, Spearman", "real_simplex_rho", "rank correlation {:.2f}", ms)
-stated("surrogate without the constraint, Spearman", "real_sobol_rho", "against {:.2f} without the constraint", ms)
+in_si("surrogate under the constraint, Spearman", "real_simplex_rho")
+in_si("surrogate without the constraint, Spearman", "real_sobol_rho")
 for k_ in ["to_10_cost", "to_20_cost", "to_5_sum_needed", "to_10_rho_sum", "to_20_half_sum", "real_simplex_error", "real_simplex_bias", "real_sobol_error"]:
     in_si(f"sum constraint ({k_})", k_)
 
