@@ -1,6 +1,6 @@
 %% BioMed_Central_Bib_Style_v1.01
 
-\begin{thebibliography}{51}
+\begin{thebibliography}{53}
 % BibTex style file: bmc-mathphys.bst (version 2.1), 2014-07-24
 \ifx \bisbn   \undefined \def \bisbn  #1{ISBN #1}\fi
 \ifx \binits  \undefined \def \binits#1{#1}\fi
@@ -813,6 +813,34 @@ pp. \bfpage{528}--\blpage{536}
 \endbibitem
 
 %%% 39
+\bibitem[\protect\citeauthoryear{Baird and Parikh}{2026}]{Baird2026_Zenodo_v2}
+\begin{botherref}
+\oauthor{\bsnm{Baird}, \binits{S.G.}},
+\oauthor{\bsnm{Parikh}, \binits{J.N.}}:
+Materials Science Optimization Benchmark Dataset for High-dimensional,
+  Multi-objective, Multi-fidelity Optimization of {CrabNet} Hyperparameters,
+  Version 2.
+Zenodo
+(2026).
+\doiurl{10.5281/zenodo.25814761}
+\end{botherref}
+\endbibitem
+
+%%% 40
+\bibitem[\protect\citeauthoryear{Baird and Parikh}{2027}]{Baird2027_Zenodo_v3}
+\begin{botherref}
+\oauthor{\bsnm{Baird}, \binits{S.G.}},
+\oauthor{\bsnm{Parikh}, \binits{J.N.}}:
+Materials Science Optimization Benchmark Dataset for High-dimensional,
+  Multi-objective, Multi-fidelity Optimization of {CrabNet} Hyperparameters,
+  Version 3.
+Zenodo
+(2027).
+\doiurl{10.5281/zenodo.25887524}
+\end{botherref}
+\endbibitem
+
+%%% 41
 \bibitem[\protect\citeauthoryear{Wilkinson et~al.}{2016}]{Wilkinson2016_FAIR}
 \begin{barticle}
 \bauthor{\bsnm{Wilkinson}, \binits{M.D.}},
@@ -878,7 +906,7 @@ pp. \bfpage{528}--\blpage{536}
 \end{barticle}
 \endbibitem
 
-%%% 40
+%%% 42
 \bibitem[\protect\citeauthoryear{Gneiting and
   Raftery}{2007}]{Gneiting2007_ScoringRules}
 \begin{barticle}
@@ -893,7 +921,7 @@ pp. \bfpage{528}--\blpage{536}
 \end{barticle}
 \endbibitem
 
-%%% 41
+%%% 43
 \bibitem[\protect\citeauthoryear{McKay et~al.}{1979}]{McKay1979_LHS}
 \begin{barticle}
 \bauthor{\bsnm{McKay}, \binits{M.D.}},
@@ -909,7 +937,7 @@ pp. \bfpage{528}--\blpage{536}
 \end{barticle}
 \endbibitem
 
-%%% 42
+%%% 44
 \bibitem[\protect\citeauthoryear{Blank and Deb}{2020}]{Blank2020_Pymoo}
 \begin{barticle}
 \bauthor{\bsnm{Blank}, \binits{J.}},
@@ -923,7 +951,7 @@ pp. \bfpage{528}--\blpage{536}
 \end{barticle}
 \endbibitem
 
-%%% 43
+%%% 45
 \bibitem[\protect\citeauthoryear{D{\"u}rholt et~al.}{2024}]{Durholt2024_BoFire}
 \begin{botherref}
 \oauthor{\bsnm{D{\"u}rholt}, \binits{J.P.}},
@@ -951,7 +979,7 @@ pp. \bfpage{528}--\blpage{536}
 \end{botherref}
 \endbibitem
 
-%%% 44
+%%% 46
 \bibitem[\protect\citeauthoryear{Li et~al.}{2018}]{Li2018_Hyperband}
 \begin{barticle}
 \bauthor{\bsnm{Li}, \binits{L.}},
@@ -968,7 +996,7 @@ pp. \bfpage{528}--\blpage{536}
 \end{barticle}
 \endbibitem
 
-%%% 45
+%%% 47
 \bibitem[\protect\citeauthoryear{Bergstra et~al.}{2011}]{Bergstra2011_TPE}
 \begin{bchapter}
 \bauthor{\bsnm{Bergstra}, \binits{J.}},
@@ -982,7 +1010,7 @@ pp. \bfpage{2546}--\blpage{2554}
 \end{bchapter}
 \endbibitem
 
-%%% 46
+%%% 48
 \bibitem[\protect\citeauthoryear{Falkner et~al.}{2018}]{Falkner2018_BOHB}
 \begin{bchapter}
 \bauthor{\bsnm{Falkner}, \binits{S.}},
@@ -998,7 +1026,7 @@ pp. \bfpage{1437}--\blpage{1446}
 \end{bchapter}
 \endbibitem
 
-%%% 47
+%%% 49
 \bibitem[\protect\citeauthoryear{Akiba et~al.}{2019}]{Akiba2019_Optuna}
 \begin{bchapter}
 \bauthor{\bsnm{Akiba}, \binits{T.}},
@@ -1015,7 +1043,7 @@ pp. \bfpage{2623}--\blpage{2631}
 \end{bchapter}
 \endbibitem
 
-%%% 48
+%%% 50
 \bibitem[\protect\citeauthoryear{Kandasamy
   et~al.}{2016}]{Kandasamy2016_MFGPUCB}
 \begin{bchapter}
@@ -1030,7 +1058,7 @@ In: \bbtitle{Advances in Neural Information Processing Systems 29 (NeurIPS)}
 \end{bchapter}
 \endbibitem
 
-%%% 49
+%%% 51
 \bibitem[\protect\citeauthoryear{Folch et~al.}{2023}]{Folch2023_MFBO}
 \begin{barticle}
 \bauthor{\bsnm{Folch}, \binits{J.P.}},
@@ -1050,7 +1078,7 @@ In: \bbtitle{Advances in Neural Information Processing Systems 29 (NeurIPS)}
 \end{barticle}
 \endbibitem
 
-%%% 50
+%%% 52
 \bibitem[\protect\citeauthoryear{Daulton et~al.}{2021}]{Daulton2021_NEHVI}
 \begin{bchapter}
 \bauthor{\bsnm{Daulton}, \binits{S.}},
@@ -1063,7 +1091,7 @@ In: \bbtitle{Advances in Neural Information Processing Systems 34 (NeurIPS)}
 \end{bchapter}
 \endbibitem
 
-%%% 51
+%%% 53
 \bibitem[\protect\citeauthoryear{Deb et~al.}{2002}]{Deb2002_NSGA2}
 \begin{barticle}
 \bauthor{\bsnm{Deb}, \binits{K.}},

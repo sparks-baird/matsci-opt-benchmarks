@@ -1,7 +1,7 @@
 %DIF 1-9c1-4
 %DIF LATEXDIFF DIFFERENCE FILE
-%DIF DEL manuscript_v0_submitted.tex   Sat Jan  2 01:15:35 2027
-%DIF ADD manuscript.tex                         Sat Jan  2 01:36:52 2027
+%DIF DEL manuscript_v0_submitted.tex   Sat Jan  2 02:49:06 2027
+%DIF ADD manuscript.tex                         Sat Jan  2 02:58:39 2027
 %DIF < %% manuscript_v0_submitted.tex
 %DIF < %% LaTeX transcription of the manuscript as submitted to IMMI
 %DIF < %% (original_submission/CrabNet_Hyperparameters_IMMI_submission.docx),
@@ -42,8 +42,8 @@
  %DIF > 
 %% DOI of the version 2 Zenodo record %DIF > 
 \newcommand{\vtwodoi}{10.5281/zenodo.25814761} %DIF > 
-%% DOI of the version 3 Zenodo record (paired runs and the monotone surrogate); placeholder until it is published %DIF > 
-\newcommand{\vthreedoi}{10.5281/zenodo.XXXXXXXX} %DIF > 
+%% DOI of the version 3 Zenodo record (version 2 files plus the paired runs and the monotone surrogate) %DIF > 
+\newcommand{\vthreedoi}{10.5281/zenodo.25887524} %DIF > 
 %DIF -------
 
 \raggedbottom
@@ -456,13 +456,20 @@ shows how large this difference is. For compositions of at least three elements 
 \DIFadd{After the rule was applied, we found that the runtime model of }\DIFaddend the \DIFdelbegin \DIFdel{expected output of the model. It measures changes in the expected value given certain variables are fixed experimentally. Looking at the outputs of the model, MAE }\DIFdelend \DIFaddbegin \DIFadd{chosen surrogate, fit on seconds like the released ones, predicts negative runtimes for some sets at small }\texttt{\DIFadd{train\_frac}} \DIFadd{(at 1/9, 10\% of the deposited sets are predicted below the shortest measured runtime of 2.2~s, down to $-62$~s). The published gradient boosting model does the same to a lesser degree, while a random forest cannot predict outside the range of its training data. Since runtime is the cost in the multi-fidelity test, we refit this runtime model on the logarithm of runtime with the same settings, before any optimizer result on it was available. Its predictions are at least 2.9~s at }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1/9 }\DIFaddend and \DIFdelbegin \DIFdel{RMSE are both model accuracy metrics and we see overlap of impactful hyperparameters between the two. The percentage of data used to train the model decreases predicted }\DIFdelend \DIFaddbegin \DIFadd{22.9~s at full fidelity, its held-out error is 8.3~s ($R^2 = 0.989$, against 8.6~s and 0.992 when fit on seconds), and the error of its runtime on the paired runs finished at that time (criterion 6) falls to 0.041, the lowest of the three, so the choice is unchanged. As a check on the choice, we scored the three candidates again on all 4,500 A100 runs: the monotone model still ranks first on every criterion except noise, where it is last, and the rank sums (9 for the monotone model with the refit runtime model, 13 for the published gradient boosting model, and 20 for the random forest) are the same as on the runs finished when the rule was applied.
 }
 
+\subsection{\DIFadd{Use of large language models}}\label{sec:methods-llm}
+
+\DIFadd{ChatGPT (OpenAI) was used during the review and editing of the original manuscript. During the revision, GitHub Copilot and Claude (Anthropic) were used at the authors' direction to convert the manuscript to LaTeX, write and run analysis code, make figures, and draft and edit text, and the Edison Scientific literature search was used to suggest additional references. The authors take responsibility for the content.
+}
+
 \section{\DIFadd{Data Records}}\label{sec:data-records}
 
-\DIFadd{Version 2 of the dataset and the surrogates refit on it are deposited on Zenodo under a CC0 1.0 public domain dedication with the persistent identifier }\texttt{\DIFadd{\vtwodoi}}\footnote{\texttt{\DIFadd{https://doi.org/\vtwodoi}}}\DIFadd{. The concept identifier }\texttt{\DIFadd{10.5281/zenodo.7693715}} \DIFadd{resolves to the latest version. Version 1 (}\texttt{\DIFadd{10.5281/zenodo.7694268}}\DIFadd{) is superseded: its }\DIFaddend MAE and RMSE \DIFdelbegin \DIFdel{significantly as well as the emb\_scalar which served as elemental embeddings weights. For }\DIFdelend \DIFaddbegin \DIFadd{values are too low because of the cross-validation error described in Section~\ref{sec:methods-execution}, and its surrogates were fit on those values. The deposition contains the files listed in Table~\ref{tab:records}. The primary data record is }\texttt{\DIFadd{crabnet\_hyperparameter\_v2.csv}}\DIFadd{, also provided in Parquet format; its columns are described in Table~\ref{tab:dictionary}. For comparison with earlier uses of the data, each run keeps its version 1 runtime (}\texttt{\DIFadd{v1\_runtime}}\DIFadd{) and its row in the version 1 table (}\texttt{\DIFadd{v1\_row}}\DIFadd{).
+\DIFadd{Version 2 of the dataset and the surrogates refit on it are deposited on Zenodo under a CC0 1.0 public domain dedication with the persistent identifier }\texttt{\DIFadd{\vtwodoi}}\DIFadd{~\mbox{%DIFAUXCMD
+\cite{Baird2026_Zenodo_v2}}\hskip0pt%DIFAUXCMD
+. The concept identifier }\texttt{\DIFadd{10.5281/zenodo.7693715}} \DIFadd{resolves to the latest version, which is version 3 (below). Version 1 (}\texttt{\DIFadd{10.5281/zenodo.7694268}}\DIFadd{) is superseded: its }\DIFaddend MAE and RMSE \DIFdelbegin \DIFdel{significantly as well as the emb\_scalar which served as elemental embeddings weights. For }\DIFdelend \DIFaddbegin \DIFadd{values are too low because of the cross-validation error described in Section~\ref{sec:methods-execution}, and its surrogates were fit on those values. Version 2 contains the files listed in Table~\ref{tab:records}. The primary data record is }\texttt{\DIFadd{crabnet\_hyperparameter\_v2.csv}}\DIFadd{, also provided in Parquet format; its columns are described in Table~\ref{tab:dictionary}. For comparison with earlier uses of the data, each run keeps its version 1 runtime (}\texttt{\DIFadd{v1\_runtime}}\DIFadd{) and its row in the version 1 table (}\texttt{\DIFadd{v1\_row}}\DIFadd{).
 }
 
 \begin{table}[h]
-\caption{\DIFaddFL{Files in the Zenodo deposition of version 2 (DOI }\texttt{\DIFaddFL{\vtwodoi}}\DIFaddFL{).}}\label{tab:records}
+\caption{\DIFaddFL{Files in version 2 of the Zenodo record (DOI }\texttt{\DIFaddFL{\vtwodoi}}\DIFaddFL{). Version 3 (DOI }\texttt{\DIFaddFL{\vthreedoi}}\DIFaddFL{) keeps these eight files unchanged and adds the five described in the text.}}\label{tab:records}
 \begin{tabular}{@{}p{0.39\linewidth}p{0.55\linewidth}@{}}
 \toprule
 \textbf{\DIFaddFL{File}} & \textbf{\DIFaddFL{Description}} \\
@@ -479,7 +486,9 @@ shows how large this difference is. For compositions of at least three elements 
 \end{tabular}
 \end{table}
 
-\DIFadd{The paired runs of Section~\ref{sec:methods-paired} and the surrogate used in this article are deposited as version 3 of the same record (}\texttt{\DIFadd{\vthreedoi}}\DIFadd{), which keeps every version 2 file and adds four: }\texttt{\DIFadd{paired\_fidelity\_runs.csv}} \DIFadd{(one row per result of a paired run, A100 or CPU, with its set, group, repeat, }\texttt{\DIFadd{train\_frac}}\DIFadd{, seed, MAE, RMSE, runtime, and }\DIFaddend model size, \DIFdelbegin \DIFdel{the output is a deterministic output based on the }\DIFdelend \DIFaddbegin \DIFadd{and a flag for the result used in the analysis), }\texttt{\DIFadd{paired\_fidelity\_sets.csv}} \DIFadd{(the 500 sets, their hyperparameters, and their group), }\texttt{\DIFadd{surrogate\_models\_hgbr\_mono.pkl}} \DIFadd{(the monotone gradient boosting surrogates for MAE, RMSE, and runtime, with the version 2 gradient boosting model for model size, which has neither a noise rank nor a fidelity input), and a README.
+\DIFadd{The paired runs of Section~\ref{sec:methods-paired} and the surrogate used in this article are deposited, under the same license, as version 3 of the same record (}\texttt{\DIFadd{\vthreedoi}}\DIFadd{)~\mbox{%DIFAUXCMD
+\cite{Baird2027_Zenodo_v3}}\hskip0pt%DIFAUXCMD
+. Version 3 keeps the eight files of version 2 unchanged and adds five: }\texttt{\DIFadd{paired\_fidelity\_runs.csv}} \DIFadd{(one row per result of a paired run, A100 or CPU, with its set, group, repeat, }\texttt{\DIFadd{train\_frac}}\DIFadd{, seed, MAE, RMSE, runtime, and }\DIFaddend model size, \DIFdelbegin \DIFdel{the output is a deterministic output based on the }\DIFdelend \DIFaddbegin \DIFadd{and a flag for the result used in the analysis), }\texttt{\DIFadd{paired\_fidelity\_sets.csv}} \DIFadd{(the 500 sets, their hyperparameters, and their group), }\texttt{\DIFadd{surrogate\_models\_hgbr\_mono.pkl}} \DIFadd{(the monotone gradient boosting surrogates for MAE, RMSE, and runtime, with the version 2 gradient boosting model for model size), }\texttt{\DIFadd{README\_paired\_fidelity.md}} \DIFadd{(a description of these files), and }\texttt{\DIFadd{MD5SUMS\_paired\_fidelity}} \DIFadd{(their MD5 checksums). Version 3 therefore holds every file used in this article. The model size model has no noise rank, since model size does not vary between repeats. Like the other models, it takes }\texttt{\DIFadd{train\_frac}} \DIFadd{as an input, although the measured model size does not depend on it; its prediction for a deposited hyperparameter set changes by a median of 0.1\% (at most 9.4\%) between }\texttt{\DIFadd{train\_frac}} \DIFadd{= 1/9 and 1.
 }
 
 \begin{table}[h]
@@ -748,6 +757,15 @@ with a population of 10, five generations in 50 evaluations (BoFire minus random
 \DIFaddend 
 
 \DIFaddbegin \DIFadd{All code used to generate, aggregate, and analyze the dataset is openly available in the }\texttt{\DIFadd{matsci-opt-benchmarks}} \DIFadd{repository (}\url{https://github.com/sparks-baird/matsci-opt-benchmarks}\DIFadd{), including the orchestration script }\texttt{\DIFadd{scripts/crabnet\_hyperparameter/crabnet\_hyperparameter\_submitit.py}}\DIFadd{, the data preparation and surrogate fitting notebooks in }\texttt{\DIFadd{notebooks/crabnet\_hyperparameter}}\DIFadd{, and the scripts that produce the figures in this article. The source state used to generate version 1 is archived on Zenodo as release v0.2.1 (}\url{https://doi.org/10.5281/zenodo.7694289}\DIFadd{). Version 2 was produced with the scripts in }\texttt{\DIFadd{scripts/crabnet\_hyperparameter/byu\_rc}} \DIFadd{and the corrected fold loop in }\texttt{\DIFadd{src/matsci\_opt\_benchmarks/crabnet\_hyperparameter/utils/parameters.py}}\DIFadd{, which trains a new network for each fold, assembled with }\texttt{\DIFadd{scripts/crabnet\_hyperparameter/prepare\_v2\_table.py}}\DIFadd{, and its surrogates were fit with }\texttt{\DIFadd{scripts/crabnet\_hyperparameter/fit\_surrogates\_v2.py}}\DIFadd{. The paired runs were made and analyzed with }\texttt{\DIFadd{scripts/crabnet\_hyperparameter/paired\_fidelity.py}}\DIFadd{, and the optimizer campaigns ran with }\texttt{\DIFadd{scripts/crabnet\_hyperparameter/optimizer\_benchmark.py}}\DIFadd{. The CrabNet implementation used for training is at }\url{https://github.com/sparks-baird/CrabNet} \DIFadd{(version 2.0.8).
+}
+
+\section*{\DIFadd{Data availability}}
+
+\DIFadd{The data and surrogate models are openly available on Zenodo under a CC0 1.0 public domain dedication. Version 3 of the record (}\texttt{\DIFadd{\vthreedoi}}\DIFadd{)~\mbox{%DIFAUXCMD
+\cite{Baird2027_Zenodo_v3} }\hskip0pt%DIFAUXCMD
+holds every file used in this article: the version 2 table and surrogates (Table~\ref{tab:records}; also available as version 2, }\texttt{\DIFadd{\vtwodoi}}\DIFadd{~\mbox{%DIFAUXCMD
+\cite{Baird2026_Zenodo_v2}}\hskip0pt%DIFAUXCMD
+), the paired runs, and the surrogate used in this article. The concept identifier }\texttt{\DIFadd{10.5281/zenodo.7693715}} \DIFadd{resolves to the latest version. Version 1 (}\texttt{\DIFadd{10.5281/zenodo.7694268}}\DIFadd{) is superseded (Section~\ref{sec:data-records}).
 }
 
 \DIFaddend \section*{CRediT author statement}
