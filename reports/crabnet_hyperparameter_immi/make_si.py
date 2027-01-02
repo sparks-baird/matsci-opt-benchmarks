@@ -206,8 +206,11 @@ def tt(name):
     return "\\texttt{" + str(name).replace("_", "\\_") + "}"
 
 
-def table(name, spec, header, rows):
-    lines = [f"\\begin{{tabular}}{{{spec}}}", "\\toprule", " & ".join(header) + " \\\\", "\\midrule"]
+def table(name, spec, header, rows, sub=None):
+    top = [" & ".join(header) + " \\\\"]
+    if sub:  # column headings under groups of three columns
+        top += ["".join(f"\\cmidrule(lr){{{2 + 3 * i}-{4 + 3 * i}}}" for i in range(len(header) - 1)), " & ".join(sub) + " \\\\"]
+    lines = [f"\\begin{{tabular}}{{{spec}}}", "\\toprule", *top, "\\midrule"]
     for r in rows:
         lines.append(r if isinstance(r, str) else " & ".join(str(c) for c in r) + " \\\\")
     lines += ["\\bottomrule", "\\end{tabular}"]
@@ -223,6 +226,11 @@ def num(x, f="{:.2f}"):
     if float(s) == 0:
         s = s.lstrip("-")
     return s.replace("-", "$-$")
+
+
+def pval(p):
+    m, _, e = f"{p:.2g}".partition("e")
+    return f"${m} \\times 10^{{{int(e)}}}$" if e else m
 
 
 def pct(x, d=1):
@@ -789,7 +797,7 @@ for o, unit_, f in [("mae", "eV", "{:.4f}"), ("rmse", "eV", "{:.4f}"), ("runtime
     z = ((r3[o] - g.transform("mean")) / g.transform("std")).dropna()
     q5, q50, q95 = sd.quantile([0.05, 0.5, 0.95])
     rho = stats.spearmanr(sd, mean).statistic
-    rows.append([o.upper() if o != "runtime" else "Runtime", unit_, f.format(q5), f.format(q50), f.format(q95), f"{q95 / q5:.0f}", f"{rho:.2f}", f"{stats.skew(z):.2f}"])
+    rows.append([o.upper() if o != "runtime" else "Runtime", unit_, f.format(q5), f.format(q50), f.format(q95), f"{q95 / q5:.0f}", num(rho), num(stats.skew(z))])
     for k, x in [("p5", q5), ("p50", q50), ("p95", q95)]:
         put(f"sd_{o}_{k}", x, f)
     put(f"sd_{o}_fold", q95 / q5, "{:.0f}")
@@ -1128,7 +1136,8 @@ table(
     "heldoutcluster",
     "@{}lrrrrrrrrr@{}",
     ["", "\\multicolumn{3}{c}{Grouped by set}", "\\multicolumn{3}{c}{Grouped by cluster}", "\\multicolumn{3}{c}{Paired random sets}"],
-    [["Output"] + ["RF", "GB", "Mono."] * 3] + rows,
+    rows,
+    sub=["Output"] + ["RF", "GB", "Mono."] * 3,
 )
 put("hc_paired_nn_median", hc["paired_points"]["nn_median"], "{:.2f}")
 put("hc_paired_n", hc["paired"]["hgbr_mono_mae"]["n"])
@@ -1153,14 +1162,15 @@ if "buffer" in hc:
         lab = "none removed" if r_ == 0 else (f"within {r_:g} removed" if kind == "buffer" else f"as many at random ({r_:g})")
         g = g.set_index("method")
         row = [lab, f"{g['n_train_sets'].mean():,.0f}", f"{g['nn_median'].mean():.2f}"]
-        row += [f"{g.loc[m, 'mae']:.4f} ({g.loc[m, 'mae_min']:.4f}-{g.loc[m, 'mae_max']:.4f})" if m in g.index else "" for m in METHODS]
-        rows.append(row)
+        row += [f"{g.loc[m, 'mae']:.4f}" if m in g.index else "" for m in METHODS]
+        rng = ["", "", ""] + [f"\\scriptsize({g.loc[m, 'mae_min']:.4f}-{g.loc[m, 'mae_max']:.4f})" if m in g.index else "" for m in METHODS]
+        rows += ([] if not rows else ["\\addlinespace[2pt]"]) + [row, rng]
         for m in METHODS:
             if m in g.index:
                 put(f"hb_{kind}_{str(r_).replace('.', '')}_{m}", g.loc[m, "mae"], "{:.4f}")
         put(f"hb_{kind}_{str(r_).replace('.', '')}_sets", g["n_train_sets"].mean(), "{:,.0f}")
         put(f"hb_{kind}_{str(r_).replace('.', '')}_nn", g["nn_median"].mean(), "{:.2f}")
-    table("heldoutbuffer", "@{}lrrlll@{}", ["Training sets", "Number", "Distance", "RF", "GB", "Mono."], rows)
+    table("heldoutbuffer", "@{}lrrrrr@{}", ["Training sets", "Number", "Distance", "RF", "GB", "Mono."], rows)
 # the rule with criteria 1 and 2 from the cluster split
 rows = []
 for name, lab in [("as_applied", "As applied"), ("refit", "Runtime refit"), ("all_a100", "All A100 runs")]:
@@ -1173,8 +1183,9 @@ for name, lab in [("as_applied", "As applied"), ("refit", "Runtime refit"), ("al
 table(
     "selectioncheck",
     "@{}lrrrrrr@{}",
-    ["", "\\multicolumn{3}{c}{Criteria 1, 2 by set}", "\\multicolumn{3}{c}{Criteria 1, 2 by cluster}"],
-    [["Scoring", "RF", "GB", "Mono.", "RF", "GB", "Mono."]] + rows,
+    ["", "\\multicolumn{3}{c}{By set}", "\\multicolumn{3}{c}{By cluster}"],
+    rows,
+    sub=["Scoring", "RF", "GB", "Mono.", "RF", "GB", "Mono."],
 )
 
 
@@ -1346,7 +1357,7 @@ for _, r_ in sa.iterrows():
             BNAME[r_["benchmark"]], {"rank": "measured", "gauss": "Gaussian", "none": "none"}.get(r_["noise"], "own"),
             MNAME[r_["versus"]], int(r_["n_pairs"]), num(r_["gain_saasbo"]), num(r_["gain_other"]),
             f"{num(r_['difference'])} [{num(r_['ci_lo'])}, {num(r_['ci_hi'])}]",
-            int(r_["saasbo_better"]), f"{r_['wilcoxon_p']:.2g}",
+            int(r_["saasbo_better"]), pval(r_['wilcoxon_p']),
         ]
     )  # fmt: skip
 table(
@@ -1387,7 +1398,7 @@ for _, r_ in ne.iterrows():
         d_, lo_, hi_ = r_["difference"], r_["ci_lo"], r_["ci_hi"]
         what = "found"
     rows.append([f"{r_['noise']} vs {r_['baseline']}", MNAME[r_["method"]], what,
-                 f"{d_:.3f} [{lo_:.3f}, {hi_:.3f}]".replace("-", "$-$"), f"{r_['wilcoxon_p' if what == 'found' else 'wilcoxon_p_incumbent']:.2g}"])  # fmt: skip
+                 f"{d_:.3f} [{lo_:.3f}, {hi_:.3f}]".replace("-", "$-$"), pval(r_['wilcoxon_p' if what == 'found' else 'wilcoxon_p_incumbent'])])  # fmt: skip
 table("noiseeffect", "@{}llllr@{}", ["Comparison", "Strategy", "Score", "Difference in gain [95\\% CI]", "Wilcoxon $p$"], rows)
 imp = pd.read_csv(OPT / "importance.csv").sort_values("total", ascending=False)
 rows = [[tt(r_["input"]), f"{r_['first_order']:.3f}", f"{r_['total']:.3f}"] for _, r_ in imp.iterrows()]
@@ -1605,11 +1616,11 @@ MAP = [  # item, file, script, inputs
     ("Fig.~\\ref{ms-fig:optimizers}", f"{IMMI}/figures/optimizer_crabnet_convergence.pdf", f"{SCR}/optimizer_benchmark.py", f"{OC}/results/"),
     ("Fig.~\\ref{ms-fig:comparison}", f"{IMMI}/figures/optimizer_comparison.pdf", f"{SCR}/optimizer_benchmark.py", f"{OC}/results/"),
     ("Fig.~\\ref{ms-fig:mfmo}", f"{IMMI}/figures/optimizer_crabnet_mf_mo.pdf", f"{SCR}/optimizer_benchmark.py", f"{OC}/results/crabnet_mf*"),
+    ("Table~\\ref{ms-tab:surrogates}", f"{IMMI}/manuscript.tex", "typed", f"{IMMI}/revision/paired_fidelity/selection_result.json"),
     ("Table~\\ref{ms-tab:records}", f"{IMMI}/manuscript.tex", "typed", "Zenodo records 2 and 3"),
     ("Table~\\ref{ms-tab:dictionary}", f"{IMMI}/manuscript.tex", "typed", "data/processed/crabnet_hyperparameter/data_dictionary.csv"),
     ("Table~\\ref{ms-tab:benchmarks}", f"{OC}/feature_table.tex", "typed", "the benchmarks' sources"),
     ("Table~\\ref{ms-tab:mf}", f"{IMMI}/manuscript.tex", f"{OC}/tools/fill.py", f"{OC}/results/crabnet_mf_summary.csv"),
-    ("Table~\\ref{ms-tab:surrogates}", f"{IMMI}/manuscript.tex", "typed", f"{IMMI}/revision/paired_fidelity/selection_result.json"),
     ("Fig.~\\ref{fig:si-scorecard}", f"{IMMI}/figures/constraint_duck_test_scorecard.png", f"{SCR}/constraint_duck_test.py", "monotone surrogate, Materials Project 2026.04.13"),
     ("Fig.~\\ref{fig:si-convergence}", f"{IMMI}/figures/optimizer_convergence.pdf", f"{SCR}/optimizer_benchmark.py", f"{OC}/results/"),
     ("Fig.~\\ref{fig:si-zoom}", f"{IMMI}/figures/pareto_mae_rmse_zoom.pdf", f"{SCR}/plot_pareto_fronts.py", "table v2, monotone surrogate"),

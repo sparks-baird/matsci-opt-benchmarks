@@ -111,7 +111,8 @@ for i in range(doc.page_count):
 
 # Part 1's bookmarks already start with its part entry (\addcontentsline in supplementary.tex)
 assert toc1[0][:2] == [1, PART1_TITLE], toc1[0]
-doc.set_toc(toc1 + [[1, PART2_TITLE, n1 + 1]] + [[lvl + 1, t, p + n1] for lvl, t, p in toc2])
+assert toc2[0][:3] == [1, PART2_TITLE, 1], toc2[0]
+doc.set_toc(toc1 + [[lvl, t, p + n1] for lvl, t, p in toc2])
 doc.set_metadata(
     {
         "title": "Supplementary Material for: Materials Science Optimization Benchmark Dataset for "
