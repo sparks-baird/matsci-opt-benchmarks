@@ -263,6 +263,7 @@ plt.rcParams.update(
 models = {"m1": "M1 rank ensemble", "m2": "M2 constant Gaussian", "m3": "M3 hetero. Gaussian"}
 colors = {"m1": "#2a78d6", "m2": "#eb6834", "m3": "#1baf7a"}
 markers = {"m1": "o", "m2": "s", "m3": "^"}
+SUP = str.maketrans("-0123456789", "\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
 fig, axes = plt.subplots(2, 2, figsize=(372 / 72.27, 3.6), layout="constrained")
 fig.get_layout_engine().set(w_pad=0.03, h_pad=0.03, wspace=0.06, hspace=0.06)
 ax_a, ax_b, ax_c, ax_d = axes.ravel()
@@ -295,6 +296,9 @@ ax_c.set(xscale="log", xlabel="per-set SD of MAE (eV)", ylabel="hyperparameter s
 ax_c.set_xlim(1e-4, 0.5)
 ax_d.hexbin(fig_data["mae"]["g_mean"], sd.clip(lower=1e-4), yscale="log", gridsize=40, bins="log", cmap="Blues", mincnt=1, linewidths=0)
 ax_d.set(xlabel="per-set mean MAE (eV)", ylabel="per-set SD of MAE (eV)")
+pow10 = matplotlib.ticker.FuncFormatter(lambda v, _: "10" + f"{np.log10(v):.0f}".translate(SUP))  # superscripts at full size
+ax_c.xaxis.set_major_formatter(pow10)
+ax_d.yaxis.set_major_formatter(pow10)
 rho = summary["mae"]["heteroskedasticity"]["spearman_sd_vs_mean"]
 ax_d.text(0.98, 0.03, f"Spearman $\\rho$ = {rho:.2f}".replace("-", "\u2212"), transform=ax_d.transAxes, fontsize=7.5, ha="right")
 for ax, label in zip(axes.ravel(), "abcd"):

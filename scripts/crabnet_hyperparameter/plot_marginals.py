@@ -126,18 +126,22 @@ summary = {
 (OUT_DIR / "marginals_summary.json").write_text(json.dumps(summary, indent=2, default=float))
 
 # ---------------------------------------------------------------- figure
+# drawn at the text width of the response letter (15.9 cm), so it prints at 100% scale
 plt.rcParams.update(
     {
-        "font.size": 7,
-        "axes.labelsize": 7,
-        "xtick.labelsize": 6.5,
-        "ytick.labelsize": 6.5,
+        "font.size": 8,
+        "axes.labelsize": 8,
+        "xtick.labelsize": 7.5,
+        "ytick.labelsize": 7.5,
+        "legend.fontsize": 8,
         "axes.spines.top": False,
         "axes.spines.right": False,
         "pdf.fonttype": 42,
+        "ps.fonttype": 42,
     }
 )
-fig, axes = plt.subplots(4, 6, figsize=(17 / 2.54, 13 / 2.54), layout="constrained", sharey=True)
+fig, axes = plt.subplots(4, 6, figsize=(15.9 / 2.54, 5.4), layout="constrained", sharey=True)
+fig.get_layout_engine().set(w_pad=0.02, h_pad=0.02, wspace=0.03, hspace=0.03)
 for ax, n in zip(axes.ravel(), NAMES):
     lo_n, hi_n, integer = BOUNDS[n]
     if integer and hi_n - lo_n <= 20:
@@ -147,14 +151,16 @@ for ax, n in zip(axes.ravel(), NAMES):
     ax.hist(data_u[n], bins=bins, density=True, color="#2a78d6", label="deposited sets")
     ax.hist(ref_u[n], bins=bins, density=True, histtype="step", color="#eb6834", lw=1, label="constrained Sobol reference")
     ks_val = ks.set_index("hyperparameter").loc[n, "ks_data_vs_reference"]
-    ax.set_title(f"{n}\nKS = {ks_val:.3f}", fontsize=7)
+    # name and KS statistic in a band above the bars (density up to 2.3)
+    ax.text(0.04, 0.97, f"{n}\nKS = {ks_val:.3f}", transform=ax.transAxes, va="top", fontsize=7.5, linespacing=1.1)
     ax.set_xticks([0, 0.5, 1], ["0", "0.5", "1"])
-    ax.set_ylim(0, 2.3)
+    ax.set_ylim(0, 3.4)
+    ax.set_yticks([0, 1, 2])
 for ax in axes.ravel()[len(NAMES):]:
     ax.axis("off")
 for ax in axes[:, 0]:
     ax.set_ylabel("density")
-fig.supxlabel("value scaled to [0, 1] by parameter bounds", fontsize=7)
-fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="lower right", bbox_to_anchor=(0.98, 0.06), frameon=False)
+fig.supxlabel("value scaled to [0, 1] by parameter bounds", fontsize=8)
+fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="lower right", bbox_to_anchor=(0.98, 0.1), frameon=False)
 fig.savefig(FIG_DIR / "marginals.pdf")
 fig.savefig(FIG_DIR / "marginals.png", dpi=300)

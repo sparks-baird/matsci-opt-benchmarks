@@ -75,8 +75,8 @@ card = pd.DataFrame(
     [{"key": key, "group": group, "kind": kind, "target": t} for key, group, targets, kind in card_rows for t in targets]
 )
 columns = [
-    ("r2_hgb", "predictability\n(CV $R^2$)", (-0.1, 1.05), [0, 0.5, 1]),
-    ("lin_share", "linear share\nof $R^2$", (0, 1.05), [0, 0.5, 1]),
+    ("r2_hgb", "predictability\n(CV R\u00b2)", (-0.1, 1.05), [0, 0.5, 1]),
+    ("lin_share", "linear share\nof R\u00b2", (0, 1.05), [0, 0.5, 1]),
     ("n_eff", "effective\ninputs of 20", (0, 20), [0, 10, 20]),
     ("nn_autocorr", "smoothness", (-0.1, 1.05), [0, 0.5, 1]),
     ("within_share", "variance at\nfixed input", (0, 1), [0, 0.5, 1]),

@@ -531,7 +531,7 @@ if args.mode == "figure":
             yerr = [[r2["value"] - r2["ci95"][0]], [r2["ci95"][1] - r2["value"]]]
             a.errorbar(c["median_ratio"], r2["value"], xerr=xerr, yerr=yerr, fmt=marker[g], color=color[g], ms=4, mec="white", mew=0.6, capsize=2, lw=1)
             a.annotate(f"{f}", (c["median_ratio"], r2["value"]), xytext=(5, 2), textcoords="offset points", fontsize=7.5, color="#191919")
-    a.set(xlim=(0, 0.6), ylim=(0, 1.2), yticks=np.arange(0, 1.01, 0.2), xlabel="cost ratio", ylabel="informativeness ($R^2$)")
+    a.set(xlim=(0, 0.6), ylim=(0, 1.2), yticks=np.arange(0, 1.01, 0.2), xlabel="cost ratio", ylabel="informativeness (R\u00b2)")
     a.spines["left"].set_bounds(0, 1)
     handles = [plt.Line2D([], [], ls="none", marker=marker[g], color=color[g], ms=4, label=name[g]) for g in ["random", "good"]]
     handles += [plt.Line2D([], [], ls="none", marker="o", color="#666666", ms=4, label="measured (95% interval)")]

@@ -55,6 +55,8 @@ W_SI = 16.2 / 2.54
 plt.rcParams.update({"font.size": 8, "axes.labelsize": 8, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5,
                      "legend.fontsize": 8, "pdf.fonttype": 42, "ps.fonttype": 42})
 MINUS = str.maketrans("-", "\u2212")
+SUP = str.maketrans("-0123456789", "\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")  # superscripts at full size
+POW10 = plt.FuncFormatter(lambda v, _: "10" + f"{np.log10(v):.0f}".translate(SUP))  # log-axis labels
 
 # --------------------------------------------------------------------------- #
 # Paths / constants
@@ -87,7 +89,7 @@ OBJ_LABELS = {
     "mae": "MAE (eV)",
     "rmse": "RMSE (eV)",
     "runtime": "A100 runtime (s)",
-    "model_size": "parameters ($10^6$)",
+    "model_size": "parameters (10\u2076)",
 }
 RANK_COL = {"mae": "mae_rank", "rmse": "rmse_rank", "runtime": "runtime_rank"}
 
@@ -195,8 +197,10 @@ def plot_panels(fig, data: pd.DataFrame, part: str) -> dict:
 
         if _use_log(x):
             ax.set_xscale("log")
+            ax.xaxis.set_major_formatter(POW10)
         if _use_log(y):
             ax.set_yscale("log")
+            ax.yaxis.set_major_formatter(POW10)
         lo, hi = ax.get_ylim()
         if ax.get_yscale() == "log":
             ax.set_ylim(lo, hi * (hi / lo) ** 0.24)

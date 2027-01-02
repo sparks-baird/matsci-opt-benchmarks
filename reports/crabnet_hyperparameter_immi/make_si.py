@@ -181,9 +181,9 @@ from sklearn.neighbors import NearestNeighbors  # noqa: E402
 
 plt.rcParams.update(
     {
-        "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8, "legend.fontsize": 7,
-        "xtick.labelsize": 7, "ytick.labelsize": 7, "axes.spines.top": False,
-        "axes.spines.right": False, "pdf.fonttype": 42, "axes.edgecolor": "#666666",
+        "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8, "legend.fontsize": 7.5,
+        "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "axes.spines.top": False,
+        "axes.spines.right": False, "pdf.fonttype": 42, "ps.fonttype": 42, "axes.edgecolor": "#666666",
         "xtick.color": "#666666", "ytick.color": "#666666", "text.color": "#191919",
         "axes.labelcolor": "#191919", "lines.linewidth": 1.5, "legend.frameon": False,
         "savefig.bbox": "tight", "savefig.pad_inches": 0.02,
@@ -191,6 +191,9 @@ plt.rcParams.update(
 )  # fmt: skip
 C = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 GREY = "#666666"
+W_SI = 16.2 / 2.54  # text width of this document (a4paper, 2.4 cm margins); figures are drawn at their printed size
+SUP = str.maketrans("-0123456789", "\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")  # superscripts at full size
+POW10 = plt.FuncFormatter(lambda v, _: "10" + f"{np.log10(v):.0f}".translate(SUP))  # log-axis labels
 REV = HERE / "revision"
 OPT = REV / "optimizer_comparison" / "results"
 V = {}  # in-text values, written to si/numbers.tex
@@ -400,8 +403,9 @@ bins = np.logspace(-3.5, 0.3, 60)
 for (key, label), c in zip(
     [("deposited", "deposited sets"), ("hitandrun", "hit-and-run, regenerated"), ("sobol", "Sobol with rejection")], C
 ):
-    ax.hist(nn[key], bins=bins, histtype="step", color=c, lw=1.5, ls="--" if key == "hitandrun" else "-", label=label)
+    ax.hist(nn[key], bins=bins, histtype="step", color=c, lw=1.5, ls={"deposited": "-", "hitandrun": "--", "sobol": ":"}[key], label=label)
 ax.set_xscale("log")
+ax.xaxis.set_major_formatter(POW10)
 ax.set_xlabel("distance to the nearest other point (unit cube)")
 ax.set_ylabel("points")
 ax.legend(loc="upper left")
@@ -621,10 +625,12 @@ v1rt = runs1.groupby("key")["runtime"].median()
 put("rt_both_median_any", v1rt[both].median(), "{:.0f}")
 put("rt_bonly_median_any", v1rt[b_only].median(), "{:.0f}")
 
-fig, axs = plt.subplots(1, 3, figsize=(7.0, 3.0), gridspec_kw={"width_ratios": [1, 1, 1.1]}, layout="constrained")
+fig = plt.figure(figsize=(W_SI, 4.2), layout="constrained")
+gs_ = fig.add_gridspec(2, 2, width_ratios=[1.25, 1])
+axs = [fig.add_subplot(gs_[0, 0]), fig.add_subplot(gs_[1, 0]), fig.add_subplot(gs_[:, 1])]
 ax = axs[0]
 ax.bar(np.arange(5) - 0.2, obs, width=0.4, color=C[0], label="observed")
-ax.bar(np.arange(5) + 0.2, exp, width=0.4, color=C[1], label="binomial")
+ax.bar(np.arange(5) + 0.2, exp, width=0.4, color="white", edgecolor=C[1], lw=1.2, label="binomial")
 ax.set_xlabel("completed B runs")
 ax.set_ylabel("points completed in session A")
 ax.legend()
@@ -642,7 +648,9 @@ order = smd.sort_values()
 ax.axvspan(-2 * se_smd, 2 * se_smd, color="#e6e6e6", lw=0)
 ax.plot(order.to_numpy(), np.arange(len(order)), "o", color=C[0], ms=3)
 ax.set_yticks(np.arange(len(order)))
-ax.set_yticklabels([s.replace("_", " ") for s in order.index], fontsize=5)
+ax.set_yticklabels([s.replace("_", " ") for s in order.index])
+ax.set_ylim(-0.7, len(order) - 0.3)
+ax.tick_params(axis="y", length=0)
 ax.axvline(0, color=GREY, lw=0.8)
 ax.set_xlabel("standardized difference")
 ax.set_title("(c)", loc="left")
@@ -758,15 +766,15 @@ folds = [v2[f"fold{i}_mae"].median() for i in range(5)]
 for i, f in enumerate(folds):
     put(f"fold{i}_median", f, "{:.3f}")
 
-fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.3))
+fig, axs = plt.subplots(1, 2, figsize=(0.9 * W_SI, 2.4), layout="constrained")
 ax = axs[0]
 edges = np.linspace(0.01, 1.0, 21)
 mid = 0.5 * (edges[1:] + edges[:-1])
-for o, c in [("mae", C[0]), ("rmse", C[1])]:
+for o, c, ls in [("mae", C[0], "-"), ("rmse", C[1], "--")]:
     r = (sm[o] / sm[f"v1_{o}"]).groupby(pd.cut(sm["tf"], edges, include_lowest=True), observed=False)
     q = r.quantile([0.25, 0.5, 0.75]).unstack()
     ax.fill_between(mid, q[0.25], q[0.75], color=c, alpha=0.2, lw=0)
-    ax.plot(mid, q[0.5], color=c, label=o.upper())
+    ax.plot(mid, q[0.5], color=c, ls=ls, label=o.upper())
 ax.axhline(1, color=GREY, lw=0.8, ls="--")
 ax.set_xlabel("train\\_frac".replace("\\", ""))
 ax.set_ylabel("version 2 / version 1 (set means)")
@@ -1292,7 +1300,7 @@ def md_to_latex(text):
 
 (SI / "selection_rule.tex").write_text(md_to_latex((REV / "paired_fidelity/selection_rule.md").read_text()))
 
-fig, axs = plt.subplots(1, 4, figsize=(7.0, 1.95))
+fig, axs = plt.subplots(1, 4, figsize=(W_SI, 2.0), layout="constrained")
 for ax, (name, o, lab, logs) in zip(
     axs,
     [("mae", "mae", "MAE (eV)", False), ("rmse", "rmse", "RMSE (eV)", False), ("runtime", "runtime", "runtime (s)", True),
@@ -1310,10 +1318,11 @@ for ax, (name, o, lab, logs) in zip(
     ax.set_ylim(lo_, hi_)
     ax.set_aspect("equal")
     h = held[name]
-    ax.set_title(f"{lab}, R$^2$ {h['r2']:.3f}", fontsize=7)
-    ax.set_xlabel(("log$_{10}$ measured" if logs else "measured"), fontsize=7)
+    ax.text(0.05, 0.95, (f"log\u2081\u2080 {lab}" if logs else lab) + f"\nR\u00b2 = {h['r2']:.3f}", transform=ax.transAxes, va="top",
+            fontsize=7.5, linespacing=1.2)  # fmt: skip
     if ax is axs[0]:
-        ax.set_ylabel("held-out prediction", fontsize=7)
+        ax.set_ylabel("held-out prediction")
+fig.supxlabel("measured", fontsize=8)
 fig.savefig(SI / "fig_parity.pdf")
 plt.close(fig)
 
@@ -1546,20 +1555,22 @@ put("mg_chain_beats", sum(kc[n] >= kdr[n] for n in NUM))
 n1_, n2_ = len(data_u), len(ref16)
 put("ks_crit01", stats.kstwo.ppf(0.99, round(n1_ * n2_ / (n1_ + n2_))), "{:.3f}")  # two-sample KS, 1% level
 put("rho_se", 1 / np.sqrt(len(sets) - 3), "{:.3f}")
-fig, axes = plt.subplots(7, 3, figsize=(6.7, 8.2), sharex=True)
+fig, axes = plt.subplots(7, 3, figsize=(W_SI, 8.6), sharex=True, layout="constrained")
+fig.get_layout_engine().set(w_pad=0.02, h_pad=0.02, wspace=0.04, hspace=0.03)
 edges_ = np.linspace(0, 1, 21)
 for ax, n in zip(axes.ravel(), NUM):
     j = jx[n]
-    for X_, c, lab in [(data_u, C[0], "deposited sets"), (chain_u, C[1], "hit-and-run chain, regenerated"), (ref16, C[2], "Sobol with rejection")]:
-        ax.hist(np.clip(X_[:, j], 0, 1), bins=edges_, histtype="step", density=True, color=c, lw=1.2, label=lab)
-    ax.set_title(n, pad=2)
+    for X_, c, ls, lab in [(data_u, C[0], "-", "deposited sets"), (chain_u, C[1], "--", "hit-and-run chain, regenerated"),
+                           (ref16, C[2], ":", "Sobol with rejection")]:  # fmt: skip
+        ax.hist(np.clip(X_[:, j], 0, 1), bins=edges_, histtype="step", density=True, color=c, ls=ls, lw=1.2, label=lab)
+    ax.set_ylim(0, ax.get_ylim()[1] * 1.3)  # room for the name
+    ax.text(0.03, 0.95, n, transform=ax.transAxes, va="top", fontsize=7.5)
     ax.tick_params(length=2, pad=1)
 for ax in axes[-1]:
     ax.set_xlabel("scaled value")
 for ax in axes[:, 0]:
     ax.set_ylabel("density")
-fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="upper center", bbox_to_anchor=(0.5, 1.0), ncol=3)
-fig.tight_layout(rect=(0, 0, 1, 0.975), h_pad=0.6, w_pad=0.8)
+fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="outside upper center", ncol=3)
 fig.savefig(SI / "fig_marginals.pdf")
 plt.close(fig)
 
@@ -1653,8 +1664,7 @@ def last(p):
 
 MAP = [  # item, file, script, inputs
     ("Fig.~\\ref{ms-fig:histograms}", f"{IMMI}/figures/histograms_panel.pdf", f"{SCR}/plot_histograms.py", "table v2, v1 CSV"),
-    ("Fig.~\\ref{ms-fig:pareto}", f"{IMMI}/figures/pareto_rawdata.pdf", f"{SCR}/plot_pareto_fronts.py", "table v2"),
-    ("", f"{IMMI}/figures/pareto_surrogate.pdf", f"{SCR}/plot_pareto_fronts.py", "table v2, monotone surrogate"),
+    ("Fig.~\\ref{ms-fig:pareto}", f"{IMMI}/figures/pareto_fronts.pdf", f"{SCR}/plot_pareto_fronts.py", "table v2, monotone surrogate"),
     ("Fig.~\\ref{ms-fig:fidelity}", f"{IMMI}/figures/fidelity_measured.pdf", f"{SCR}/paired_fidelity.py", f"{IMMI}/revision/paired_fidelity/paired_runs_all.csv.gz"),
     ("Fig.~\\ref{ms-fig:noise}", f"{IMMI}/figures/noise_ablation.pdf", f"{SCR}/noise_ablation.py", "table v2"),
     ("Fig.~\\ref{ms-fig:optimizers}", f"{IMMI}/figures/optimizer_crabnet_convergence.pdf", f"{SCR}/optimizer_benchmark.py", f"{OC}/results/"),
@@ -1665,7 +1675,7 @@ MAP = [  # item, file, script, inputs
     ("Table~\\ref{ms-tab:dictionary}", f"{IMMI}/manuscript.tex", "typed", "data/processed/crabnet_hyperparameter/data_dictionary.csv"),
     ("Table~\\ref{ms-tab:benchmarks}", f"{OC}/feature_table.tex", "typed", "the benchmarks' sources"),
     ("Table~\\ref{ms-tab:mf}", f"{IMMI}/manuscript.tex", f"{OC}/tools/fill.py", f"{OC}/results/crabnet_mf_summary.csv"),
-    ("Fig.~\\ref{fig:si-scorecard}", f"{IMMI}/figures/constraint_duck_test_scorecard.png", f"{SCR}/constraint_duck_test.py", "monotone surrogate, Materials Project 2026.04.13"),
+    ("Fig.~\\ref{fig:si-scorecard}", f"{IMMI}/figures/constraint_duck_test_scorecard.pdf", f"{SCR}/plot_constraint_scorecard.py", "metrics from constraint_duck_test.py (monotone surrogate, Materials Project 2026.04.13)"),
     ("Fig.~\\ref{fig:si-convergence}", f"{IMMI}/figures/optimizer_convergence.pdf", f"{SCR}/optimizer_benchmark.py", f"{OC}/results/"),
     ("Fig.~\\ref{fig:si-zoom}", f"{IMMI}/figures/pareto_mae_rmse_zoom.pdf", f"{SCR}/plot_pareto_fronts.py", "table v2, monotone surrogate"),
 ]  # fmt: skip

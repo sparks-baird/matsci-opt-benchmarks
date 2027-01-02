@@ -17,12 +17,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.ticker import (
-    FuncFormatter,
-    LogFormatterSciNotation,
-    LogLocator,
-    NullFormatter,
-)
+from matplotlib.ticker import FuncFormatter, LogLocator, NullFormatter
 from scipy.stats import spearmanr
 
 REPO = Path(__file__).resolve().parents[2]
@@ -169,6 +164,7 @@ plt.rcParams.update(
     }
 )
 color = "#2a78d6"
+SUP = str.maketrans("-0123456789", "\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")  # superscripts at full size
 fig, axes = plt.subplots(2, 3, figsize=(W, 3.75), layout="constrained", width_ratios=[1.1, 1, 1])
 fig.get_layout_engine().set(w_pad=0.03, h_pad=0.03, wspace=0.06, hspace=0.08)
 ax_a, ax_b, ax_c, ax_d, ax_e, ax_f = axes.ravel()
@@ -198,14 +194,14 @@ ax_d.hist(rt, bins=log_bins, color=color)
 ax_d.set(xscale="log", yscale="log", xlabel="runtime on one A100 (s)", ylabel="runs")
 for axis in (ax_d.xaxis, ax_d.yaxis):
     axis.set_major_locator(LogLocator(base=10))
-    axis.set_major_formatter(LogFormatterSciNotation(base=10))
+    axis.set_major_formatter(FuncFormatter(lambda v, _: "10" + f"{np.log10(v):.0f}".translate(SUP)))
     axis.set_minor_formatter(NullFormatter())
 ax_d.xaxis.set_minor_locator(LogLocator(base=10, subs=np.arange(2, 10)))
 ax_d.yaxis.set_minor_locator(LogLocator(base=10, subs=[]))
 ax_d.set_ylim(0.7, None)
 
 ax_e.hist(df.model_size / 1e6, bins=100, color=color)
-ax_e.set(xlabel="model size (10$^6$ parameters)", ylabel="runs")
+ax_e.set(xlabel="model size (10\u2076 parameters)", ylabel="runs")
 ax_e.yaxis.set_major_formatter(runs_fmt)
 
 lim = (0.15, 1.25)

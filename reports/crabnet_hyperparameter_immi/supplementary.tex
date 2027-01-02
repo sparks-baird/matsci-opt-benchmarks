@@ -227,7 +227,7 @@ Version 2 reran all \sival{v2_runs} version 1 runs with \texttt{train\_frac} $\g
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=0.9\linewidth]{si/fig_cverror.pdf}
-\caption{(a) Ratio of version 2 to version 1 set means of MAE and RMSE against \texttt{train\_frac} for the \sival{v2_sets} sets: median (line) and interquartile range (band) in 20 bins of \texttt{train\_frac}. (b) Version 2 test MAE of each fold over the \sival{v2_runs} runs (box: quartiles; whiskers: 1.5 times the interquartile range; outliers not drawn). Version 1 fold scores were not recorded, so panel (b) has no version 1 counterpart.}\label{fig:si-cverror}
+\caption{(a) Ratio of version 2 to version 1 set means of MAE and RMSE against \texttt{train\_frac} for the \sival{v2_sets} sets: median (line; MAE solid, RMSE dashed) and interquartile range (band) in 20 bins of \texttt{train\_frac}. (b) Version 2 test MAE of each fold over the \sival{v2_runs} runs (box: quartiles; whiskers: 1.5 times the interquartile range; outliers not drawn). Version 1 fold scores were not recorded, so panel (b) has no version 1 counterpart.}\label{fig:si-cverror}
 \end{figure}
 
 \section{Repeats and noise}\label{sec:si-noise}
@@ -302,7 +302,7 @@ Held-out errors come from five folds grouped by hyperparameter set (\texttt{Grou
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{si/fig_parity.pdf}
-\caption{Held-out predictions of the monotone surrogate against the measured values for every run (\sival{cv_mae_n} runs; runtime: \sival{cv_runtime_n} A100 runs), with the noise rank of each run as input. Hexagons are colored by the logarithm of the number of runs; dashed line: 1:1. Runtime and model size on logarithmic axes. The panel titles give $R^2$; predicting the training-fold mean gives $R^2 = 0.000$ and the mean absolute errors in Table~\ref{tab:si-heldout}. The figure does not show the error at new hyperparameter sets far from the deposited ones (Section~\ref{sec:si-weak}).}\label{fig:si-parity}
+\caption{Held-out predictions of the monotone surrogate against the measured values for every run (\sival{cv_mae_n} runs; runtime: \sival{cv_runtime_n} A100 runs), with the noise rank of each run as input. Hexagons are colored by the logarithm of the number of runs; dashed line: 1:1. Runtime and model size on logarithmic axes. Each panel gives $R^2$; predicting the training-fold mean gives $R^2 = 0.000$ and the mean absolute errors in Table~\ref{tab:si-heldout}. The figure does not show the error at new hyperparameter sets far from the deposited ones (Section~\ref{sec:si-weak}).}\label{fig:si-parity}
 \end{figure}
 
 \subsection{Held-out error with near neighbors kept out}\label{sec:si-heldout-cluster}
@@ -545,7 +545,7 @@ Figure~\ref{ms-fig:pareto} of the main text shows the Pareto fronts of the set m
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{pareto_mae_rmse_zoom.pdf}
-\caption{MAE against RMSE. (a) The set means of all \sival{zoom_a_n} sets, with the window of the other panels (MAE \sival{zoom_mae_lo} to \sival{zoom_mae_hi}~eV, RMSE \sival{zoom_rmse_lo} to \sival{zoom_rmse_hi}~eV). (b) The \sival{zoom_b_n} set means in the window. (c) The \sival{zoom_c_n} individual runs in the window. (d) The monotone surrogate at the median noise percentile, \sival{zoom_d_n} sets in the window. Color: loss function. Pareto fronts of \sival{zoom_a_front}, \sival{zoom_b_front}, \sival{zoom_c_front} and \sival{zoom_d_front} points; Spearman $\rho$ \sival{zoom_a_rho} over all sets and \sival{zoom_b_rho}, \sival{zoom_c_rho} and \sival{zoom_d_rho} within the window. No error bars: (b) averages the repeats of each set, (c) shows the run-to-run spread that (b) averages away, and (d) has no noise. The figure does not show runtime or model size. Made by \texttt{plot\_pareto\_fronts.py} (commit \sival{commit_pareto_zoom}).}\label{fig:si-zoom}
+\caption{MAE against RMSE. (a) The set means of all \sival{zoom_a_n} sets, with the window of the other panels (MAE \sival{zoom_mae_lo} to \sival{zoom_mae_hi}~eV, RMSE \sival{zoom_rmse_lo} to \sival{zoom_rmse_hi}~eV). (b) The \sival{zoom_b_n} set means in the window. (c) The \sival{zoom_c_n} individual runs in the window. (d) The monotone surrogate at the median noise percentile, \sival{zoom_d_n} sets in the window. Color and marker: loss function. Pareto fronts of \sival{zoom_a_front}, \sival{zoom_b_front}, \sival{zoom_c_front} and \sival{zoom_d_front} points; Spearman $\rho$ \sival{zoom_a_rho} over all sets and \sival{zoom_b_rho}, \sival{zoom_c_rho} and \sival{zoom_d_rho} within the window. No error bars: (b) averages the repeats of each set, (c) shows the run-to-run spread that (b) averages away, and (d) has no noise. The figure does not show runtime or model size. Made by \texttt{plot\_pareto\_fronts.py} (commit \sival{commit_pareto_zoom}).}\label{fig:si-zoom}
 \end{figure}
 
 \section{Data and code map}\label{sec:si-map}
