@@ -39,7 +39,7 @@ fig_dir = Path("reports/crabnet_hyperparameter_immi/figures")
 n_samples = 20_000
 n_background, n_explain = 100, 1_000
 
-# %% HF Space surrogate and Sobol data
+# %% HF Space surrogate and v1 data (sobol_regression.csv)
 space = "AccelerationConsortium/crabnet-hyperparameter"
 models = joblib.load(
     hf_hub_download(space, "models/surrogate_models_hgbr_opt.pkl", repo_type="space")
@@ -194,7 +194,7 @@ plateau = 0.02  # median MAE of the real runs is above 0.85 eV below this alpha
 names = list(mappings)
 alpha_ticks = ([0, 1e-3, 1e-2, 1e-1, 1], ["0", "0.001", "0.01", "0.1", "1"])
 
-# repeat-averaged Sobol runs, median and IQR of MAE per alpha bin
+# repeat-averaged v1 runs, median and IQR of MAE per alpha bin
 sets = (
     sobol.groupby(hp + ["train_frac", "bias", "criterion", "elem_prop"])["mae"]
     .mean()
@@ -220,7 +220,7 @@ ax.text(
 )  # fmt: skip
 ax.set_ylim(0.25, 1.25)
 ax.set_ylabel("MAE of real runs (eV)")
-ax.set_title("(a) Sobol runs: median and IQR of MAE per α bin", loc="left")
+ax.set_title("(a) v1 runs: median and IQR of MAE per α bin", loc="left")
 
 ax = axs[1, 0]
 ax.axvspan(0, plateau, color=band, lw=0)

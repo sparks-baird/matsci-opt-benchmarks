@@ -20,12 +20,9 @@
     }
   },
   "v1_design": {
-    "sobol_points": 65536,
-    "scheduled_runs": 327680,
+    "generated_points": 65536,
     "completed_v1_runs": 173219,
-    "v1_runs_dropped_train_frac_below_0.01": 16,
-    "fraction_scheduled_completed": 0.5286224365234375,
-    "fraction_points_with_a_run": 0.6338958740234375
+    "v1_runs_dropped_train_frac_below_0.01": 16
   },
   "constraints": {
     "betas1_le_betas2_violations": 0,

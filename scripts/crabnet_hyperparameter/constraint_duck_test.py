@@ -18,8 +18,9 @@ response-surface statistics (predictability, linear mixing, smoothness, noise).
 
 Inputs (not tracked in git), passed as environment variables:
 
-- ``CRABNET_SURROGATE``: the HistGradientBoosting surrogates refit on v2
-  (``surrogate_models_hgbr_opt.pkl`` from ``fit_surrogates_v2.py``)
+- ``CRABNET_SURROGATE``: the monotone gradient boosting surrogates chosen by the
+  selection rule (``surrogate_models_hgbr_mono.pkl``). The committed outputs used its
+  runtime model fit on seconds, before the refit on log runtime.
 - ``MP_SUMMARY``: MP summary build 2026.04.13 from the MP AWS Open Data bucket (no API
   key needed), ``s3://materialsproject-build/collections/summary/version=2026-04-13/``
 
@@ -119,7 +120,7 @@ def composition(n, k_choices):
     return x
 
 
-# %% CrabNet Sobol data (real training runs)
+# %% CrabNet v2 data (real training runs)
 sobol = pd.read_parquet("data/processed/crabnet_hyperparameter/crabnet_hyperparameter_v2.parquet")
 sobol.loc[sobol["gpu"] != "NVIDIA A100-SXM4-80GB", "runtime"] = np.nan  # A100 runtimes only
 x_sobol = (sobol[hp].to_numpy() - lo) / (hi - lo)
@@ -188,7 +189,7 @@ for name, els in element_sets.items():
 mp_x = np.vstack([ds["X"] for ds in datasets.values()])
 k_mp = (mp_x > 0).sum(1)  # number of elements, used as the number of active components
 
-# CrabNet replicate noise from the real Sobol runs
+# CrabNet replicate noise from the real v2 runs
 for t in ["mae", "rmse", "runtime"]:
     s = sobol.dropna(subset=[t])
     grp = s.groupby("group")[t]
@@ -196,7 +197,7 @@ for t in ["mae", "rmse", "runtime"]:
     dev = (s[t] - grp.transform("mean"))[multi]
     noise_rows.append(
         {
-            "dataset": "CrabNet Sobol runs",
+            "dataset": "CrabNet v2 runs",
             "target": t,
             "within_share": (dev**2).sum()
             / ((s[t][multi] - s[t][multi].mean()) ** 2).sum(),
@@ -489,8 +490,8 @@ ax = axs[3]
 edges = np.array([0, 0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0])
 mid = (edges[:-1] + edges[1:]) / 2
 for sel, c, lab in [
-    (sobol["train_frac"] > 0.8, blue, "Sobol runs, train_frac > 0.8"),
-    (sobol["train_frac"] > 0, muted, "all Sobol runs"),
+    (sobol["train_frac"] > 0.8, blue, "v2 runs, train_frac > 0.8"),
+    (sobol["train_frac"] > 0, muted, "all v2 runs"),
 ]:
     b = pd.cut(sobol.loc[sel, "alpha"], edges, include_lowest=True)
     q = sobol.loc[sel, "mae"].groupby(b, observed=False).quantile([0.25, 0.5, 0.75])
@@ -589,7 +590,7 @@ ax.set_title("d  Dominant component")
 
 ax = axs[0, 3]
 at_floor = {
-    "Sobol runs": ((x_sobol_unique < 0.05).sum(1), muted),
+    "v2 runs": ((x_sobol_unique < 0.05).sum(1), muted),
     "CrabNet, sum ≤ 1": ((x_comp < 0.05).sum(1), blue),
 }
 ax.hist(
@@ -617,7 +618,7 @@ for label, (x, c) in domain.items():
     d = nn.kneighbors(x[rng.choice(len(x), 2000, replace=False)])[0][:, 0]
     ax.hist(d, bins=bins, histtype="stepfilled", color=c, alpha=0.12)
     ax.hist(d, bins=bins, histtype="step", color=c, lw=1.8, label=label)
-ax.set_xlabel("distance to nearest Sobol run (scaled units)")
+ax.set_xlabel("distance to nearest v2 run (scaled units)")
 ax.set_ylabel("points")
 ax.set_ylim(top=ax.get_ylim()[1] * 1.35)
 ax.legend(loc="upper right")
@@ -627,7 +628,7 @@ for ax, obj, xlabel, letter in [
     (axs[1, 1], "mae", "MAE (eV)", "g"),
     (axs[1, 2], "model_size", "model size (parameters)", "h"),
 ]:
-    ecdf = {"Sobol runs (all fidelities)": (sobol[obj], muted),
+    ecdf = {"v2 runs (all fidelities)": (sobol[obj], muted),
             "no constraint": (pred_cube[obj], light),
             "sum ≤ 1": (pred_comp[obj], blue)}  # fmt: skip
     for label, (v, c) in ecdf.items():
@@ -644,7 +645,7 @@ pairs = [("mae", "rmse"), ("mae", "runtime"), ("mae", "model_size"),
          ("runtime", "model_size")]  # fmt: skip
 short = {"mae": "MAE", "rmse": "RMSE", "runtime": "runtime", "model_size": "size"}
 bars = {
-    "Sobol runs (all fidelities)": (sobol[objectives], muted),
+    "v2 runs (all fidelities)": (sobol[objectives], muted),
     "no constraint": (pred_cube, light),
     "sum ≤ 1": (pred_comp, blue),
 }

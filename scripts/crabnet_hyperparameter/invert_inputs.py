@@ -14,7 +14,7 @@ the top of its range, so x = 0 gives the highest value:
 - neg_epochs_step: epochs_step = 20 - 15 x7, the most epochs when inactive.
 
 The candidates come from a screen of all 20 inputs: the Space surrogate's partial
-dependence at x = 0 and x = 1 over the box, and the median MAE of the real Sobol
+dependence at x = 0 and x = 1 over the box, and the median MAE of the real v1
 runs (repeat averaged, alpha > 0.1 except for alpha itself) in the lowest and
 highest tenth of each range.
 
@@ -48,7 +48,7 @@ fig_dir = Path("reports/crabnet_hyperparameter_immi/figures")
 n_samples = 20_000
 n_background, n_explain = 100, 1_000
 
-# %% HF Space surrogate and Sobol data
+# %% HF Space surrogate and v1 data (sobol_regression.csv)
 space = "AccelerationConsortium/crabnet-hyperparameter"
 models = joblib.load(
     hf_hub_download(space, "models/surrogate_models_hgbr_opt.pkl", repo_type="space")

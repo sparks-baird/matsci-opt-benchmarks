@@ -35,7 +35,7 @@ DATA = os.environ.get(
 )
 V1 = os.environ["CRABNET_V1"]
 A100 = "NVIDIA A100-SXM4-80GB"
-N_SOBOL, N_INTENDED = 2**16, 5
+N_GENERATED = 2**16  # points the v1 design generated; not all were scheduled
 
 df = pd.read_parquet(DATA)
 v1 = pd.read_csv(V1)
@@ -71,13 +71,12 @@ checks = {
         "max": int(repeats.max()),
         "histogram": {int(k): int(v) for k, v in rep_counts.items()},
     },
+    # points scheduled and the completion share are estimated from the run record in
+    # make_si.py (supplementary Section S-3); dividing by all generated points understates both
     "v1_design": {
-        "sobol_points": N_SOBOL,
-        "scheduled_runs": N_SOBOL * N_INTENDED,
+        "generated_points": N_GENERATED,
         "completed_v1_runs": len(v1),
         "v1_runs_dropped_train_frac_below_0.01": int((v1["train_frac"] < 0.01).sum()),
-        "fraction_scheduled_completed": len(v1) / (N_SOBOL * N_INTENDED),
-        "fraction_points_with_a_run": len(repeats) / N_SOBOL,
     },
     "constraints": {
         "betas1_le_betas2_violations": int((df.betas1 > df.betas2).sum()),

@@ -34,7 +34,7 @@ The script ends with a walk test: random search and a random-forest search on Cr
 MAE under four of the mappings and on emulators of MP alloy formation energy and
 energy above hull.
 
-Inputs as in constraint_duck_test.py (Space surrogate, Sobol CSV, MP parquet), plus
+Inputs as in constraint_duck_test.py (Space surrogate, v1 CSV, MP parquet), plus
 https://ml.materialsproject.org/projects/matbench_steels.json.gz saved to
 data/external/matbench. Run with Python 3.12, scikit-learn 1.4.1.post1, numpy<2,
 pandas, pyarrow, shap, joblib, matplotlib and pymatgen<2024.7.
@@ -295,7 +295,7 @@ w_steel = pd.DataFrame(
 steel = scorecard(w_steel.to_numpy(), steels["yield strength"].to_numpy(float))
 steel |= {"n_inputs": w_steel.shape[1]}
 print("steels", {k: round(v, 3) for k, v in steel.items()})
-print("box: median distance to the nearest Sobol set", round(d_box, 3))
+print("box: median distance to the nearest v1 set", round(d_box, 3))
 
 summary = metrics.groupby(["family", "objective"], sort=False).mean(numeric_only=True)
 print(summary.round(3).to_string())
