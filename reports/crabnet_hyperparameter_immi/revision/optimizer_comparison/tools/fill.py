@@ -372,7 +372,7 @@ if complete:
         f"In the multi-fidelity test, every evaluation was charged the A100 runtime the surrogate predicts for it, and each campaign could spend {mi['budget_B_gpu_hours']:.1f} GPU hours, "
         f"the cost of 50 full-fidelity runs of median runtime ({mi['median_runtime_s_train_frac_1']:.0f}~s for random hyperparameter sets). "
         "Random search and BoFire ran at \\texttt{train\\_frac} = 1. Hyperband~\\cite{Li2018_Hyperband} and TPE~\\cite{Bergstra2011_TPE} with Hyperband, a Bayesian method in the style of BOHB~\\cite{Falkner2018_BOHB}, "
-        f"both from Optuna~\\cite{{Akiba2019_Optuna}}, also ran at \\texttt{{train\\_frac}} = 1/9 and 1/3, where a run cost a median {100 * r9:.0f}\\% and {100 * r3:.0f}\\% of the same set at full fidelity{mfbo_clause}. "
+        f"both from Optuna~\\cite{{Akiba2019_Optuna}}, also ran at \\texttt{{train\\_frac}} = 1/9 and 1/3, where the surrogate charged a run a median {100 * r9:.0f}\\% and {100 * r3:.0f}\\% of the same set at full fidelity (over the sets the two methods ran at all three fidelities; the paired runs measured {100 * pm_cost['random']['1/9']['median_ratio']:.0f}\\% and {100 * pm_cost['random']['1/3']['median_ratio']:.0f}\\% for the random sets){mfbo_clause}. "
         "Each campaign was scored by the noise-free MAE at \\texttt{train\\_frac} = 1 of the set it would recommend, its best observation at the highest fidelity it had run. "
         + mf_result + "\n\n" + v["MF_TABLE"] + "\n\n" + (mfbo_sentence.strip() + why_sentence if with_mfbo else why_sentence.strip()) + "\n\n"
         "In the multi-objective test, the strategies minimized MAE and runtime at \\texttt{train\\_frac} = 1 for 50 evaluations. "
@@ -416,7 +416,7 @@ if complete:
         f"Multi-fidelity, budget {mi['budget_B_gpu_hours']:.1f} A100 GPU hours per campaign (50 x the median full-fidelity runtime of random sets, {mi['median_runtime_s_train_frac_1']:.0f} s): noise-free MAE at train_frac = 1 of the recommended set "
         f"{mae(smf, 'random')} eV for random search and {mae(smf, 'bofire')} eV for BoFire at train_frac = 1, {mae(smf, 'screen')} eV for two-stage screening, {mae(smf, 'hyperband')} eV for Hyperband and {mae(smf, 'tpe_hyperband')} eV for TPE with Hyperband"
         + (f", {mae(smf, 'bofire_mf')} eV for BoFire's multi-fidelity strategy" if with_mfbo else "")
-        + f"; a run at train_frac = 1/9 or 1/3 costs a median {100 * r9:.0f}% or {100 * r3:.0f}% of the same set at 1. "
+        + f"; in the surrogate, a run at train_frac = 1/9 or 1/3 costs a median {100 * r9:.0f}% or {100 * r3:.0f}% of the same set at 1 (sets that Hyperband and TPE with Hyperband ran at all three fidelities; measured on the A100 for the random paired sets, {100 * pm_cost['random']['1/9']['median_ratio']:.0f}% and {100 * pm_cost['random']['1/3']['median_ratio']:.0f}%). "
         + (f"{n_fail} of the 20 campaigns of BoFire's multi-fidelity strategy stopped with ModelFittingError and kept the last recommendation. " if with_mfbo and n_fail else "")
         + f"Multi-objective (MAE and log10 runtime, 50 evaluations): share of the best known hypervolume {hv('bofire_mobo')} for BoFire MOBO, {hv('random')} for random search, {hv('sobol')} for Sobol and {hv('nsga2')} for NSGA-II "
         f"(reference point {ref['mae_eV']:.3f} eV and {10 ** ref['log10_runtime_s']:.0f} s). Tables: `results/crabnet_mf_summary.csv`, `results/crabnet_mo_summary.csv`."
