@@ -464,7 +464,13 @@ The multi-fidelity and multi-objective tests have their own study folder and con
 
 With the third argument, `fill.py` also puts the filled text into `manuscript.tex` and
 `response-to-reviewers.tex`. It describes BoFire's multi-fidelity strategy only once all
-20 of its campaigns are collected, and the figure shows only strategies with 20.
+20 of its campaigns are collected, and the figure shows only strategies with 20. Section 4
+of the manuscript was shortened by hand after the last run with the third argument (to fit
+the journal's word limit; the detail moved to supplementary Sections S-8 and S-9), so a new
+run with it would put the longer text back: run `fill.py` without it and edit the
+manuscript by hand, or shorten the templates first. The figures are redrawn from the
+committed results, without the campaigns, with
+`python scripts/crabnet_hyperparameter/optimizer_benchmark.py plot RESULTS_DIR FIG_DIR`.
 
 `fill.py` fills the numbers of the drop-in text and of the plain-language summary
 (`templates/summary.md`) and checks each qualitative claim they make (for example that
