@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
-"""Build Supplementary Material 2: the history of the AI prompts and posted outputs
-behind this study.
+"""Build Part 2 of the Supplementary Information (ESM_1.pdf): the history of the AI
+prompts and posted outputs behind this study.
 
 Adapted from jmi/ai-history/build_history.py of vertical-cloud-lab/tensegrity-optimization
 at bf2923f (see README.md). The tensegrity version also prints the team's technical
-discussion (its Part 2); this one does not, since it was not asked for here.
+discussion; this one does not, since it was not asked for here.
 
 Reads the public records (see sessions.py) and writes, in this folder:
 
-  build/ai-history.html       the document the PDF is printed from
+  build/ai-history.html       the document the PDF (Part 2) is printed from
   ai-history-outputs.html     companion file: every prompt and posted output in full
+  statement-*.tex             the AI-use statements, filled from text/statement-*.tex
   data/sessions.csv           the session table as data
   data/prompts.jsonl          the exact prompt text of every session (for the checks)
   data/counts.json            the counts quoted in the summary
@@ -25,6 +26,15 @@ Usage, from the repository root:
 The narrative sections are hand-written in text/*.html; numbers in them are
 written as {{name}} and filled from data/counts.json, so they always match the
 records.
+
+Two settings, from the environment:
+
+  COMPANION_COMMIT  the commit whose copy of ai-history-outputs.html the PDF and the
+                    statements link to (default: the current HEAD). The companion does not
+                    depend on it, so commit the companion first, then rebuild with its commit.
+  REVIEWS           "keep" (default) prints the editor's and reviewers' comments where a
+                    prompt or output quotes them; "omit" replaces them with a pointer to the
+                    response letter (OMIT_RULES).
 """
 
 import csv
@@ -34,6 +44,7 @@ import html
 import json
 import os
 import re
+import subprocess
 import sys
 from collections import Counter, defaultdict
 from datetime import timedelta
@@ -45,13 +56,42 @@ import sessions as S  # noqa: E402
 
 ARCHIVE_MD5 = "9fbadbad2a7152bf11cf0e1ba27ac5d5"
 COMPANION = "ai-history-outputs.html"
-TITLE = "Supplementary Material 2: History of the AI prompts and posted outputs behind this study"
-SHORT = "Supplementary Material 2"
+TITLE = "Part 2. History of the AI prompts and posted outputs behind this study"
+SHORT = "Part 2"
+REVIEWS = os.environ.get("REVIEWS", "keep")
+if REVIEWS not in ("keep", "omit"):
+    raise SystemExit(f"REVIEWS must be keep or omit, not {REVIEWS!r}")
+COMPANION_COMMIT = (os.environ.get("COMPANION_COMMIT") or subprocess.run(
+    ["git", "-C", ROOT, "rev-parse", "--short=7", "HEAD"], capture_output=True, text=True).stdout.strip())[:7]
+COMPANION_URL = (f"https://github.com/sparks-baird/matsci-opt-benchmarks/blob/{COMPANION_COMMIT}/"
+                 "reports/crabnet_hyperparameter_immi/ai-history/ai-history-outputs.html")
+COMPANION_LINE = {}  # row -> line of its section in the companion, for links to GitHub's view
 # The comment on PR #54 that brought the editor's and reviewers' comments into the
 # record (2026-09-18). Rows whose prompt or output repeats a run of QUOTE_WORDS words
 # of its quoted blocks are listed as quoting them (Section 5, data/counts.json).
 REVIEWS_ITEM = ("issue_comment", 5733828354)
 QUOTE_WORDS = 8
+# REVIEWS=omit: in the rows that quote the editor's or reviewers' comments, the quoted
+# comments are replaced by a note. Keyed by record, (kind, id) of a GitHub item or
+# ("edison", task id); each pattern matches only the quoted comments of that record.
+REVIEWS_NOTE = ("[Left out of this build: the editor's and reviewers' comments quoted here. The "
+                "response letter gives them in full, each with the authors' reply.]")
+REVIEWS_NOTE_SHORT = "[a reviewer's words, left out of this build; see the response letter]"
+OMIT_RULES = {
+    # S015: the post that brought the comments into the record, one note per quoted block
+    ("issue_comment", 5733828354): (r"(?m)(?:^>[^\n]*(?:\n|\Z))+", REVIEWS_NOTE),
+    # S018: the list of the reviewers' criticisms in the query of the Edison review, and in
+    # its answer file, which repeats the query
+    ("edison", "966ce63d-ba0d-4ed5-9f92-09f5de658596"):
+        (r"(?<=KEY REVIEWER CRITICISMS\n)[\s\S]*?(?=\n\nMY PLANNED RESPONSES)", REVIEWS_NOTE),
+    ("edison_answer", "966ce63d-ba0d-4ed5-9f92-09f5de658596"):
+        (r"(?<=KEY REVIEWER CRITICISMS\n)[\s\S]*?(?=\n\nMY PLANNED RESPONSES)", REVIEWS_NOTE),
+    # S044: a phrase of Reviewer 2 in the request for the multi-fidelity test
+    ("issue_comment", 8206251490): (r'"clearly defined, demonstrated, or exploited"', REVIEWS_NOTE_SHORT),
+    # S057: the same phrase, in the reply of the session that wrote this history
+    ("issue_comment", 8299554583):
+        (r'"fidelity dimension is not clearly defined, demonstrated or exploited"', REVIEWS_NOTE_SHORT),
+}
 TOOLS = ["Claude Code", "GitHub Copilot", "Edison Scientific"]
 TOOL_COLOR = {"Claude Code": "#257de0", "GitHub Copilot": "#f47230",
               "Edison Scientific": "#00b894"}
@@ -440,6 +480,12 @@ def link(url, text):
     return f'<a href="{esc(url, quote=True)}">{esc(text)}</a>'
 
 
+def companion_link(sid):
+    """The row's section in the companion, in GitHub's view of the file at COMPANION_COMMIT
+    (GitHub shows the file's source, so the link goes to the line where the section starts)."""
+    return f"{COMPANION_URL}#L{COMPANION_LINE[sid]}"
+
+
 def short_gh(url):
     m = re.search(r"/(issues|pull)/(\d+)(?:#(issuecomment|discussion_r|pullrequestreview)-?(\d+))?", url or "")
     if not m:
@@ -521,12 +567,12 @@ def session_row(s):
         f'<td>{esc(s["request"])}</td><td>{esc(s["result"])}</td>'
         f'<td>{esc(s["came_of_it"])}</td><td>{f}</td>'
         f'<td class="links">{link(s["prompt_url"], short_gh(s["prompt_url"]) or "link")}'
-        f'<br>{link(COMPANION + "#" + s["sid"], "full text")}</td>'
+        f'<br>{link(companion_link(s["sid"]), "full text")}</td>'
         f'<td class="perma">{esc(pl.replace(S.ARCHIVE_DOI + ", " + S.ARCHIVE_FILE + ", ", ""))}</td></tr>'
     )
 
 
-PRE_COLS = 108      # characters of 7.4 pt DejaVu Sans Mono that fit the text width
+PRE_COLS = 105      # characters of 7.4 pt DejaVu Sans Mono that fit the text width (A4)
 
 
 def pre(text):
@@ -561,7 +607,7 @@ def prompt_block(s, rec):
             f' · {esc(s["requester"] or "requester not recorded")} · {esc(s["tool_label"])}'
             f' ({esc(s["model_label"])}) · {link(s["prompt_url"], "GitHub")}'
             f' · permalink: {esc(s["permalink"] or "none")}'
-            f' · {link(COMPANION + "#" + s["sid"], "outputs in full")}'
+            f' · {link(companion_link(s["sid"]), "outputs in full")}'
             f' · {link("#t-" + s["sid"], "table row")}</div>')
     parts = [f'<div class="prompt" id="p-{s["sid"]}">', head]
     if s.get("cli"):
@@ -611,16 +657,12 @@ def prompt_block(s, rec):
 
 
 CSS = """
-@page { size: Letter; margin: 0.85in 0.8in 0.8in 0.8in;
-  @bottom-center { content: "Supplementary Material 2, page " counter(page) " of " counter(pages);
-                   font: 8pt 'Liberation Serif', serif; color: #555; } }
-@page wide { size: Letter landscape; margin: 0.45in 0.45in 0.55in 0.45in;
-  @bottom-center { content: "Supplementary Material 2, page " counter(page) " of " counter(pages);
-                   font: 8pt 'Liberation Serif', serif; color: #555; } }
+@page { size: A4; margin: 0.85in 0.8in 0.8in 0.8in; }
+@page wide { size: A4 landscape; margin: 0.45in 0.45in 0.6in 0.45in; }
 html { font-family: 'Liberation Serif', 'DejaVu Serif', 'Noto Color Emoji', serif; font-size: 10.5pt;
        line-height: 1.38; color: #111; }
 body { margin: 0; }
-h1 { font-size: 16pt; line-height: 1.25; margin: 0 0 6pt; }
+h1 { font-size: 15pt; line-height: 1.25; margin: 0 0 6pt; }
 h2 { font-size: 13pt; margin: 18pt 0 6pt; break-after: avoid; }
 h3 { font-size: 11pt; margin: 12pt 0 4pt; break-after: avoid; }
 p { margin: 0 0 7pt; text-align: justify; hyphens: auto; }
@@ -684,11 +726,10 @@ def shingles(text, n=QUOTE_WORDS):
     return {" ".join(w[i:i + n]) for i in range(len(w) - n + 1)}
 
 
-def reviewer_quotes(sessions, rec):
-    """Mark the sessions whose prompt or outputs quote the editor's or reviewers' comments:
-    a run of QUOTE_WORDS words in common with the quoted blocks of the comment that posted
-    the reviews (REVIEWS_ITEM) or with the comments quoted in the response letter, leaving
-    out runs that are also in the manuscript."""
+def review_shingles(rec):
+    """The runs of QUOTE_WORDS words of the editor's and reviewers' comments: the quoted
+    blocks of the comment that posted the reviews (REVIEWS_ITEM) and the comments as the
+    response letter quotes them, leaving out runs that are also in the manuscript."""
     src = rec.items.get(REVIEWS_ITEM)
     if src is None:
         raise SystemExit(f"the comment with the reviews, {REVIEWS_ITEM}, is not in the record")
@@ -700,14 +741,66 @@ def reviewer_quotes(sessions, rec):
     ref |= shingles("\n".join(re.findall(r"\\begin\{comment\}([\s\S]*?)\\end\{comment\}", letter)))
     # phrases of the manuscript itself (its title, the task it uses) are not the reviewers' words
     ref -= shingles(open(os.path.join(HERE, "..", "manuscript.tex"), encoding="utf-8").read())
+    return ref
+
+
+def session_texts(s):
+    """Every text of a session that the PDF or the companion prints."""
+    texts = [s["prompt_text"] or "", s.get("prompt_first_text") or "", s.get("local_draft") or ""]
+    texts += [o.get("body") or "" for o in s["outputs"] if not o.get("withheld")]
+    texts += [s.get("request") or "", s.get("result") or "", (s.get("followup") or {}).get("text") or ""]
+    return texts
+
+
+def reviewer_quotes(sessions, ref):
+    """Mark the sessions whose prompt or outputs quote the editor's or reviewers' comments:
+    a run of QUOTE_WORDS words in common with review_shingles()."""
     for s in sessions:
-        texts = [s["prompt_text"] or "", s.get("prompt_first_text") or ""]
-        texts += [o.get("body") or "" for o in s["outputs"] if not o.get("withheld")]
         hits = set()
-        for t in texts:
+        for t in session_texts(s):
             hits |= shingles(t) & ref
         if hits:
             s["quotes_reviewers"] = len(hits)
+
+
+def omit_text(key, text):
+    """The text of record `key` with the quoted comments replaced by a note (REVIEWS=omit)."""
+    if not text or key not in OMIT_RULES:
+        return text
+    rx, note = OMIT_RULES[key]
+
+    def sub(m):
+        body = m.group(0)
+        return note + body[len(body.rstrip("\r\n")):]
+    return re.sub(rx, sub, text)
+
+
+def omit_reviews(sessions, rec):
+    """REVIEWS=omit: apply OMIT_RULES to the records and to the sessions built from them."""
+    for key in OMIT_RULES:
+        it = rec.items.get(key)
+        if it is not None:
+            it["body"] = omit_text(key, it.get("body"))
+            for e in rec.edits.get(it.get("node_id"), []):
+                e["text"] = omit_text(key, e.get("text"))
+    for s in sessions:
+        keys = [(it["kind"], it["id"]) for it in s["prompt_items"][:1]]
+        if s.get("edison"):
+            keys.append(("edison", s["edison"]["task_id"]))
+        for k in keys:
+            s["prompt_text"] = omit_text(k, s["prompt_text"])
+            s["prompt_first_text"] = omit_text(k, s["prompt_first_text"])
+            s["local_draft"] = omit_text(k, s.get("local_draft"))
+        for o in s["outputs"]:
+            o["body"] = omit_text((o.get("kind"), o.get("id")), o.get("body"))
+
+
+def check_omitted(sessions, ref):
+    """After omit_reviews and derive: no printed text repeats a run of the comments."""
+    left = [s["sid"] for s in sessions if any(shingles(t) & ref for t in session_texts(s))]
+    if left:
+        raise SystemExit("REVIEWS=omit: these rows still quote the reviews; add a rule to OMIT_RULES: "
+                         + ", ".join(left))
 
 
 def counts_tables(c, sessions):
@@ -821,10 +914,11 @@ def build_companion(sessions, rec, values, texts):
     out = ["<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
            f"<title>{esc(TITLE)}: companion file</title>"
            f"<style>{COMPANION_CSS}</style></head><body>"]
-    out.append("<h1>Supplementary Material 2, companion file: the AI prompts and posted outputs in full</h1>")
+    out.append("<h1>Companion to Part 2 of the Supplementary Information: the AI prompts and posted outputs "
+               "in full</h1>")
     out.append(fill(texts["companion_intro"], values))
-    # ---- Part 1
-    out.append('<h1 class="part" id="part1">Part 1. Prompts and posted outputs, by session</h1>')
+    # ---- the sessions
+    out.append('<h1 class="part" id="sessions">Prompts and posted outputs, by session</h1>')
     out.append(fill(texts["part1_intro"], values))
     for s in sessions:
         out.append(f'<section id="{s["sid"]}"><h2>{s["sid"]} · {esc(s["start"])} · '
@@ -912,8 +1006,13 @@ def main():
                 sc[row["session_key"]].append(row["sha"])
     sessions = S.build_sessions(rec, commits, os.path.join(HERE, "data", "edison-tasks.jsonl"),
                                 None, session_commits=sc)
-    reviewer_quotes(sessions, rec)
+    ref = review_shingles(rec)
+    reviewer_quotes(sessions, ref)
+    if REVIEWS == "omit":
+        omit_reviews(sessions, rec)
     derive(sessions, rec, commits)
+    if REVIEWS == "omit":
+        check_omitted(sessions, ref)
     c = counts(sessions, rec)
 
     pending_items = [r for r in rec.pending_recs if r["kind"] in S.ITEM_KINDS]
@@ -1061,6 +1160,22 @@ def main():
                      "September", "October", "November", "December"][int(v[5:7]) - 1]
             values[k + "_text"] = f"{int(v[8:])} {month} {v[:4]}"
             values[k + "_month"] = f"{month} {v[:4]}"
+    # the companion's fixed-commit link, and the wording that depends on REVIEWS
+    values["companion_commit"], values["companion_url"] = COMPANION_COMMIT, COMPANION_URL
+    values["reviews_mode"] = REVIEWS
+    if REVIEWS == "keep":
+        values["reviews_sentence"] = ("The comments of the editor and the reviewers are kept where a prompt "
+                                      f"or an output quotes them ({values['reviewer_rows']}).")
+        values["reviews_companion_sentence"] = ("Comments of the journal's editor and reviewers that a prompt "
+                                                "or output quotes remain theirs.")
+    else:
+        values["reviews_sentence"] = ("Where a prompt or an output quotes the comments of the editor and the "
+                                      f"reviewers ({values['reviewer_rows']}), the quoted comments are replaced "
+                                      "by a note that points to the response letter, which gives them in full "
+                                      "with the authors' replies.")
+        values["reviews_companion_sentence"] = ("Where a prompt or output quotes comments of the journal's editor "
+                                                "and reviewers, they are replaced by a note that points to the "
+                                                "response letter.")
     extra_path = os.path.join(HERE, "data", "extra-values.json")
     if os.path.exists(extra_path):
         values.update(json.load(open(extra_path)))
@@ -1101,10 +1216,15 @@ def main():
                      + "; edit the template, not this file.\n" + body)
     figures(sessions, os.path.join(HERE, "figures"))
     os.makedirs(os.path.join(HERE, "build"), exist_ok=True)
+    companion = build_companion(sessions, rec, values, texts)
+    for i, line in enumerate(companion.split("\n"), 1):
+        m = re.match(r'<section id="(S\d+)">', line)
+        if m:
+            COMPANION_LINE[m.group(1)] = i
+    with open(os.path.join(HERE, COMPANION), "w", encoding="utf-8", newline="") as fh:
+        fh.write(companion)
     with open(os.path.join(HERE, "build", "ai-history.html"), "w", encoding="utf-8") as fh:
         fh.write(build_main_html(sessions, rec, c, values, texts))
-    with open(os.path.join(HERE, COMPANION), "w", encoding="utf-8") as fh:
-        fh.write(build_companion(sessions, rec, values, texts))
 
     with open(os.path.join(HERE, "data", "sessions.csv"), "w", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)

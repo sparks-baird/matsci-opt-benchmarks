@@ -43,7 +43,7 @@ PERSON = {
 }
 
 # The threads of the paper and its revision (see in_scope and README.md): the ones
-# named in the request for this file, plus issue #55, the request behind PR #56.
+# named in the request for this history, plus issue #55, the request behind PR #56.
 SCOPE_THREADS = {50, 51, 53, 54, 55, 56, 60, 61, 73, 74, 75, 76}
 # Local commits outside the paper's folders that belong to a thread in scope:
 # d288857 is the commit of PR #76 (claude.yml change that let the revision runs
@@ -53,7 +53,7 @@ SCOPE_EXTRA_COMMITS = {"d288857c7de36058fbc596457dd71f2d5632f58d": "PR #76"}
 # (PR #56 and its Edison task). Each is replaced by WITHHELD_NOTE.
 WITHHELD_ITEMS = {("pull_request", 4565991288), ("issue_comment", 4596304077)}
 WITHHELD_EDISON = {"add4359b-3898-48c3-9366-8c7bf1746765"}
-WITHHELD_NOTE = ("[Left out of this file: this output names and assesses the suggested reviewers "
+WITHHELD_NOTE = ("[Left out of this history: this output names and assesses the suggested reviewers "
                  "for the submission to the journal. The full text is on GitHub, at the link above.]")
 LOCAL_RX = re.compile(r"<summary>(?:<sub>)?Written by Claude Code from Sterling's prompt(?:</sub>)?</summary>")
 

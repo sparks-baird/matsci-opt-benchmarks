@@ -2,9 +2,9 @@
 """Check the AI history against the records, and write checks.md.
 
 Adapted from jmi/ai-history/check_history.py of vertical-cloud-lab/tensegrity-optimization at
-bf2923f. The tensegrity checks 8 to 12 (the technical discussion of its Part 2 and the
-paraphrased outside review) are dropped, since this history has no Part 2 and paraphrases
-nothing; check 8 here is new.
+bf2923f. The tensegrity checks 8 to 12 (the team's technical discussion and the
+paraphrased outside review) are dropped, since this history has neither and paraphrases
+nothing; checks 8 and 9 here are new.
 
 1. Coverage: every request and reply in the records that belongs to a thread in scope
    (sessions.SCOPE_THREADS) has a row, and every Edison task in the task files of every
@@ -28,6 +28,11 @@ nothing; check 8 here is new.
    answer, read from git at check time) is in any file this folder publishes. Names are
    pairs of capitalized words found in those outputs and in no other record; the check
    prints counts only.
+9. Reviewers' comments: the build's REVIEWS setting (data/counts.json). With "keep", the
+   rows that quote the editor's or reviewers' comments are listed; with "omit", no run of
+   8 words of the comments is left in the document the PDF is made from, in the companion
+   or in the PDF, and check 2 compares the prompts with the records after the same
+   replacements (build_history.OMIT_RULES).
 
 Usage, from the repository root:
     python3 -I reports/crabnet_hyperparameter_immi/ai-history/check_history.py ARCHIVE.jsonl.gz [--live]
@@ -48,6 +53,7 @@ from collections import Counter, defaultdict
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, HERE)
+import build_history as B  # noqa: E402
 import sessions as S  # noqa: E402
 from redact import scan  # noqa: E402
 
@@ -83,6 +89,10 @@ def main():
     prompts = [json.loads(l) for l in open(os.path.join(HERE, "data", "prompts.jsonl"), encoding="utf-8",
                                            newline="").read().split("\n") if l.strip()]
     rows = list(csv.DictReader(open(os.path.join(HERE, "data", "sessions.csv"), encoding="utf-8")))
+    mode = json.load(open(os.path.join(HERE, "data", "counts.json"), encoding="utf-8"))["values"]["reviews_mode"]
+    ref = B.review_shingles(rec)  # from the records as archived, before any replacement
+    # the text each prompt should have: the record's, with the REVIEWS=omit replacements if set
+    omit = (lambda key, t: B.omit_text(key, t)) if mode == "omit" else (lambda key, t: t)
     report, failures = [], []
 
     def section(title):
@@ -174,7 +184,7 @@ def main():
             continue
         if it0["kind"] == "pull_request":
             continue  # 'Original prompt' sections are compared below by containment
-        want = S.item_text(item)
+        want = omit((it0["kind"], it0["id"]), S.item_text(item))
         n_cmp += 1
         if p["prompt"] == want:
             n_eq += 1
@@ -183,7 +193,7 @@ def main():
         if p.get("prompt_as_first_posted") is not None:
             n_first += 1
             revs = rec.revisions(item)
-            if revs and p["prompt_as_first_posted"] == revs[0].get("text"):
+            if revs and p["prompt_as_first_posted"] == omit((it0["kind"], it0["id"]), revs[0].get("text")):
                 n_first_eq += 1
             else:
                 bad.append(p["row"] + " (first version)")
@@ -194,7 +204,7 @@ def main():
     for p in prompts:
         if p["key"].startswith("edison-") and tq.get(p["key"][7:]):
             n_ed += 1
-            if p["prompt"] == apply_extra(redact(tq[p["key"][7:]])):
+            if p["prompt"] == omit(("edison", p["key"][7:]), apply_extra(redact(tq[p["key"][7:]]))):
                 n_ed_eq += 1
             else:
                 bad.append(p["row"] + " (Edison)")
@@ -204,7 +214,8 @@ def main():
                   "character for character" + ("" if not bad else f"; differing: {', '.join(bad[:20])}"))
     report.append(f"- {n_first_eq} of {n_first} edited prompts give the first revision exactly as the "
                   "archive's edit record holds it")
-    report.append("- No prompt is exempt: each must equal its record")
+    report.append("- No prompt is exempt: each must equal its record"
+                  + (" (after the REVIEWS=omit replacements, check 9)" if mode == "omit" else ""))
     if bad:
         failures.append("exact text: prompts.jsonl vs archive")
     # rendered copies
@@ -249,9 +260,8 @@ def main():
         try:
             import pymupdf
             doc = pymupdf.open(pdf)
-            text = "".join(page.get_text() for page in doc)
-            text = re.sub(r"Supplementary Material 2, page \d+ of \d+", "", text)
-            flat = norm_nows(text)
+            pdf_text = "".join(page.get_text() for page in doc)
+            flat = norm_nows(pdf_text)
             rnd = random.Random(20261229)
             cand = [p for p in prompts if p["prompt"] and not p["key"].startswith("copilot-cli")]
             sample = rnd.sample(cand, min(40, len(cand)))
@@ -493,7 +503,21 @@ def main():
     if hits or not names:
         failures.append("suggested reviewers")
 
-    head = ["# Checks of the AI history (Supplementary Material 2)", "",
+    # ---------------------------------------------------------- 9 reviewers' comments
+    section("9. The editor's and reviewers' comments")
+    flagged = [r["row"] for r in rows if r["quotes_reviewers"] == "yes"]
+    printed = {"build/ai-history.html": main_html, "ai-history-outputs.html": comp}
+    if flat is not None:
+        printed["ai-history.pdf (text)"] = pdf_text
+    hits = {f: len(B.shingles(html.unescape(re.sub(r"<[^>]+>", " ", t))) & ref) for f, t in printed.items()}
+    report.append(f"- Build setting REVIEWS={mode}. Rows whose prompt or outputs quote the comments: "
+                  f"{', '.join(flagged) or 'none'}")
+    report.append("- Runs of 8 words of the comments in the printed files: "
+                  + "; ".join(f"{f} {n}" for f, n in hits.items()))
+    if mode == "omit" and any(hits.values()):
+        failures.append("reviewers' comments left in an omit build")
+
+    head = ["# Checks of the AI history (Part 2 of the Supplementary Information)", "",
             f"Run by `check_history.py` on the build of {max((r['captured'] for r in rec.pending_recs), default='')[:10]}. "
             + ("All checks passed." if not failures else "FAILED: " + "; ".join(failures))]
     open(os.path.join(HERE, "checks.md"), "w", encoding="utf-8").write("\n".join(head + report) + "\n")

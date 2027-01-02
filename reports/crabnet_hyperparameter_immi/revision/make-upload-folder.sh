@@ -2,8 +2,10 @@
 #
 # make-upload-folder.sh -- collect what the journal needs into one flat folder,
 # revision/upload/: the manuscript and tracked-changes sources, the response letter, the
-# bibliography, the Springer Nature class and style files, and every figure the three
-# documents include. Each document is then compiled in its own clean copy of the folder,
+# bibliography, the Springer Nature class and style files, every figure the three
+# documents include, and the supplementary PDF (ESM_1.pdf, from make_esm.py). References to
+# the Supplementary Information are written in as S-numbers, from ../supplementary.aux.
+# Each document is then compiled in its own clean copy of the folder,
 # to check that it builds from the folder alone, and the resulting PDFs (clean
 # manuscript, tracked changes, response letter) and .bbl files (for systems that do not
 # run BibTeX) are kept in upload/.
@@ -34,6 +36,20 @@ done | sort -u | while read -r fig; do
 done
 # one flat folder: drop directory prefixes from the figure paths
 sed -i -E 's#(\\includegraphics(\[[^]]*\])?\{)[^}#]*/#\1#g' "${UP}"/*.tex
+
+# references to the Supplementary Information: write the S-numbers from supplementary.aux
+# into the sources, so that each document compiles from this folder alone, without the SI
+python3 - "${MANU_DIR}/supplementary.aux" "${UP}"/*.tex <<'PY'
+import re, sys
+aux = open(sys.argv[1]).read()
+num = dict(re.findall(r"\\newlabel\{([^}]*)\}\{\{([^}]*)\}", aux))
+for path in sys.argv[2:]:
+    s = open(path).read()
+    s = re.sub(r"(?m)^\\usepackage\{xr-hyper\}.*\n|^\\externaldocument\[si-\]\{[^}]*\}.*\n", "", s)
+    s = re.sub(r"\\ref\{si-([^}]*)\}", lambda m: num[m.group(1)], s)
+    open(path, "w").write(s)
+PY
+cp "${MANU_DIR}/ESM_1.pdf" "${UP}/"
 
 for doc in "${DOCS[@]}"; do
   tmp="$(mktemp -d)"

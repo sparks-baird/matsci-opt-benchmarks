@@ -1,12 +1,13 @@
-# Supplementary Material 2: history of the AI prompts and posted outputs
+# Part 2 of the Supplementary Information: history of the AI prompts and posted outputs
 
-This folder holds a second supplementary file for the IMMI Data Descriptor
-"Materials Science Optimization Benchmark Dataset for High-dimensional,
-Multi-objective, Multi-fidelity Optimization of CrabNet Hyperparameters": a
-history of the requests given to AI tools for this paper and its revision and
-of what the tools posted in reply, built from public records by the scripts
-below. It also holds draft AI-use statements for the manuscript and the
-technical SI.
+This folder holds Part 2 of the Supplementary Information (`ESM_1.pdf`) of the
+IMMI Data Descriptor "Materials Science Optimization Benchmark Dataset for
+High-dimensional, Multi-objective, Multi-fidelity Optimization of CrabNet
+Hyperparameters": a history of the requests given to AI tools for this paper
+and its revision and of what the tools posted in reply, built from public
+records by the scripts below. Part 1 is the technical SI
+(`../supplementary.tex`). This folder also holds the AI-use statements for the
+manuscript and for the last section of Part 1.
 
 It is a history of prompts and posted outputs, not a set of complete session
 logs. The Claude Code transcripts are not in a public archive, the GitHub
@@ -17,7 +18,7 @@ that drafted many of the requests from 2026-12-29 on is not public.
 The scripts are adapted from `jmi/ai-history/` of
 [vertical-cloud-lab/tensegrity-optimization](https://github.com/vertical-cloud-lab/tensegrity-optimization/tree/bf2923f47644677dc2360d0d5c7c09002cb10475/jmi/ai-history)
 at commit `bf2923f47644677dc2360d0d5c7c09002cb10475`. The main differences:
-no Part 2 (the team's technical discussion) and no paraphrases, a scope rule
+no technical discussion of the team and no paraphrases, a scope rule
 (below), rows for requests drafted by the local Claude Code session, the
 `@claude-orc` route, withheld outputs for the suggested reviewers, a check
 that none of their names appears here, and the statements. The powder doser's
@@ -27,17 +28,18 @@ version is `paper/si_part2/` of vertical-cloud-lab/powder-doser.
 
 | File | What it is |
 |---|---|
-| [`ai-history.pdf`](ai-history.pdf) | Supplementary Material 2: IMMI front page, summary and history (Section 1), session table (Section 2), every prompt word for word (Section 3), pointer to the companion file (Section 4), what is missing (Section 5) |
-| [`ai-history-outputs.html`](ai-history-outputs.html) | Companion file, searchable in a browser: every prompt and posted output in full, one section per row (`#S001` ...) |
+| [`ai-history.pdf`](ai-history.pdf) | Part 2, A4, without page numbers (the combined `ESM_1.pdf` numbers its pages): introduction, summary and history (Section 1), session table (Section 2), every prompt word for word (Section 3), pointer to the companion file (Section 4), what is missing (Section 5) |
+| `build/part2_toc.json` | The page of each section (level 1) and subsection (level 2; level 3 for the period headings of Section 1.2) within Part 2, for the contents list and bookmarks of `ESM_1.pdf`; `in_contents` marks the entries for the contents list |
+| [`ai-history-outputs.html`](ai-history-outputs.html) | Companion file, searchable in a browser: every prompt and posted output in full, one section per row (`#S001` ...). It is not uploaded: Part 2 and the statements link to it at a fixed commit (`COMPANION_COMMIT`, below) |
 | [`checks.md`](checks.md) | Result of `check_history.py` |
 | `statement-methods.tex` | Section 2.6 "Use of AI tools", to replace the subsection "Use of large language models" (keeps `\label{sec:methods-llm}`) |
 | `statement-declaration.tex` | "Declaration of AI use" for the back matter: each tool, maker, model, access route, dates and use |
 | `statement-acknowledgment.tex` | The second paragraph of the Acknowledgments, with the thanks to OpenAI kept and the rest moved to the declaration |
-| `statement-si.tex` | A last section "Use of AI tools" for the technical SI, pointing to this file |
+| `statement-si.tex` | Section S-12 "Use of AI tools" of Part 1 (`\label{sec:si-ai}`), pointing to Part 2 and to the companion at its commit |
 | `text/*.html`, `text/statement-*.tex` | The hand-written text, with `{{name}}` placeholders that `build_history.py` fills from the records (edit these, not the filled copies) |
 | `data/sessions.csv` | The session table, with columns for requests drafted by the local session, rows that quote the reviews, and withheld outputs |
 | `data/prompts.jsonl` | Each row's prompt word for word (and the first version if it was edited), S. G. Baird's words from the footnote of a drafted request, and the record ids of its outputs |
-| `data/counts.json` | Every number in the PDF and the statements, and the sessions and commits left out by the scope rule |
+| `data/counts.json` | Every number in the PDF and the statements, the build settings (`reviews_mode`, `companion_commit`), and the sessions and commits left out by the scope rule |
 | `data/paper-file-commits.tsv` | Commits to the manuscript, response letter, figures and analysis scripts on the revision branch, by author (Table S2-5) |
 | `data/post-archive.jsonl` | Items posted on GitHub after the archive version (marked "pending") |
 | `data/edison-tasks.jsonl` | The Edison tasks found on every branch, with query and answer (the reviewer task keeps its question only) |
@@ -60,7 +62,7 @@ version is `paper/si_part2/` of vertical-cloud-lab/powder-doser.
 - The Edison task files on every branch (`export_edison.py`).
 - The commits and commit trailers of every branch (`export_commits.sh`).
 
-Nothing new was put on Zenodo for this file.
+Nothing new was put on Zenodo for this history.
 
 ## Scope
 
@@ -77,13 +79,21 @@ lists them under `out_of_scope` and `local_commits_out_of_scope`.
 
 ## Judgment calls
 
-- **Requests drafted by the local Claude Code session.** Sixteen requests
+- **Requests drafted by the local Claude Code session.** Seventeen requests
   posted from S. G. Baird's account from 2026-12-29 on were written by a local
   Claude Code session (Claude Opus 5.6) from his shorter prompts; each has a
   footnote that says so and quotes him. These rows are marked, both texts are
   shown, and only the footnote's quotation is treated as his own words.
 - **ChatGPT** was used on the original manuscript; no log is known, and the
-  file says no more than the acknowledgment does.
+  history says no more than the acknowledgment does.
+- **Who decided what.** Section 1.5 lists the decisions the record shows S. G.
+  Baird making; Sections 1.3 and 1.5 name the ones the tools made under his
+  direction (the surrogate selection rule and the choice made with it, the
+  design of the optimizer comparison within the scope he set, the analyses and
+  statistics). Section 1.4 gives the tools' errors, including two that the tools
+  found only late: the design described as a Sobol sequence with a completion
+  rate computed from all 65,536 generated points, and held-out surrogate errors
+  from cross-validation grouped by set.
 - **"Not recorded"** wherever the record shows no human check or reason. None
   is inferred.
 - **Suggested reviewers.** The outputs of S012, S013 and S014 (the
@@ -92,7 +102,15 @@ lists them under `out_of_scope` and `local_commits_out_of_scope`.
   note. `export_edison.py` keeps only the question of that task, and check 8
   confirms that no name from those texts appears in any file here.
 - **Reviewers' comments** are kept where a prompt or output quotes them
-  (S015, S018 and S044; the column `quotes_reviewers` of `sessions.csv`).
+  (S015, S018 and S044, and the reply of S057, which repeats a phrase of
+  S044; the column `quotes_reviewers` of `sessions.csv`). S. G. Baird has not
+  yet decided whether to keep them. `REVIEWS=omit` builds a version that
+  replaces them with a note pointing to the response letter, by the rules in
+  `OMIT_RULES` of `build_history.py` (the quoted blocks of S015, the list of
+  criticisms in the Edison query of S018 and in its answer file, and the quoted
+  phrase in S044 and in the reply of S057). The build stops if any row still
+  repeats 8 words of the comments, and check 9 confirms it for the printed
+  files.
 - **Redactions**: the archive's own, plus the rules in `redactions.tsv` (a
   Tactiq transcript link, a private repository link, a Google Drive notebook
   link and claude.ai session links). Cluster user names and home paths do not
@@ -104,7 +122,8 @@ lists them under `out_of_scope` and `local_commits_out_of_scope`.
 The four `statement-*.tex` files are filled from `data/counts.json` by
 `build_history.py` (templates in `text/`), so every number and date in them
 comes from the records. They compile in `sn-jnl`. Sentences that only the
-authors can vouch for are marked in a comment at the top of each file:
+authors can vouch for are marked in a comment at the top of each file, and
+stay proposed wording until S. G. Baird confirms them:
 
 - Section 2.6, last sentence: "The authors reviewed all AI-generated output,
   edited it where needed, and take full responsibility for the content of
@@ -118,10 +137,15 @@ authors can vouch for are marked in a comment at the top of each file:
 IMMI asks for one PDF with all supplementary text, figures and tables, whose
 first page starts with "Supplementary Material for:", the article title, the
 journal, the authors, their affiliations and the corresponding author's
-e-mail; the PDF here starts that way. Its tables and figures are numbered
-S2-1, S2-2 and so on, so that they do not clash with the technical SI. Two
-ways to submit it: as its own file (for example `ESM_2.pdf`, with the
-companion as `ESM_3.html`), or appended to the technical SI PDF.
+e-mail. That front page, and the one contents list, are Part 1's: `ESM_1.pdf`
+is the technical SI (Part 1) followed by `ai-history.pdf` (Part 2), with page
+numbers stamped on Part 2 and its sections added to Part 1's contents list and
+to the bookmarks from `build/part2_toc.json`. Part 2 starts with its own
+heading and has no front page, contents list or page numbers of its own. Its
+tables and figures are numbered S2-1, S2-2 and so on, so that they do not
+clash with Part 1. The companion file is not uploaded; Part 2 (Section 4, and
+the links of its session table and Section 3) and Section S-12 link to it on
+GitHub at a fixed commit.
 
 ## Rebuild
 
@@ -140,6 +164,16 @@ python3 -I $H/export_edison.py /tmp/mirror $H/data/edison-tasks.jsonl
 python3 -I $H/fetch_post_archive.py /tmp/conversations-2026.jsonl.gz $H/data/post-archive.jsonl
 python3 -I $H/export_session_commits.py /tmp/conversations-2026.jsonl.gz /tmp/mirror
 python3 -I $H/build_history.py /tmp/conversations-2026.jsonl.gz
+# commit the companion (and data/, figures/) first; then link to that commit
+git add $H/ai-history-outputs.html $H/data $H/figures && git commit -m "AI history: companion"
+COMPANION_COMMIT=$(git rev-parse --short=7 HEAD) python3 -I $H/build_history.py /tmp/conversations-2026.jsonl.gz
 PYTHON=python3 bash $H/make_pdf.sh
 python3 -I $H/check_history.py /tmp/conversations-2026.jsonl.gz --live
 ```
+
+The second `build_history.py` run must not follow a new fetch: the companion
+does not depend on `COMPANION_COMMIT`, so it stays identical to the committed
+copy, and only `build/`, the PDF and the statements change. Add `REVIEWS=omit`
+to both `build_history.py` runs for the version without the reviewers'
+comments (`make_pdf.sh` and `check_history.py` read the setting from
+`data/counts.json`).
