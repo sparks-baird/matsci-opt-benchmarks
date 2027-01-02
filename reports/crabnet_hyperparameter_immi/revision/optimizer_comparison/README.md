@@ -310,8 +310,8 @@ hand-written beyond the mapping to each library's interface.
 |---|---|---|---|
 | Random | NumPy | rejection: the first 50 feasible points | equal-width bins of a uniform code |
 | Grid | NumPy | full-factorial grid with L levels per numeric variable (the smallest L >= 3 with at least 50 feasible points), all categorical levels, random order, first 50 feasible points; for more than 2 million grid points, 20,000 random grid points | all levels |
-| Sobol | SciPy `qmc.Sobol` (scrambled) | rejection | bins |
-| Latin hypercube | SciPy `qmc.LatinHypercube` | rejection | bins |
+| Sobol | SciPy `qmc.Sobol` (scrambled), 1,024 points | rejection: the first 50 feasible points | bins |
+| Latin hypercube | SciPy `qmc.LatinHypercube`, 1,024 points | rejection: the first 50 feasible points (these 50 are not stratified and behave like random points) | bins |
 | GA | pymoo 0.6.2 `GA`, population 10 (the default of 100 exceeds the budget), duplicates eliminated | repair operator: sort chained order constraints, rescale sums above 1 | bins |
 | Ax | Ax 1.3.1 `Client`, 10 Sobol points then the default `BOTORCH_MODULAR` generator | native linear constraints | native unordered choice parameters |
 | Ax + SAASBO | same, with `SaasFullyBayesianSingleTaskGP` as the surrogate (default NUTS settings) | native | native |
