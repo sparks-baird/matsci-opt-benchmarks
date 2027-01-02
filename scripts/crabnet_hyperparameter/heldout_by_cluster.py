@@ -20,15 +20,27 @@ Errors are mean absolute errors over runs, each run predicted with its own perce
 among the repeats of its set (at its fidelity for the paired runs), as in criterion 1 of
 the selection rule. Runtime uses the A100 runs only.
 
+The gradient boosting settings of ``hgbr`` (and so of ``hgbr_mono``) were picked by the
+``RandomizedSearchCV`` of the Space's ``train_surrogate.py``, which scores ten candidates
+with ``cv=5``, a plain ``KFold`` over runs, so repeats of a set and its close neighbors
+sit on both sides of the split. Two more methods check how much the settings matter, with
+scikit-learn's default tree size (31 leaves) and learning rate (0.1) and 300 iterations:
+``hgbr_def`` (no constraints, runtime on seconds, like ``hgbr``) and ``hgbr_def_mono``
+(monotone and log runtime, like ``hgbr_mono``). Their errors grouped by set come from
+the ``set`` mode, with the folds of ``fit_surrogates_v2.py``. ``search`` scores the ten
+candidates of that search, and the default settings, with the cluster split.
+
 Usage, from the repository root::
 
     python scripts/crabnet_hyperparameter/heldout_by_cluster.py cluster METHOD OUTPUT OUT_DIR
+    python scripts/crabnet_hyperparameter/heldout_by_cluster.py set METHOD OUTPUT OUT_DIR
     python scripts/crabnet_hyperparameter/heldout_by_cluster.py buffer METHOD OUT_DIR
     python scripts/crabnet_hyperparameter/heldout_by_cluster.py paired METHOD OUT_DIR PAIRED_DIR
+    python scripts/crabnet_hyperparameter/heldout_by_cluster.py search OUTPUT OUT_DIR
     python scripts/crabnet_hyperparameter/heldout_by_cluster.py summary OUT_DIR PAIRED_DIR
 
-METHOD is rf, hgbr or hgbr_mono; OUTPUT is mae, rmse, runtime or model_size; PAIRED_DIR
-holds the two paired-run files of the version 3 record.
+METHOD is rf, hgbr, hgbr_mono, hgbr_def or hgbr_def_mono; OUTPUT is mae, rmse, runtime or
+model_size; PAIRED_DIR holds the two paired-run files of the version 3 record.
 """
 
 import json
@@ -37,15 +49,17 @@ import sys
 import time
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
+from scipy.stats import randint, uniform
 from sklearn.cluster import KMeans
 from sklearn.compose import TransformedTargetRegressor
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
-from sklearn.metrics import mean_absolute_error, r2_score
-from sklearn.model_selection import GroupKFold
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.model_selection import GroupKFold, ParameterSampler
 from sklearn.neighbors import NearestNeighbors
 
 REPO = Path(__file__).resolve().parents[2]
@@ -54,6 +68,7 @@ ACC = REPO / "reports/crabnet_hyperparameter_immi/revision/analysis/surrogate_he
 A100 = "NVIDIA A100-SXM4-80GB"
 N_JOBS = int(os.environ.get("N_JOBS", os.cpu_count()))
 N_CLUSTERS, N_HELD, SEEDS, RADII = 400, 1000, [0, 1, 2], [0.0, 0.3, 0.6]
+ALL_METHODS = ["rf", "hgbr", "hgbr_mono", "hgbr_def", "hgbr_def_mono"]
 BOUNDS = {
     "N": (1, 10), "alpha": (0, 1), "d_model": (100, 1024), "dim_feedforward": (1024, 4096),
     "dropout": (0, 1), "emb_scaler": (0, 1), "eps": (1e-7, 1e-4), "epochs_step": (5, 20),
@@ -89,14 +104,24 @@ def load(output):
     return df, cols
 
 
-def model(method, output):
+DEFAULT = {"max_iter": 300}  # scikit-learn defaults otherwise: 31 leaves, learning rate 0.1
+# the candidates of the Space's RandomizedSearchCV (n_iter=10, random_state=13)
+SEARCH = {"max_iter": randint(100, 200), "max_leaf_nodes": [None, 30, 50], "learning_rate": uniform(0.01, 0.1)}
+
+
+def model(method, output, params=None):
     """A new, unfitted candidate, with the settings of fit_surrogates_v2.py."""
     if method == "rf":
         return RandomForestRegressor(random_state=13, n_jobs=N_JOBS)
-    acc = pd.read_csv(ACC)
-    row = acc[(acc["method"] == "hgbr") & (acc["data"] == "v2") & (acc["output"] == output)]
-    params = json.loads(row["params"].iloc[0])
-    if method == "hgbr":
+    if params is not None:
+        params = dict(params)
+    elif method.startswith("hgbr_def"):
+        params = dict(DEFAULT)
+    else:
+        acc = pd.read_csv(ACC)
+        row = acc[(acc["method"] == "hgbr") & (acc["data"] == "v2") & (acc["output"] == output)]
+        params = json.loads(row["params"].iloc[0])
+    if method in ("hgbr", "hgbr_def"):
         return HistGradientBoostingRegressor(random_state=13, **params)
     if output != "model_size":
         params["monotonic_cst"] = {"train_frac": 1 if output == "runtime" else -1, f"{output}_rank": 1}
@@ -130,11 +155,11 @@ def scores(y, pred, set_id, best):
     return out
 
 
-def run_cluster(method, output, out_dir):
+def run_cluster(method, output, out_dir, split="cluster"):
     out_dir = Path(out_dir)
-    lab = clusters(out_dir)
     df, cols = load(output)
-    groups = df["set_id"].map(lab).to_numpy()
+    # split "set": the folds of fit_surrogates_v2.py (GroupKFold over sets, same row order)
+    groups = df["set_id"].to_numpy() if split == "set" else df["set_id"].map(clusters(out_dir)).to_numpy()
     pred = np.full(len(df), np.nan)
     fold = np.full(len(df), -1)
     t0 = time.time()
@@ -142,12 +167,38 @@ def run_cluster(method, output, out_dir):
         m = model(method, output).fit(df.loc[tr, cols], df.loc[tr, output])
         pred[te] = m.predict(df.loc[te, cols])
         fold[te] = i
-        print(method, output, "fold", i, round(time.time() - t0), flush=True)
+        print(method, output, split, "fold", i, round(time.time() - t0), flush=True)
     res = pd.DataFrame({"run_id": df["run_id"].astype("int32"), "fold": fold.astype("int8"), "pred": pred.astype("float32")})
-    (out_dir / "cluster").mkdir(parents=True, exist_ok=True)
+    (out_dir / split).mkdir(parents=True, exist_ok=True)
     enc = {"run_id": "DELTA_BINARY_PACKED", "fold": "DELTA_BINARY_PACKED", "pred": "BYTE_STREAM_SPLIT"}
     table = pa.Table.from_pandas(res.sort_values("run_id"), preserve_index=False)
-    pq.write_table(table, out_dir / "cluster" / f"{method}_{output}.parquet", use_dictionary=False, compression="zstd", column_encoding=enc)
+    pq.write_table(table, out_dir / split / f"{method}_{output}.parquet", use_dictionary=False, compression="zstd", column_encoding=enc)
+
+
+def run_search(output, out_dir):
+    """The ten candidates of the Space's search, and the default settings, scored by cluster."""
+    out_dir = Path(out_dir)
+    df, cols = load(output)
+    groups = df["set_id"].map(clusters(out_dir)).to_numpy()
+    folds = list(GroupKFold(n_splits=5).split(df, groups=groups))
+    cands = [dict(p) for p in ParameterSampler(SEARCH, n_iter=10, random_state=13)] + [dict(DEFAULT)]
+    path = out_dir / "search" / f"{output}.csv"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = pd.read_csv(path).to_dict("records") if path.exists() else []
+    for k, params in enumerate(cands):
+        if any(r["candidate"] == k for r in rows):
+            continue
+        t0, pred = time.time(), np.full(len(df), np.nan)
+        for tr, te in folds:
+            m = model("hgbr", output, params).fit(df.loc[tr, cols], df.loc[tr, output])
+            pred[te] = m.predict(df.loc[te, cols])
+        y = df[output].to_numpy()
+        r = {"candidate": k, "source": "search" if k < 10 else "default", "max_iter": params["max_iter"]}
+        r |= {"max_leaf_nodes": params.get("max_leaf_nodes", 31), "learning_rate": params.get("learning_rate", 0.1)}
+        r |= {"mse": mean_squared_error(y, pred), "mae": mean_absolute_error(y, pred), "seconds": round(time.time() - t0)}
+        rows.append(r)
+        pd.DataFrame(rows).to_csv(path, index=False)
+        print(json.dumps(r, default=float), flush=True)
 
 
 def run_buffer(method, out_dir):
@@ -209,6 +260,9 @@ def run_paired(method, out_dir, paired_dir):
         t0 = time.time()
         df, cols = load(output)
         m = model(method, output).fit(df[cols], df[output])
+        if os.environ.get("MODEL_DIR") and output in ("mae", "runtime"):  # for paired_fidelity.py surrogates
+            Path(os.environ["MODEL_DIR"]).mkdir(parents=True, exist_ok=True)
+            joblib.dump(m, Path(os.environ["MODEL_DIR"]) / f"{output}.pkl")
         out[f"pred_{output}"] = m.predict(runs[cols])
         if output != "model_size":
             out[f"pred_{output}_mid"] = m.predict(runs[cols].assign(**{f"{output}_rank": 0.5}))
@@ -251,9 +305,16 @@ def summary(out_dir, paired_dir):
     sel = json.loads((REPO / "reports/crabnet_hyperparameter_immi/revision/paired_fidelity/selection_result.json").read_text())
     cv_mono = pd.read_parquet(REPO / "reports/crabnet_hyperparameter_immi/si/data/cv_heldout.parquet")
     res["set"] = {}
-    for method in ["rf", "hgbr", "hgbr_mono"]:
+    for method in ALL_METHODS:
         for output in ["mae", "rmse", "runtime", "model_size"]:
-            if method == "hgbr_mono":
+            f = out_dir / "set" / f"{method}_{output}.parquet"
+            if method.startswith("hgbr_def"):
+                if not f.exists():
+                    continue
+                c = pd.read_parquet(f).merge(v2[["run_id", "set_id", output]], on="run_id")
+                y, p = c[output].to_numpy(), c["pred"].to_numpy().astype(float)
+                s = scores(y, p, c["set_id"].to_numpy(), best if output == "mae" else set())
+            elif method == "hgbr_mono":
                 ok = cv_mono[f"fold_{output}"] >= 0
                 y, p = v2.loc[ok, output].to_numpy(), cv_mono.loc[ok, f"pred_{output}"].to_numpy().astype(float)
                 s = scores(y, p, v2.loc[ok, "set_id"].to_numpy(), best if output == "mae" else set())
@@ -267,7 +328,7 @@ def summary(out_dir, paired_dir):
     # cluster split
     res["cluster"], bins_rows = {}, []
     edges = [0, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0, 2.0]
-    for method in ["rf", "hgbr", "hgbr_mono"]:
+    for method in ALL_METHODS:
         for output in ["mae", "rmse", "runtime", "model_size"]:
             f = out_dir / "cluster" / f"{method}_{output}.parquet"
             if not f.exists():
@@ -303,7 +364,7 @@ def summary(out_dir, paired_dir):
 
     # paired random sets, scored with the models fit on all runs
     res["paired"] = {}
-    for method in ["rf", "hgbr", "hgbr_mono"]:
+    for method in ALL_METHODS:
         f = out_dir / "paired" / f"{method}.parquet"
         if not f.exists():
             continue
@@ -323,6 +384,9 @@ def summary(out_dir, paired_dir):
             err = (p["mae"] - p["pred_mae"]).abs().to_numpy()
             d = nn_paired.loc[pd.MultiIndex.from_frame(p[["set_id", "fidelity"]])].to_numpy()
             res["paired_points"] = {"nn_median": float(np.median(d)), "mae": float(err.mean())}
+
+    # the ten candidates of the Space's search and the default settings, scored by cluster
+    res["search"] = {f.stem: pd.read_csv(f).to_dict("records") for f in sorted((out_dir / "search").glob("*.csv"))}
 
     # the selection rule with criteria 1 and 2 from the cluster split (a later check)
     pf = REPO / "reports/crabnet_hyperparameter_immi/revision/paired_fidelity"
@@ -348,6 +412,10 @@ def summary(out_dir, paired_dir):
 
 if sys.argv[1] == "cluster":
     run_cluster(*sys.argv[2:5])
+elif sys.argv[1] == "set":
+    run_cluster(*sys.argv[2:5], split="set")
+elif sys.argv[1] == "search":
+    run_search(*sys.argv[2:4])
 elif sys.argv[1] == "buffer":
     run_buffer(*sys.argv[2:4])
 elif sys.argv[1] == "paired":
