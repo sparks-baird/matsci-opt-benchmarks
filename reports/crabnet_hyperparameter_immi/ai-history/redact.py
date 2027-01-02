@@ -56,9 +56,10 @@ FLAG_ONLY = [
         r"|/actions/artifacts/|agent-staging|slack\.com/archives|overleaf\.com|notion\.so"
         r"|loom\.com/share|figma\.com|box\.com|secure-platform\.com|wetransfer)[^\s)\]>\"']*", re.I)),
     ("other-repo link", re.compile(
-        r"https?://github\.com/(?!vertical-cloud-lab/tensegrity-optimization\b)"
+        r"https?://github\.com/(?!sparks-baird/matsci-opt-benchmarks\b)"
         r"[\w.-]+/[\w.-]+", re.I)),
     ("IP address", re.compile(r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w.])")),
+    ("cluster path", re.compile(r"(?:/fslhome|/fslgroup|/nobackup|/grphome|/home/(?!runner\b)[a-z][\w.-]*)/[^\s)\]>\"'`]*")),
     ("street or room address", re.compile(
         r"(?i)\b\d{2,5}[A-Z]?\s+(?:EB|CTB|WIDB|N\s+\d+|S\s+\d+|E\s+\d+|W\s+\d+)\b")),
 ]

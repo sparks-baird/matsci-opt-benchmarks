@@ -1,8 +1,8 @@
 key	pattern	replacement	reason
 box	https?://byu\.app\.box\.com/(?:s|folder)/[^\s)\]>"'`]*	[REDACTED private link]	BYU Box folder link (opened only after a BYU login when tested on 2026-12-29) or share link (the archive's stated policy redacts share links). The archive redaction rules did not catch these.
-slack	https?://[\w-]+\.slack\.com/archives/[^\s)\]>"'`]*	[REDACTED private link]	Link to a message in the lab's Slack workspace, which opens only after signing in to it. Found in posts by people when their technical discussion was added on 2026-12-30.
-transcript	https?://app\.tactiq\.io/[^\s)\]>"'`]*	[REDACTED private link]	Link to a meeting transcript that the person who posted it called private.
-private_repo	https?://github\.com/sgbaird/byu-finances[^\s)\]>"'`]*	[REDACTED private link]	Link to a private repository (GitHub answered 404 without signing in when tested on 2026-12-30).
+slack	https?://[\w-]+\.slack\.com/archives/[^\s)\]>"'`]*	[REDACTED private link]	Link to a message in a Slack workspace, which opens only after signing in to it.
+transcript	https?://app\.tactiq\.io/[^\s)\]>"'`]*	[REDACTED private link]	Link to a meeting transcript (Tactiq), which opens only after signing in to its owner's account, in a comment on PR #54.
+private_repo	https?://github\.com/sgbaird/byu-finances[^\s)\]>"'`]*	[REDACTED private link]	Link to a private repository of S. G. Baird (GitHub answered 404 without signing in when tested on 2027-01-02), in the description of PR #64.
 chat_share	https?://gemini\.google\.com/share/[^\s)\]>"'`]*	[REDACTED share link]	Share link to a chatbot conversation. The archive's stated policy redacts share links; its rules did not list this host.
 unsubscribe_token	(?<=github\.com/notifications/unsubscribe-auth/)[A-Za-z0-9]+	[REDACTED credential]	Access token in the unsubscribe link of a GitHub notification e-mail, quoted in a reply sent by e-mail.
-gpa	(?<=GPA of )3\.92	[REDACTED personal detail]	A student's grade point average, in his own review comment on the NASA Space Grant proposal draft (S. G. Baird asked for it to be left out of the proposal). A personal detail beyond a name.
+claude_session	https?://claude\.ai/code/session_[A-Za-z0-9]+	[REDACTED private link]	Link to a Claude Code session on claude.ai, which opens only in the account that ran it (in the descriptions of PRs #66 to #72, which are outside the scope of this file).

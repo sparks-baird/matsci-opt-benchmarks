@@ -28,6 +28,7 @@ records.
 """
 
 import csv
+import glob
 import hashlib
 import html
 import json
@@ -291,7 +292,8 @@ def derive(sessions, rec, commits):
         if "Create PR ➔" in text:
             came.append("branch pushed; PR link offered")
         if s.get("edison"):
-            came.append("answer in " + (s["edison"]["answer_file"] or "no answer file"))
+            came.append("answer left out here (it is in the task file)" if any(o.get("withheld") for o in s["outputs"])
+                        else "answer in " + (s["edison"]["answer_file"] or "no answer file"))
             if s["edison"].get("parent_sid"):
                 came.append("submitted during " + s["edison"]["parent_sid"])
             elif s["edison"].get("committed_by_sid"):
@@ -469,8 +471,8 @@ def fill(template, values):
     return re.sub(r"\{\{(\w+)\}\}", sub, template)
 
 
-PERIODS = [("p1", "2026-01", "2026-06"), ("p2", "2026-06", "2026-08"),
-           ("p3", "2026-08", "2026-10"), ("p4", "2026-10", "2027-01")]
+PERIODS = [("p1", "2025-06", "2025-07"), ("p2", "2026-05", "2026-07"),
+           ("p3", "2026-09", "2026-10"), ("p4", "2026-12", "2027-02")]
 
 
 def period_values(sessions):
@@ -1012,6 +1014,31 @@ def main():
         "n_commits": len(commits),
         "n_branches": meta.get("branches", "all"),
     })
+    slug = lambda x: re.sub(r"\W+", "_", x.lower()).strip("_")
+    for (tool, m), n in c["by_model"].items():
+        values["n_model_" + slug(tool + " " + m)] = n
+    # first and last date of the sessions that ran, by tool and access route
+    for lab in c["by_tool_label"]:
+        ds = sorted(s["date"] for s in sessions if s["tool_label"] == lab and s["date"]
+                    and s["status"] != "no reply recorded")
+        values["first_" + slug(lab)], values["last_" + slug(lab)] = ds[0], ds[-1]
+    drafts = sorted(s["date"] for s in sessions if s.get("local_draft") is not None)
+    values["first_local_draft"], values["last_local_draft"] = drafts[0], drafts[-1]
+    # who committed to the paper's main files on the revision branch
+    pf = Counter()
+    pf_last = {}
+    with open(os.path.join(HERE, "data", "paper-file-commits.tsv"), encoding="utf-8") as fh:
+        for row in csv.DictReader(fh, delimiter="\t"):
+            who = ("claude" if row["author"] == "claude[bot]" else "copilot"
+                   if row["author"] == "copilot-swe-agent[bot]" else "local"
+                   if "local Claude Code" in row["author"] else "people")
+            key = "pf_" + slug(row["files"]) + "_" + who
+            pf[key] += int(row["commits"])
+            pf_last[key] = max(pf_last.get(key, ""), row["last"])
+    for g in ("manuscript", "response_letter", "figures", "analysis_scripts"):
+        for who in ("claude", "copilot", "local", "people"):
+            values[f"pf_{g}_{who}"] = pf.get(f"pf_{g}_{who}", 0)
+    values["pf_analysis_scripts_people_last"] = pf_last.get("pf_analysis_scripts_people", "")
     extra_path = os.path.join(HERE, "data", "extra-values.json")
     if os.path.exists(extra_path):
         values.update(json.load(open(extra_path)))
@@ -1034,6 +1061,15 @@ def main():
     values.update(period_values(sessions))
     hp = os.path.join(HERE, "text", "history.html")
     values["history"] = fill(open(hp, encoding="utf-8").read(), values) if os.path.exists(hp) else ""
+    for tp in sorted(glob.glob(os.path.join(HERE, "text", "statement-*.tex"))):
+        def tsub(m):
+            if m.group(1) not in values:
+                raise KeyError(f"{os.path.basename(tp)} asks for {{{{{m.group(1)}}}}}, which is not computed")
+            return str(values[m.group(1)])
+        body = re.sub(r"\{\{(\w+)\}\}", tsub, open(tp, encoding="utf-8").read())
+        with open(os.path.join(HERE, os.path.basename(tp)), "w", encoding="utf-8") as fh:
+            fh.write("% Filled by build_history.py from text/" + os.path.basename(tp)
+                     + "; edit the template, not this file.\n" + body)
     figures(sessions, os.path.join(HERE, "figures"))
     os.makedirs(os.path.join(HERE, "build"), exist_ok=True)
     with open(os.path.join(HERE, "build", "ai-history.html"), "w", encoding="utf-8") as fh:

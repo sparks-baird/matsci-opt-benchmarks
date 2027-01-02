@@ -59,3 +59,22 @@ rm -rf "$tmp"
 nb=$(git -C "$mirror" branch -r --format='%(refname:short)' | grep -v -c -E '^origin$|/HEAD$')
 printf '{"branches": %s, "exported": "%s"}\n' "$nb" "$(date -u +%Y-%m-%d)" > "$(dirname "$out")/commits-meta.json"
 echo "$(($(wc -l < "$out") - 1)) commits on $nb branches written to $out"
+
+# Who committed to the paper's main files on the revision branch, for Section 1 and the
+# AI-use statements: file group, commit author, number of commits, first and last date.
+pf="$(dirname "$out")/paper-file-commits.tsv"
+{
+  printf 'files\tauthor\tcommits\tfirst\tlast\n'
+  for spec in "manuscript:reports/crabnet_hyperparameter_immi/manuscript.tex" \
+              "response letter:reports/crabnet_hyperparameter_immi/revision/response-to-reviewers.tex" \
+              "figures:reports/crabnet_hyperparameter_immi/figures" \
+              "analysis scripts:scripts/crabnet_hyperparameter"; do
+    name=${spec%%:*}; path=${spec#*:}
+    git -C "$mirror" log --date=short --format='%ad%x1f%an%x1f%(trailers:key=Co-Authored-By,valueonly,separator=;)' \
+        origin/copilot/rework-crabnet-benchmark-paper -- "$path" \
+      | awk -F'\x1f' -v n="$name" '{a=$2; if (a !~ /\[bot\]$/ && $3 ~ /Claude/) a=a " (local Claude Code session)";
+          c[a]++; if (!(a in lo) || $1 < lo[a]) lo[a]=$1; if (!(a in hi) || $1 > hi[a]) hi[a]=$1}
+          END {for (a in c) print n "\t" a "\t" c[a] "\t" lo[a] "\t" hi[a]}' | sort -t$'\t' -k3,3nr
+  done
+} > "$pf"
+echo "commit authors of the paper's main files written to $pf"

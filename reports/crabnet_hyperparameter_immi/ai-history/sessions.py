@@ -921,7 +921,8 @@ def edison_sessions(tasks_path, commits=None, commit_sessions=None):
             tool="Edison Scientific", route=t.get("job") or "job not recorded",
             model=t.get("job") or "not recorded", model_source="job name", start=start,
             key=f"edison-{tid}", prompt_text=query,
-            status=t.get("status") or "submitted (no result file)",
+            status=t.get("status") or ("answer in the task files (no status recorded)" if answer or tid in WITHHELD_EDISON
+                                       else "submitted (no result file)"),
         )
         s["edison"] = {
             "task_id": tid, "files": [f["path"] for f in files], "answer_file": a_src,
