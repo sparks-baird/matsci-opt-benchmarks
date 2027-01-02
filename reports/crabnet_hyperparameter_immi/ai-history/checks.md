@@ -1,0 +1,57 @@
+# Checks of the AI history (Supplementary Material 2)
+
+Run by `check_history.py` on the build of 2027-01-02. All checks passed.
+
+## 1. Every session in the records has a row
+
+- requests mentioning @claude (people's comments, reviews, issues): 38 in the records, 38 with a row
+- requests mentioning @copilot (outside code spans): 11 in the records, 11 with a row
+- Claude Code replies (claude[bot] comments): 37 in the records, 37 with a row
+- Copilot coding-agent replies: 12 in the records, 12 with a row
+- Copilot code reviews: 0 in the records, 0 with a row
+- Threads in scope: 50, 51, 53, 54, 55, 56, 60, 61, 73, 74, 75, 76. Requests and replies of AI tools on other threads, left out by that rule: 8 (threads 49, 57, 59, 62, 63, 64, 66, 68)
+- Copilot work periods (copilot_work_started events): 14 in the records, 14 with a row
+- Edison tasks in the task files of every branch (data/edison-tasks.jsonl): 3, 3 with a row; the 2 task ids named in the paper's folders of this checkout are all among them: True
+- Rows in the session table: 57; rows in prompts.jsonl: 57
+
+## 2. Prompt text matches the records exactly
+
+- 3 of 3 Edison queries equal the query in the task files (after redaction), character for character
+- 52 of 52 prompts equal the text of their archived (or pending) record, character for character
+- 2 of 2 edited prompts give the first revision exactly as the archive's edit record holds it
+- No prompt is exempt: each must equal its record
+- 55 of 55 prompts are printed character for character in the document the PDF is made from
+- 55 of 55 prompts are given character for character in the companion file
+- Requests drafted by the local Claude Code session: 16; printed with the note and with S. G. Baird's words from the footnote, before the request as posted: 16
+- PDF text: 40 of 40 randomly chosen prompts are found in the PDF's extracted text (whitespace ignored, since the PDF wraps lines)
+- PDF: 51 pages
+
+## 3. GitHub links have the right form
+
+- 101 of 101 links in the session table (requests and follow-ups) have the form of their record kind and carry the record's thread number and id
+- Rows whose only link is an Actions run: 0
+
+## 4. A random sample of 40 links, checked live on GitHub
+
+- not run (pass --live)
+
+## 5. Credentials, private links and personal details
+
+- Flags left after the allowed list: 0
+- Other GitHub repositories linked: 10 (pytorch/pytorch, sparks-baird/CrabNet, sparks-baird/CrabNet.git, sparks-baird/crabnet-hyperparameter, sparks-baird/crabnet-hyperparameter.git, user-attachments/assets, user-attachments/files, vertical-cloud-lab/byu-vcl, vertical-cloud-lab/powder-doser, vertical-cloud-lab/tensegrity-optimization)
+  - not checked live (pass --live)
+- Records changed by the extra redactions in redactions.tsv: 12
+
+## 6. Quotations in the history text are exact
+
+- text/history.html: 27 of 27 quoted passages are found word for word in the records; 27 of them link to the comment, review, issue or pull request they quote, and each of those is found in that item
+
+## 7. No em or en dashes in the hand-written text
+
+- Files checked: 20 (text/, README.md, redactions.tsv, the filled statements and build_history.py, whose labels and notes are printed)
+- Files with an em or en dash: none
+
+## 8. No suggested reviewer's name is in a published file
+
+- Texts left out and read for names: 3; name-like word pairs in them that no other record has: 73; files searched: 31
+- Files that contain one of those names: none
