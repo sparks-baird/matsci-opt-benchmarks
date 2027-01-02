@@ -280,7 +280,8 @@ Why these:
 - **CrabNet v2**: the monotone gradient boosting surrogate chosen with the paired runs
   (`../paired_fidelity/selection_rule.md`; scikit-learn 1.4.1.post1, fit on the runs of the
   version 2 Zenodo record, [10.5281/zenodo.25814761](https://doi.org/10.5281/zenodo.25814761);
-  `surrogate_models_hgbr_mono.pkl`, prepared for version 3 of the record), MAE at
+  `surrogate_models_hgbr_mono.pkl` in version 3 of the record,
+  [10.5281/zenodo.25887524](https://doi.org/10.5281/zenodo.25887524)), MAE at
   `train_frac` = 1, both native constraints. Its runtime model, the cost in the
   multi-fidelity test, is fit on log runtime. The released v1 surrogate was not used (its
   training data had the fold leak).
