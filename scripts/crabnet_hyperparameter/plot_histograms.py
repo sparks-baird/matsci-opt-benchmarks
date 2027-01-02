@@ -1,10 +1,10 @@
 """Histogram figure and data checks for the v2 CrabNet benchmark dataset.
 
 Reads the v2 table (``data/processed/crabnet_hyperparameter/crabnet_hyperparameter_v2
-.parquet``, or ``CRABNET_DATA``) and the superseded v1 table ``sobol_regression.csv``
-(Zenodo 10.5281/zenodo.7694268, path in ``CRABNET_V1``) and writes
-``histograms_panel.pdf/.png`` plus ``revision/analysis/data_checks.json``. Runtime
-statistics use the runs on A100 GPUs only (all but 34 runs).
+.parquet``, or ``CRABNET_DATA``) and writes ``histograms_panel.pdf/.png``. The data checks
+in ``revision/analysis/data_checks.json`` also compare each run with the superseded v1
+table ``sobol_regression.csv`` (Zenodo 10.5281/zenodo.7694268, path in ``CRABNET_V1``).
+Runtime statistics use the runs on A100 GPUs only (all but 34 runs).
 """
 
 import json
@@ -165,9 +165,9 @@ plt.rcParams.update(
 )
 color = "#2a78d6"
 SUP = str.maketrans("-0123456789", "\u207b\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")  # superscripts at full size
-fig, axes = plt.subplots(2, 3, figsize=(W, 3.75), layout="constrained", width_ratios=[1.1, 1, 1])
+fig, axes = plt.subplot_mosaic("aabbcc;dddeee", figsize=(W, 3.75), layout="constrained")
 fig.get_layout_engine().set(w_pad=0.03, h_pad=0.03, wspace=0.06, hspace=0.08)
-ax_a, ax_b, ax_c, ax_d, ax_e, ax_f = axes.ravel()
+ax_a, ax_b, ax_c, ax_d, ax_e = (axes[k] for k in "abcde")
 
 ax_a.barh(rep_counts.index, rep_counts.values, height=0.7, color=color)
 kfmt = FuncFormatter(lambda v, _: f"{v / 1000:g}k" if v >= 1000 else f"{v:g}")
@@ -204,19 +204,9 @@ ax_e.hist(df.model_size / 1e6, bins=100, color=color)
 ax_e.set(xlabel="model size (10\u2076 parameters)", ylabel="runs")
 ax_e.yaxis.set_major_formatter(runs_fmt)
 
-lim = (0.15, 1.25)
-ax_f.hexbin(df.v1_mae, df.mae, gridsize=60, bins="log", cmap="Blues", mincnt=1,
-            linewidths=0, extent=(*lim, *lim))  # fmt: skip
-ax_f.plot(lim, lim, color="#0b0b0b", lw=0.8, ls="--")
-ax_f.set(xlim=lim, ylim=lim, xlabel="v1 MAE (eV)", ylabel="v2 MAE (eV)")
-ax_f.set_xticks([0.2, 0.6, 1.0])
-ax_f.set_yticks([0.2, 0.6, 1.0])
-ax_f.text(0.97, 0.05, "1:1", transform=ax_f.transAxes, ha="right", fontsize=8)
-
-for ax, label in zip(axes.ravel(), "abcdef"):
+for label, ax in axes.items():
     ax.set_title(f"({label})", loc="left", fontweight="bold", fontsize=8, pad=3)
-    if ax is not ax_f:
-        ax.grid(axis="x" if ax is ax_a else "y", color="#e0e0e0", linewidth=0.5)
+    ax.grid(axis="x" if ax is ax_a else "y", color="#e0e0e0", linewidth=0.5)
     ax.set_axisbelow(True)
 
 fig.savefig(FIG_DIR / "histograms_panel.pdf")
