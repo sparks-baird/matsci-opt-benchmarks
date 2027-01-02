@@ -321,12 +321,12 @@ Table~\ref{tab:si-heldoutcluster} gives the three errors. Held out by cluster, t
 \input{si/tab_heldoutdistance.tex}
 \end{table}
 
-A simpler check gives the same picture (Table~\ref{tab:si-heldoutbuffer}). For each of three seeds we held out 1,000 random sets and removed from the training data every set within a distance of 0.3 or 0.6 of a held-out set; as a control, the same number of training sets was removed at random. Removing the near neighbors raises the MAE error of every candidate, while removing as many sets at random hardly changes it, so the increase comes from the distance and not from the smaller training set.
+A simpler check gives the same picture (Table~\ref{tab:si-heldoutbuffer}). For each of three seeds we held out 1,000 random sets and removed from the training data every set within a distance of 0.3 or 0.6 of a held-out set; as a control, the same number of training sets was removed at random. For the monotone model, the MAE error rises from \sival{hb_buffer_00_hgbr_mono}~eV with all other sets in the training data to \sival{hb_buffer_03_hgbr_mono} and \sival{hb_buffer_06_hgbr_mono}~eV with the near sets removed, but only to \sival{hb_random_03_hgbr_mono} and \sival{hb_random_06_hgbr_mono}~eV with as many sets removed at random. The other two candidates behave the same way, so most of the increase comes from the distance to the training data, not from the smaller training set.
 
 \begin{table}[htbp]
-\caption{Held-out MAE error (eV) of the three candidates for 1,000 random held-out sets, mean over three seeds (range in parentheses), with the training sets within a distance of 0.3 or 0.6 of a held-out set removed, or the same number of training sets removed at random. Number: training sets kept (mean over seeds). Distance: median distance from a held-out set to the nearest training set.}\label{tab:si-heldoutbuffer}
+\caption{Held-out MAE error (eV) of the three candidates for 1,000 random held-out sets, mean over three seeds (range in parentheses), with the training sets within a distance of 0.3 or 0.6 of a held-out set removed, or as many training sets removed at random. Number: training sets kept (mean over seeds). Distance: median distance from a held-out set to the nearest training set.}\label{tab:si-heldoutbuffer}
 \centering\footnotesize
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{2pt}
 \input{si/tab_heldoutbuffer.tex}
 \end{table}
 

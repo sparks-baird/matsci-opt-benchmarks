@@ -1150,10 +1150,10 @@ if "buffer" in hc:
     for (kind, r_), g in bf.groupby(["kind", "radius"], sort=True):
         if kind == "random" and r_ == 0:
             continue
-        lab = "none removed" if r_ == 0 else (f"within {r_:g} removed" if kind == "buffer" else f"same number removed at random ({r_:g})")
+        lab = "none removed" if r_ == 0 else (f"within {r_:g} removed" if kind == "buffer" else f"as many at random ({r_:g})")
         g = g.set_index("method")
         row = [lab, f"{g['n_train_sets'].mean():,.0f}", f"{g['nn_median'].mean():.2f}"]
-        row += [f"{g.loc[m, 'mae']:.4f} ({g.loc[m, 'mae_min']:.4f} to {g.loc[m, 'mae_max']:.4f})" if m in g.index else "" for m in METHODS]
+        row += [f"{g.loc[m, 'mae']:.4f} ({g.loc[m, 'mae_min']:.4f}-{g.loc[m, 'mae_max']:.4f})" if m in g.index else "" for m in METHODS]
         rows.append(row)
         for m in METHODS:
             if m in g.index:

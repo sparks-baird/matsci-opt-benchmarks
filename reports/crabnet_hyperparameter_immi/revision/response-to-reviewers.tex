@@ -11,6 +11,7 @@
 \usepackage[a4paper,margin=1in]{geometry}
 \usepackage[dvipsnames]{xcolor}
 \usepackage{enumitem}
+\usepackage{needspace}
 \usepackage{graphicx}
 \graphicspath{{../figures/}}
 \usepackage{xr-hyper}
@@ -20,12 +21,14 @@
   citecolor=RoyalBlue}
 
 \emergencystretch=3em
+\clubpenalty=10000
+\widowpenalty=10000
 
 \definecolor{revrule}{RGB}{150,150,150}
 \definecolor{respblue}{RGB}{0,80,160}
 
 \newenvironment{comment}
-  {\par\medskip\noindent
+  {\par\needspace{8\baselineskip}\medskip\noindent
    \begingroup\color{revrule}\leaders\vrule width 2pt\hfill\kern0pt\par\nobreak
    \endgroup
    \begin{list}{}{\setlength{\leftmargin}{1.5em}\setlength{\rightmargin}{0.5em}}%
@@ -37,7 +40,7 @@
 % each quoted comment is numbered (E1, R1.1, R2.a, R3.1, ...) so responses can refer to it
 \newcounter{pt}
 \newcommand{\ptfmt}{}
-\newcommand{\reviewer}[2]{\bigskip\noindent{\large\bfseries #1}\par
+\newcommand{\reviewer}[2]{\par\needspace{14\baselineskip}\bigskip\noindent{\large\bfseries #1}\par\nobreak
   \noindent\rule{\linewidth}{0.8pt}\par\setcounter{pt}{0}\renewcommand{\ptfmt}{#2}}
 
 \title{Response to Reviewers\\[-0.2em]
