@@ -686,13 +686,17 @@ def shingles(text, n=QUOTE_WORDS):
 def reviewer_quotes(sessions, rec):
     """Mark the sessions whose prompt or outputs quote the editor's or reviewers' comments:
     a run of QUOTE_WORDS words in common with the quoted blocks of the comment that posted
-    the reviews (REVIEWS_ITEM) or with the response letter's quoted comments."""
+    the reviews (REVIEWS_ITEM) or with the comments quoted in the response letter, leaving
+    out runs that are also in the manuscript."""
     src = rec.items.get(REVIEWS_ITEM)
     if src is None:
         raise SystemExit(f"the comment with the reviews, {REVIEWS_ITEM}, is not in the record")
     body = src.get("body") or ""
     quoted = "\n".join(ln.lstrip("> ") for ln in body.splitlines() if ln.startswith(">"))
     ref = shingles(quoted if quoted.strip() else body)
+    # the comments as the response letter quotes them (its comment environments)
+    letter = open(os.path.join(HERE, "..", "revision", "response-to-reviewers.tex"), encoding="utf-8").read()
+    ref |= shingles("\n".join(re.findall(r"\\begin\{comment\}([\s\S]*?)\\end\{comment\}", letter)))
     # phrases of the manuscript itself (its title, the task it uses) are not the reviewers' words
     ref -= shingles(open(os.path.join(HERE, "..", "manuscript.tex"), encoding="utf-8").read())
     for s in sessions:
