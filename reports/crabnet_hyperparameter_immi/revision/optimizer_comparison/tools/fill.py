@@ -66,11 +66,19 @@ best = ev.noise_free <= ev.noise_free.quantile(0.1)
 rms_best, rms_all = (dev[best] ** 2).mean() ** 0.5, (dev ** 2).mean() ** 0.5
 v["RMS_BEST10"] = f"{rms_best:.3f}"
 v["RMS_ALL"] = f"{rms_all:.3f}"
-# run-to-run spread at full fidelity in the paired runs (revision/paired_fidelity/measured.json)
+# measured run-to-run spread of MAE near the optimum and overall: median standard deviation
+# between repeats in the paired runs at full fidelity (revision/paired_fidelity/measured.json)
+# and in the deposited version 2 sets with at least three runs and train_frac >= 0.8, best
+# tenth of those sets by mean MAE against all of them (noise falls with train_frac, so the
+# comparison holds it nearly fixed)
 pmj_sd = json.loads((Path(__file__).resolve().parents[2] / "paired_fidelity" / "measured.json").read_text())
 sd_good, sd_rand = (pmj_sd["groups"][g]["median_within_set_sd_eV"]["1"] for g in ("good", "random"))
-v["PAIRED_SD_PHRASE"] = (f"{sd_good:.3f}~eV for both the good and the random sets" if f"{sd_good:.3f}" == f"{sd_rand:.3f}"
-                         else f"{sd_good:.3f}~eV for the good sets and {sd_rand:.3f}~eV for the random sets")
+v["PAIRED_SD_GOOD"], v["PAIRED_SD_RAND"] = f"{sd_good:.4f}", f"{sd_rand:.4f}"
+dep = pd.read_parquet(Path(__file__).resolve().parents[5] / "data" / "processed" / "crabnet_hyperparameter" / "crabnet_hyperparameter_v2.parquet", columns=["set_id", "train_frac", "mae"])
+dep = dep.groupby("set_id").agg(n=("mae", "size"), mean=("mae", "mean"), sd=("mae", "std"), tf=("train_frac", "first"))
+dep = dep[(dep.n >= 3) & (dep.tf >= 0.8)]
+sd_dep_best, sd_dep_all = dep.sd[dep["mean"] <= dep["mean"].quantile(0.1)].median(), dep.sd.median()
+v["DEP_SD_BEST"], v["DEP_SD_ALL"] = f"{sd_dep_best:.4f}", f"{sd_dep_all:.4f}"
 ne = pd.read_csv(d / "noise_effect.csv")
 ne = ne[(ne.benchmark == "crabnet") & (ne.baseline == "none") & ne.method.isin(["random", "grid", "sobol", "lhs"])]
 for key, nz in (("PICK_RANK", "rank"), ("PICK_GAUSS", "gauss")):
@@ -143,6 +151,7 @@ checks = {
     "constant and measured noise cost about the same (no paired interval between them excludes 0)": same_cost,
     "the noise is about as large near the optimum as overall (RMS among the best tenth over RMS overall 0.8 to 1.25)": bool(0.8 <= rms_best / rms_all <= 1.25),
     "paired runs: run-to-run SD at full fidelity about the same for good and random sets (ratio 0.8 to 1.25)": bool(0.8 <= sd_good / sd_rand <= 1.25),
+    "deposited repeats at train_frac >= 0.8: run-to-run SD of the best tenth of sets about the same as of all (ratio 0.8 to 1.25)": bool(0.8 <= sd_dep_best / sd_dep_all <= 1.25),
     "particle-packing noise removes the BO advantage (gain > 0.6 without, < 0.2 with)": bool(bo["particle_packing", "none"] > 0.6 and bo["particle_packing", "rank"] < 0.2),
 }
 for k, ok in checks.items():
@@ -294,7 +303,7 @@ if complete:
     # what the cheap runs offer, from the paired runs (revision/paired_fidelity/measured.json)
     k9 = pm_cost["random"]["1/9"]["median_ratio"]
     why_sentence = (f" The paired runs (Figure~\\ref{{fig:fidelity}}) show what the cheap runs offer: one run at \\texttt{{train\\_frac}} = 1/9 ranks random sets as at full fidelity with Spearman $\\rho = {pv('random', '1/9', 'single_run_spearman')}$, "
-                    f"but the set means at 1/9 rank the good sets only with $\\rho = {pv('good', '1/9', 'spearman')}$, and a run at 1/9 costs a median {k9:.2f} of one at full fidelity.")
+                    f"but the set means at 1/9 rank the good sets only with $\\rho = {pv('good', '1/9', 'spearman')}$, and over the random sets a run at 1/9 costs a median {k9:.2f} of one at full fidelity.")
     # the same test at three times the budget (results/crabnet_mf3x_summary.csv; every
     # strategy but BoFire's multi-fidelity one, which would not finish in time)
     mf3x_response = ""

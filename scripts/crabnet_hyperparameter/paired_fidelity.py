@@ -38,7 +38,8 @@ ratios and the CPU vs A100 check, in OUT_DIR/measured.json and set_means.csv.
 ``surrogates`` scores candidate surrogates by the rule in
 ``reports/crabnet_hyperparameter_immi/revision/paired_fidelity/selection_rule.md``.
 MODEL_DIR holds mae.pkl and runtime.pkl; HELDOUT_PREFIX + ``mae_heldout.parquet`` holds
-the held-out predictions of fit_surrogates_v2.py. Writes OUT_DIR/surrogate_comparison.json
+the held-out predictions of fit_surrogates_v2.py (or, with --heldout-json, criteria 1 and
+2 come from an earlier surrogate_comparison.json). Writes OUT_DIR/surrogate_comparison.json
 and surrogate_curves.csv (each candidate's Spearman correlation with train_frac = 1 over
 the paired sets on a grid of train_frac, noise-free and with its rank noise averaged over
 three draws, as for the measured set means). ``figure`` draws the measured set means,
@@ -61,6 +62,8 @@ parser.add_argument("--hours", type=float, default=0.75)
 parser.add_argument("--seed", type=int, default=2026)
 parser.add_argument("--boot", type=int, default=2000)
 parser.add_argument("--chosen", help="figure: the surrogate the rule picked (default: surrogate_comparison.json)")
+parser.add_argument("--heldout-json", type=Path, help="surrogates: take criteria 1 and 2 (held-out errors on the v2 runs, "
+                    "which do not use the paired runs) from this earlier surrogate_comparison.json")  # fmt: skip
 args = parser.parse_args()
 
 FIDELITIES = [1 / 9, 1 / 3, 1.0]
@@ -405,10 +408,15 @@ if args.mode == "surrogates":
         err = {g: np.abs(np.stack([P[tf] for tf in TF], axis=1) - M)[members_g] for g, members_g in [
             ("random", group == "random"), ("good_other", group == ("good_hgbr" if name == "rf" else "good_rf"))]}  # fmt: skip
         rt_pred = rt_model.predict(rows_for(a100["set_id"], a100["train_frac"].to_numpy(), "runtime_rank"))
-        held = pd.read_parquet(f"{heldout}mae_heldout.parquet")
+        if args.heldout_json:
+            h1, h2 = (json.loads(args.heldout_json.read_text())["criteria"][name][k] for k in ["1_heldout_all", "2_heldout_best10pct"])
+        else:
+            held = pd.read_parquet(f"{heldout}mae_heldout.parquet")
+            h1 = float((held["y_pred"] - held["y_true"]).abs().mean())
+            h2 = float((held["y_pred"] - held["y_true"]).abs()[held["run_id"].isin(best_runs)].mean())
         crit[name] = {
-            "1_heldout_all": float((held["y_pred"] - held["y_true"]).abs().mean()),
-            "2_heldout_best10pct": float((held["y_pred"] - held["y_true"]).abs()[held["run_id"].isin(best_runs)].mean()),
+            "1_heldout_all": h1,
+            "2_heldout_best10pct": h2,
             "3_paired_values_random": float(np.nanmean(err["random"])),
             "4_paired_values_good_not_own": float(np.nanmean(err["good_other"])),
             "5_rankings_across_fidelities": float(np.mean([abs(v["surrogate_simulated"] - v["measured"]) for v in rho.values()])),
