@@ -449,32 +449,6 @@ di = pd.read_csv(FIG / "constraint_duck_test_importance.csv").set_index(["design
 for k_ in ["3", "4", "6", "10", "21"]:
     put(f"ct_k{k_}_mae_neff", di.loc[(k_, "mae"), "n_eff_surrogate"], "{:.1f}")
 put("ct_commit", git("log", "-1", "--format=%h", "--", "reports/crabnet_hyperparameter_immi/figures/constraint_duck_test_metrics.csv").strip(), "{}")
-# earlier tests on the version 1 surrogate of the HuggingFace Space
-al = pd.read_csv(FIG / "alpha_log_scale_metrics.csv")
-iv = pd.read_csv(FIG / "invert_inputs_metrics.csv")
-cm = pd.read_csv(FIG / "composition_mappings_metrics.csv")
-rows = []
-for _, r_ in al[(al["design"] == "sum-to-one") & (al["objective"] == "mae")].iterrows():
-    rows.append(["$\\alpha$ scale", r_["alpha_mapping"].replace(" (current)", ", used"), f"{r_['n_eff']:.1f}",
-                 f"{r_['alpha_share']:.2f}", f"{r_['median']:.3f}", f"{r_['best']:.3f}"])  # fmt: skip
-rows.append("\\midrule")
-for _, r_ in iv[iv["objective"] == "mae"].iterrows():
-    if r_["orientation"].startswith("box"):
-        continue
-    lab = {"current": "none (used)", "neg_alpha": "$\\alpha$", "+ neg_emb_scaler": "$\\alpha$, emb\\_scaler",
-           "+ neg_epochs_step": "$\\alpha$, emb\\_scaler, epochs\\_step"}[r_["orientation"]]  # fmt: skip
-    top = r_["top3"].split(",")[0]
-    rows.append(["Inverted inputs", lab, f"{r_['n_eff']:.1f}", top.replace("_", "\\_").replace("%", "\\%"), f"{r_['median']:.3f}", f"{r_['best']:.3f}"])
-rows.append("\\midrule")
-cmm = cm[cm["objective"] == "mae"]
-for fam, g in cmm.groupby("family", sort=False):
-    rng_ = (lambda c, f: f"{g[c].min():{f}}-{g[c].max():{f}}" if len(g) > 1 else f"{g[c].iloc[0]:{f}}")
-    rows.append(["Mapping", fam + (f" ({len(g)} seeds)" if len(g) > 1 else ""), rng_("n_eff", ".1f"), rng_("top_share", ".2f"),
-                 rng_("median", ".3f"), rng_("best", ".3f")])  # fmt: skip
-table("constrainttests", "@{}llrlrr@{}", ["Test", "Variant", "Eff.\\ inputs", "Top share", "Median MAE", "Best MAE"], rows)
-put("ct_box_v1_mae_neff", iv.set_index(["orientation", "objective"]).loc[("box, no constraint", "mae"), "n_eff"], "{:.1f}")
-for f_ in ["alpha_log_scale", "invert_inputs", "composition_mappings"]:
-    put(f"ct_{f_}_n", int(re.search(r"^n_samples = ([\d_]+)", (ROOT / SCR1 / f"{f_}.py").read_text(), re.M).group(1)))
 n_init_, budget_, n_forest_, n_random_ = map(int, re.search(r"^n_init, budget, n_forest, n_random = (\d+), (\d+), (\d+), (\d+)",
                                                             (ROOT / SCR1 / "capped_walk_test.py").read_text(), re.M).groups())  # fmt: skip
 put("cw_budget", budget_)
@@ -492,10 +466,34 @@ for key, ix_ in [("simplex_id", ("simplex", "CrabNet MAE, identity", "none")), (
                  ("mp_dens10", ("MP compositions", "MP formation energy", "density cap, 10% meet it"))]:  # fmt: skip
     put(f"cw_{key}_forest", cw50.loc[ix_, "forest"], "{:.2f}")
     put(f"cw_{key}_random", cw50.loc[ix_, "random"], "{:.2f}")
+# trade-offs under the sum constraint (constraint_tradeoff.py), medians over the benchmark problems
+to = pd.read_csv(FIG / "constraint_tradeoff.csv")
+to["cost"] = to["sum_best"] - to["box_best"]
+rows = []
+for n_, g_ in to.groupby("n"):
+    half = {m_: g_[f"{m_}_half_runtime"][g_[f"{m_}_half_runtime"] <= 0.5] for m_ in ("box", "sum")}  # above 0.5: none found
+    put(f"to_{n_}_problems", len(g_))
+    put(f"to_{n_}_cost", g_["cost"].median(), "{:.3f}")
+    put(f"to_{n_}_cost_above", int((g_["cost"] > 0.011).sum()))
+    put(f"to_{n_}_sum_needed", g_["budget_needed"].median(), "{:.1f}")
+    put(f"to_{n_}_needed_inputs", g_["n_needed"].median(), "{:.0f}")
+    for m_ in ("box", "sum"):
+        put(f"to_{n_}_half_{m_}", half[m_].median(), "{:.3f}")
+        put(f"to_{n_}_half_{m_}_found", len(half[m_]))
+        put(f"to_{n_}_rho_{m_}", g_[f"{m_}_rho_rt"].median(), lambda x: num(x))
+    rows.append([n_, len(g_), V[f"to_{n_}_cost"], f"{V[f'to_{n_}_cost_above']} of {len(g_)}", V[f"to_{n_}_sum_needed"],
+                 *(f"{V[f'to_{n_}_half_{m_}']} ({V[f'to_{n_}_half_{m_}_found']})" for m_ in ("box", "sum")),
+                 *(V[f"to_{n_}_rho_{m_}"] for m_ in ("box", "sum"))])  # fmt: skip
+(SI / "tab_tradeoff.tex").write_text("\n".join([
+    "\\begin{tabular}{@{}rrrrrrrrr@{}}", "\\toprule",
+    " & & \\multicolumn{2}{c}{Cost of the constraint} & & \\multicolumn{2}{c}{Halving the runtime (eV)} & \\multicolumn{2}{c}{$\\rho$(MAE, runtime)} \\\\",
+    "\\cmidrule(lr){3-4}\\cmidrule(lr){6-7}\\cmidrule(l){8-9}",
+    "$n$ & Problems & MAE (eV) & Above noise & Sum needed & Without & With & Without & With \\\\", "\\midrule",
+    *(" & ".join(str(c) for c in r) + " \\\\" for r in rows), "\\bottomrule", "\\end{tabular}"]) + "\n")  # fmt: skip
 for f_ in ["constraint_duck_test_scorecard.png", "alpha_log_scale.png", "invert_inputs.png", "composition_mappings.png", "capped_walk_test.png"]:
     put("commit_" + f_.split(".")[0], git("log", "-1", "--format=%h", "--", f"reports/crabnet_hyperparameter_immi/figures/{f_}").strip(), "{}")
 
-# %% S-2 and S-3: the two version 1 sessions and their run record
+# %% the two sessions of the design script (values for the response letter)
 SCRIPT = "scripts/crabnet_hyperparameter/crabnet_hyperparameter_submitit.py"
 setting = {}
 for key, commit in [("A", "b3b5839"), ("B", "2cd002b")]:
@@ -579,15 +577,6 @@ pb = nb.mean() / 4
 put("v1_pb_given_a", pb, pct)
 obs = nb.value_counts().reindex(range(5), fill_value=0)
 exp = stats.binom.pmf(range(5), 4, pb) * a_done.sum()
-table(
-    "binomial",
-    "@{}lrrrrr@{}",
-    ["Completed session B runs", "0", "1", "2", "3", "4"],
-    [
-        ["Points, observed"] + [f"{int(o):,}" for o in obs],
-        ["Points, binomial"] + [f"{e:,.0f}" for e in exp],
-    ],
-)
 chi2 = stats.chisquare(obs[1:].to_numpy(), exp[1:] / exp[1:].sum() * obs[1:].sum())
 put("binom_chi2_p", chi2.pvalue, "{:.2g}")
 
@@ -625,39 +614,8 @@ v1rt = runs1.groupby("key")["runtime"].median()
 put("rt_both_median_any", v1rt[both].median(), "{:.0f}")
 put("rt_bonly_median_any", v1rt[b_only].median(), "{:.0f}")
 
-fig = plt.figure(figsize=(W_SI, 4.2), layout="constrained")
-gs_ = fig.add_gridspec(2, 2, width_ratios=[1.25, 1])
-axs = [fig.add_subplot(gs_[0, 0]), fig.add_subplot(gs_[1, 0]), fig.add_subplot(gs_[:, 1])]
-ax = axs[0]
-ax.bar(np.arange(5) - 0.2, obs, width=0.4, color=C[0], label="observed")
-ax.bar(np.arange(5) + 0.2, exp, width=0.4, color="white", edgecolor=C[1], lw=1.2, label="binomial")
-ax.set_xlabel("completed B runs")
-ax.set_ylabel("points completed in session A")
-ax.legend()
-ax.set_title("(a)", loc="left")
-ax = axs[1]
-ax.plot(np.arange(1, 11), 100 * by_dec.to_numpy(), "o-", color=C[0], ms=4)
-ax.axhline(100 * pb, color=GREY, ls="--", lw=1)
-ax.set_ylim(70, 90)
-ax.set_xticks(range(1, 11))
-ax.set_xlabel("tenth of A runtime (1 = fastest)")
-ax.set_ylabel("B runs completed (%)")
-ax.set_title("(b)", loc="left")
-ax = axs[2]
-order = smd.sort_values()
-ax.axvspan(-2 * se_smd, 2 * se_smd, color="#e6e6e6", lw=0)
-ax.plot(order.to_numpy(), np.arange(len(order)), "o", color=C[0], ms=3)
-ax.set_yticks(np.arange(len(order)))
-ax.set_yticklabels([s.replace("_", " ") for s in order.index])
-ax.set_ylim(-0.7, len(order) - 0.3)
-ax.tick_params(axis="y", length=0)
-ax.axvline(0, color=GREY, lw=0.8)
-ax.set_xlabel("standardized difference")
-ax.set_title("(c)", loc="left")
-fig.savefig(SI / "fig_run_record.pdf")
-plt.close(fig)
 
-# %% S-2: version 2 campaign
+# %% S-2: training runs
 runs = v2
 put("v2_runs", len(runs))
 put("v2_sets", len(sets))
@@ -676,6 +634,11 @@ put("rt_ratio_a100", (runs.loc[a100, "runtime"] / runs.loc[a100, "v1_runtime"]).
 put("v2_seed_unique", runs["sample_seed"].nunique())
 rep = v2.groupby("set_id").size()
 put("rep_mean", rep.mean(), "{:.2f}")
+first = v2.groupby("set_id").first()
+rep_rho = pd.Series({h: stats.spearmanr(first[h], rep)[0] for h in HP if h not in ["bias", "criterion", "elem_prop"]})
+put("rep_rho_max", rep_rho.abs().max(), "{:.3f}")
+put("rep_rho_max_name", tt(rep_rho.abs().idxmax()), "{}")
+put("rep_cat_diff_max", max(np.ptp(rep.groupby(first[c]).mean()) for c in ["bias", "criterion", "elem_prop"]), "{:.3f}")
 for k in range(1, 6):
     put(f"rep_{k}", int((rep == k).sum()))
 sbatch = (ROOT / "scripts/crabnet_hyperparameter/byu_rc/rerun.sbatch").read_text()
@@ -691,25 +654,7 @@ for pkg, pat in [
     mt = re.search(pat, envsh)
     put(f"env_{pkg}", mt.group(1) if mt else "??", "{}")
 
-# %% S-4 the cross-validation error of version 1
-old = git("show", "v0.2.1:src/matsci_opt_benchmarks/crabnet_hyperparameter/core.py").splitlines()
-new = (ROOT / "src/matsci_opt_benchmarks/crabnet_hyperparameter/utils/parameters.py").read_text().splitlines()
-
-
-def excerpt(lines, start, stop):
-    i = next(k for k, s in enumerate(lines) if start in s)
-    j = next(k for k in range(i, len(lines)) if stop in lines[k])
-    keep = [s for s in lines[i : j + 1] if s.strip() and not s.strip().startswith("#")]
-    indent = min(len(s) - len(s.lstrip()) for s in keep)
-    return "\n".join(s[indent:] for s in keep) + "\n"
-
-
-code_v1 = excerpt(old, "cb = CrabNet(**correct_parameterization(parameterization))", "task.record(fold, predictions)")
-code_v1 = [s for s in code_v1.splitlines() if not s.startswith(("try:", "mb = "))]
-code_v1 = "\n".join(code_v1[:1] + [s[4:] for s in code_v1[1:]]) + "\n"
-(SI / "code_v1.txt").write_text(code_v1)
-i0 = next(k for k, s in enumerate(new) if "def matbench_metric_calculator" in s)
-(SI / "code_v2.txt").write_text(excerpt(new[i0:], "for task in mb.tasks:", "task.record(fold, predictions)"))
+# %% old against new values (values for the response letter)
 put("v1_tag", "v0.2.1", "{}")
 put("fix_commit", "455babd", "{}")
 put("fix_date", git("log", "-1", "--format=%ad", "--date=format:%Y-%m-%d", "455babd").strip(), "{}")
@@ -756,42 +701,12 @@ for b, g in sm.groupby("bin", observed=True):
             f"{(g['mae'] / g['v1_mae']).median():.3f}", f"{(g['rmse'] / g['v1_rmse']).median():.3f}",
         ]
     )  # fmt: skip
-table(
-    "cverror",
-    "@{}lrrrrr@{}",
-    ["\\texttt{train\\_frac}", "Sets", "MAE v1 (eV)", "MAE v2 (eV)", "MAE ratio", "RMSE ratio"],
-    rows,
-)
 folds = [v2[f"fold{i}_mae"].median() for i in range(5)]
 for i, f in enumerate(folds):
     put(f"fold{i}_median", f, "{:.3f}")
 
-fig, axs = plt.subplots(1, 2, figsize=(0.9 * W_SI, 2.4), layout="constrained")
-ax = axs[0]
-edges = np.linspace(0.01, 1.0, 21)
-mid = 0.5 * (edges[1:] + edges[:-1])
-for o, c, ls in [("mae", C[0], "-"), ("rmse", C[1], "--")]:
-    r = (sm[o] / sm[f"v1_{o}"]).groupby(pd.cut(sm["tf"], edges, include_lowest=True), observed=False)
-    q = r.quantile([0.25, 0.5, 0.75]).unstack()
-    ax.fill_between(mid, q[0.25], q[0.75], color=c, alpha=0.2, lw=0)
-    ax.plot(mid, q[0.5], color=c, ls=ls, label=o.upper())
-ax.axhline(1, color=GREY, lw=0.8, ls="--")
-ax.set_xlabel("train\\_frac".replace("\\", ""))
-ax.set_ylabel("version 2 / version 1 (set means)")
-ax.legend()
-ax.set_title("(a)", loc="left")
-ax = axs[1]
-data = [v2[f"fold{i}_mae"].to_numpy() for i in range(5)]
-ax.boxplot(data, showfliers=False, widths=0.5, medianprops={"color": C[0]})
-ax.set_xticks(range(1, 6))
-ax.set_xticklabels([str(i) for i in range(5)])
-ax.set_xlabel("Matbench fold")
-ax.set_ylabel("version 2 test MAE of the fold (eV)")
-ax.set_title("(b)", loc="left")
-fig.savefig(SI / "fig_cverror.pdf")
-plt.close(fig)
 
-# %% S-5 repeats and noise
+# %% S-3 repeats and noise
 r3 = v2[v2["gpu"] == A100]
 n_a100 = r3.groupby("set_id").size()
 r3 = r3[r3["set_id"].isin(n_a100.index[n_a100 >= 3])]
@@ -859,7 +774,7 @@ for pre, res_ in [("abl", na), ("ablc", nc)]:
             put(f"{pre}_{o}_{m_}_cov80", s_["coverage80"], lambda x: f"{100 * x:.0f}\\%")
         put(f"{pre}_{o}_mean_rmse", res_[o]["scores"]["mean_model_rmse_vs_test_group_means"], "{:.4f}" if o == "mae" else "{:.1f}")
 
-# %% S-6 paired runs at three fidelities
+# %% S-4 paired runs at three fidelities
 PF = REV / "paired_fidelity"
 every = pd.read_csv(PF / "paired_runs_all.csv.gz")
 ok_ = every[every["error"].isna() & every["mae"].notna()]
@@ -960,12 +875,26 @@ for o in ["mae", "rmse"]:
     put(f"cpu_{o}_rep_sd", np.std(rep_, ddof=1), "{:.3f}")
     put(f"cpu_{o}_rho", stats.spearmanr(bo["cpu"], bo["a100"]).statistic, "{:.3f}")
 
-# %% S-7 surrogates
+# %% S-5 surrogates
 import joblib  # noqa: E402
 from sklearn.base import clone  # noqa: E402
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score  # noqa: E402
 
 mono = joblib.load(deposited("v3", "surrogate_models_hgbr_mono.pkl"))
+# the deposited surrogate against real runs that were not used to fit it (surrogate_vs_real_runs.py)
+real = pd.read_csv(ROOT / "data/processed/crabnet_v2_dummy/results_v2.csv")
+real = real[real["gpu"] == A100].assign(use_RobustL1=lambda d: (d["criterion"] == "RobustL1").astype(int), mae_rank=0.5)
+real["bias"] = real["bias"].astype(int)
+for e_ in ("magpie", "mat2vec", "onehot"):
+    real["elem_prop_" + e_] = (real["elem_prop"] == e_).astype(int)
+real["pred"] = mono["mae"].predict(real[list(mono["mae"].feature_names_in_)])
+for b_, g_ in real.groupby(["block", "set_id"])[["mae", "pred"]].mean().groupby("block"):
+    put(f"real_{b_}_sets", len(g_))
+    put(f"real_{b_}_error", (g_["pred"] - g_["mae"]).abs().mean(), "{:.3f}")
+    put(f"real_{b_}_bias", (g_["pred"] - g_["mae"]).mean(), "{:.3f}")
+    put(f"real_{b_}_rho", stats.spearmanr(g_["mae"], g_["pred"])[0], "{:.2f}")
+    put(f"real_{b_}_median", g_["mae"].median(), "{:.2f}")
+put("real_a100_runs", len(real))
 rows = []
 for o in ["mae", "rmse", "runtime", "model_size"]:
     m_ = mono[o]
@@ -1085,7 +1014,7 @@ for g_ in ["random", "good"]:
     for f_ in ["1/9", "1/3", "1"]:
         r_ = nz[f"{g_} {f_}"]["surrogate_eV"] / nz[f"{g_} {f_}"]["measured_eV"]
         put(f"noise_ratio_{g_}_{f_.replace('/', '')}", r_, "{:.1f}")
-# the seven criteria on the three scorings
+# the seven criteria on all 4,500 A100 paired runs
 CRIT = [
     ("1_heldout_all", "1. Held-out MAE error, all runs (eV)", "{:.4f}"),
     ("2_heldout_best10pct", "2. Held-out MAE error, best 10\\% of sets (eV)", "{:.4f}"),
@@ -1097,20 +1026,12 @@ CRIT = [
 ]
 rows = []
 for key, lab, f in CRIT:
-    row = [lab]
-    for res in [sel, comp]:
-        row += [f.format(res["criteria"][m__][key]) for m__ in ["rf", "hgbr", "hgbr_mono"]]
-    rows.append(row)
+    rows.append([lab] + [f.format(comp["criteria"][m__][key]) for m__ in ["rf", "hgbr", "hgbr_mono"]])
 rows.append("\\midrule")
-rows.append(["Rank sum"] + [f"{res['rank_sum'][m__]:.0f}" for res in [sel, comp] for m__ in ["rf", "hgbr", "hgbr_mono"]])
-table(
-    "criteria",
-    "@{}lrrrrrr@{}",
-    ["", "\\multicolumn{3}{c}{" + f"{sum(sel['n_sets_complete'].values())}" + " sets, rule}", "\\multicolumn{3}{c}{4,500 A100 runs}"],
-    [["Criterion", "RF", "GB", "Mono.", "RF", "GB", "Mono."]] + rows,
-)
+rows.append(["Rank sum"] + [f"{comp['rank_sum'][m__]:.0f}" for m__ in ["rf", "hgbr", "hgbr_mono"]])
+table("criteria", "@{}lrrr@{}", ["Criterion", "RF", "GB", "Mono."], rows)
 
-# a later check: held-out error with near neighbors kept out of training (heldout_by_cluster.py)
+# held-out error with near neighbors kept out of training (heldout_by_cluster.py)
 hc = json.loads((REV / "analysis/heldout_cluster/summary.json").read_text())
 METHODS = ["rf", "hgbr", "hgbr_mono"]
 put("hc_clusters", hc["n_clusters"])
@@ -1183,18 +1104,10 @@ if "buffer" in hc:
 rows = []
 for name, lab in [("as_applied", "As applied"), ("refit", "Runtime refit"), ("all_a100", "All A100 runs")]:
     c_ = hc["selection_check"][name]
-    rows.append([lab] + [f"{c_['set']['rank_sum'][m]:.0f}" for m in METHODS] + [f"{c_['cluster']['rank_sum'][m]:.0f}" for m in METHODS])
     for m in METHODS:
         put(f"hs_{name}_{m}", c_["cluster"]["rank_sum"][m], "{:.0f}")
         for ci in ["1_heldout_all", "2_heldout_best10pct"]:
             put(f"hs_{name}_{m}_rank{ci[0]}", c_["cluster"]["ranks_1_2"][m][ci], "{:.0f}")
-table(
-    "selectioncheck",
-    "@{}lrrrrrr@{}",
-    ["", "\\multicolumn{3}{c}{By set}", "\\multicolumn{3}{c}{By cluster}"],
-    rows,
-    sub=["Scoring", "RF", "GB", "Mono.", "RF", "GB", "Mono."],
-)
 # tuned against default gradient boosting settings, with and without the monotone constraints
 SETTINGS = [("hgbr", "Tuned"), ("hgbr_mono", "Tuned, monotone"), ("hgbr_def", "Default"), ("hgbr_def_mono", "Default, monotone")]
 rows = []
@@ -1241,64 +1154,6 @@ for variant in ["set", "cluster"]:
         put(f"hd_rule_{variant}_{m}", wd[variant]["rank_sum"][m], "{:.0f}")
 
 
-def md_to_latex(text):
-    out, items, para = [], [], []
-
-    def inline(s):
-        s = s.replace("%", "\\%").replace("&", "\\&")
-        parts = s.split("`")
-        return "".join(p.replace("_", "\\_") if i % 2 == 0 else tt(p) for i, p in enumerate(parts))
-
-    def flush():
-        if para:
-            out.append(inline(" ".join(para)) + "\n")
-            para.clear()
-
-    lines = text.splitlines()
-    k = 0
-    while k < len(lines):
-        s = lines[k]
-        if s.startswith("# "):
-            k += 1
-            continue
-        if s.startswith("## "):
-            flush()
-            out.append(f"\\paragraph{{{inline(s[3:])}}}")
-        elif s.startswith("|"):
-            flush()
-            rows_ = []
-            while k < len(lines) and lines[k].startswith("|"):
-                cells = [c.strip() for c in lines[k].strip("|").split("|")]
-                if not set("".join(cells)) <= set("-: "):
-                    rows_.append(cells)
-                k += 1
-            out.append("\\begin{tabular}{@{}l>{\\raggedright\\arraybackslash}p{0.75\\linewidth}@{}}\\toprule")
-            out.append(" & ".join(f"\\textbf{{{inline(c)}}}" for c in rows_[0]) + " \\\\\\midrule")
-            out += [" & ".join(inline(c) for c in r) + " \\\\" for r in rows_[1:]]
-            out.append("\\bottomrule\\end{tabular}\n")
-            continue
-        elif re.match(r"\d+\. ", s):
-            flush()
-            item = [s.split(". ", 1)[1]]
-            k += 1
-            while k < len(lines) and lines[k].startswith("   "):
-                item.append(lines[k].strip())
-                k += 1
-            items.append(inline(" ".join(item)))
-            if k >= len(lines) or not re.match(r"\d+\. ", lines[k]):
-                out.append("\\begin{enumerate}\n" + "\n".join(f"\\item {i}" for i in items) + "\n\\end{enumerate}")
-                items.clear()
-            continue
-        elif not s.strip():
-            flush()
-        else:
-            para.append(s.strip())
-        k += 1
-    flush()
-    return "\n".join(out) + "\n"
-
-
-(SI / "selection_rule.tex").write_text(md_to_latex((REV / "paired_fidelity/selection_rule.md").read_text()))
 
 fig, axs = plt.subplots(1, 4, figsize=(W_SI, 2.0), layout="constrained")
 for ax, (name, o, lab, logs) in zip(
@@ -1326,7 +1181,7 @@ fig.supxlabel("measured", fontsize=8)
 fig.savefig(SI / "fig_parity.pdf")
 plt.close(fig)
 
-# %% S-8 optimizer comparison
+# %% S-6 optimizer comparison
 readme = (REV / "optimizer_comparison/README.md").read_text()
 
 
@@ -1461,7 +1316,7 @@ table("importance", "@{}lrrlrr@{}", ["Input", "First order", "Total", "Input", "
 put("imp_small", int((imp["total"] < 0.005).sum()))
 put("imp_n", len(imp))
 
-# %% S-9 multi-fidelity and multi-objective tests
+# %% S-7 multi-fidelity and multi-objective tests
 mfmo = json.loads((OPT / "crabnet_mf_mo.json").read_text())
 put("mf_B", mfmo["budget_B_s"], "{:,.0f}")
 put("mf_B_h", mfmo["budget_B_gpu_hours"], "{:.2f}")
@@ -1525,7 +1380,7 @@ put("mo_evals_rows", len(ev))
 steps = ev[(ev["test"] == "crabnet_mf") & (ev["method"] == "bofire_mf")].groupby("seed").apply(lambda g: g.iloc[10:], include_groups=False)
 put("bmf_share_19_proposals", (steps["train_frac"] < 0.2).mean(), lambda x: f"{100 * x:.0f}\\%")
 
-# %% S-10 marginals, correlations and Pareto fronts
+# %% S-8 marginals, correlations and Pareto fronts
 msum = json.loads((REV / "analysis" / "marginals_summary.json").read_text())
 jx = {n: i for i, n in enumerate(NUM)}
 ref16 = u[ok][: 2**16].copy()  # the reference of plot_marginals.py: first 65,536 accepted scrambled Sobol points
@@ -1648,7 +1503,7 @@ put("best_l2_rmse", psum["best_by_loss"]["RobustL2"]["rmse"], "{:.3f}")
 put("best_rmse_set", psum["best_sets_by_rmse"][0]["set_id"], "{}")
 put("commit_pareto_zoom", git("log", "-1", "--format=%h", "--", "reports/crabnet_hyperparameter_immi/figures/pareto_mae_rmse_zoom.pdf").strip(), "{}")
 
-# %% S-11 data and code map
+# %% S-9 data and code map
 IMMI = "reports/crabnet_hyperparameter_immi"
 SCR = "scripts/crabnet_hyperparameter"
 OC = f"{IMMI}/revision/optimizer_comparison"
@@ -1663,21 +1518,21 @@ def last(p):
 
 
 MAP = [  # item, file, script, inputs
-    ("Fig.~\\ref{ms-fig:histograms}", f"{IMMI}/figures/histograms_panel.pdf", f"{SCR}/plot_histograms.py", "table v2, v1 CSV"),
-    ("Fig.~\\ref{ms-fig:pareto}", f"{IMMI}/figures/pareto_fronts.pdf", f"{SCR}/plot_pareto_fronts.py", "table v2, monotone surrogate"),
+    ("Fig.~\\ref{ms-fig:histograms}", f"{IMMI}/figures/histograms_panel.pdf", f"{SCR}/plot_histograms.py", "data table"),
+    ("Fig.~\\ref{ms-fig:pareto}", f"{IMMI}/figures/pareto_fronts.pdf", f"{SCR}/plot_pareto_fronts.py", "data table, monotone surrogate"),
     ("Fig.~\\ref{ms-fig:fidelity}", f"{IMMI}/figures/fidelity_measured.pdf", f"{SCR}/paired_fidelity.py", f"{IMMI}/revision/paired_fidelity/paired_runs_all.csv.gz"),
-    ("Fig.~\\ref{ms-fig:noise}", f"{IMMI}/figures/noise_ablation.pdf", f"{SCR}/noise_ablation.py", "table v2"),
+    ("Fig.~\\ref{ms-fig:noise}", f"{IMMI}/figures/noise_ablation.pdf", f"{SCR}/noise_ablation.py", "data table"),
     ("Fig.~\\ref{ms-fig:optimizers}", f"{IMMI}/figures/optimizer_crabnet_convergence.pdf", f"{SCR}/optimizer_benchmark.py", f"{OC}/results/"),
     ("Fig.~\\ref{ms-fig:comparison}", f"{IMMI}/figures/optimizer_comparison.pdf", f"{SCR}/optimizer_benchmark.py", f"{OC}/results/"),
     ("Fig.~\\ref{ms-fig:mfmo}", f"{IMMI}/figures/optimizer_crabnet_mf_mo.pdf", f"{SCR}/optimizer_benchmark.py", f"{OC}/results/crabnet_mf*"),
-    ("Table~\\ref{ms-tab:surrogates}", f"{IMMI}/manuscript.tex", "typed", f"{IMMI}/revision/paired_fidelity/selection_result.json"),
-    ("Table~\\ref{ms-tab:records}", f"{IMMI}/manuscript.tex", "typed", "Zenodo records 2 and 3"),
+    ("Table~\\ref{ms-tab:surrogates}", f"{IMMI}/manuscript.tex", "typed", f"{IMMI}/revision/paired_fidelity/surrogate_comparison.json"),
+    ("Table~\\ref{ms-tab:records}", f"{IMMI}/manuscript.tex", "typed", "the Zenodo record"),
     ("Table~\\ref{ms-tab:dictionary}", f"{IMMI}/manuscript.tex", "typed", "data/processed/crabnet_hyperparameter/data_dictionary.csv"),
     ("Table~\\ref{ms-tab:benchmarks}", f"{OC}/feature_table.tex", "typed", "the benchmarks' sources"),
     ("Table~\\ref{ms-tab:mf}", f"{IMMI}/manuscript.tex", f"{OC}/tools/fill.py", f"{OC}/results/crabnet_mf_summary.csv"),
     ("Fig.~\\ref{fig:si-scorecard}", f"{IMMI}/figures/constraint_duck_test_scorecard.pdf", f"{SCR}/plot_constraint_scorecard.py", "metrics from \\texttt{constraint\\_duck\\_test.py} (monotone surrogate, Materials Project 2026.04.13)"),
     ("Fig.~\\ref{fig:si-convergence}", f"{IMMI}/figures/optimizer_convergence.pdf", f"{SCR}/optimizer_benchmark.py", f"{OC}/results/"),
-    ("Fig.~\\ref{fig:si-zoom}", f"{IMMI}/figures/pareto_mae_rmse_zoom.pdf", f"{SCR}/plot_pareto_fronts.py", "table v2, monotone surrogate"),
+    ("Fig.~\\ref{fig:si-zoom}", f"{IMMI}/figures/pareto_mae_rmse_zoom.pdf", f"{SCR}/plot_pareto_fronts.py", "data table, monotone surrogate"),
 ]  # fmt: skip
 rows = []
 for item, f_, s_, d_ in MAP:
@@ -1691,26 +1546,19 @@ put("map_make_si_commit", last(f"{IMMI}/make_si.py"), "{}")
 for s_ in sorted({m_[2] for m_ in MAP if m_[2] != "typed"}):
     put("last_" + Path(s_).stem, last(s_), "{}")
 # deposited files with their MD5 sums, from the Zenodo record metadata
+path = CACHE / "v3/record.json"
+if not path.exists():
+    path.parent.mkdir(parents=True, exist_ok=True)
+    urllib.request.urlretrieve(f"https://zenodo.org/api/records/{RECORDS['v3']}", path)
+rec = json.loads(path.read_text())
+put("rec_v3_date", rec["metadata"]["publication_date"], "{}")
+put("rec_v3_files", len(rec["files"]))
 rows = []
-for version in ["v1", "v2", "v3"]:
-    path = CACHE / version / "record.json"
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(f"https://zenodo.org/api/records/{RECORDS[version]}", path)
-    rec = json.loads(path.read_text())
-    put(f"rec_{version}_date", rec["metadata"]["publication_date"], "{}")
-    put(f"rec_{version}_files", len(rec["files"]))
-    prev = {} if version == "v1" else {f_["key"]: f_["checksum"] for f_ in json.loads((CACHE / {"v2": "v1", "v3": "v2"}[version] / "record.json").read_text())["files"]}
-    for f_ in sorted(rec["files"], key=lambda f_: f_["key"]):
-        if prev.get(f_["key"]) == f_["checksum"]:
-            continue  # unchanged from the previous version
-        size = f_["size"]
-        size_ = f"{size / 1e9:.2f} GB" if size > 1e9 else f"{size / 1e6:.1f} MB" if size > 1e6 else f"{size / 1e3:.1f} kB"
-        rows.append([f"{version[1]} ({RECORDS[version]})", tt(f_["key"]), size_, "\\texttt{" + f_["checksum"].split(":")[1] + "}"])
-    rows.append("\\midrule")
-table("deposits", "@{}llrl@{}", ["Version (record)", "File", "Size", "MD5"], rows[:-1])
-put("rec_v3_unchanged", sum(1 for f_ in json.loads((CACHE / "v3/record.json").read_text())["files"]
-                            if f_["checksum"] in {g["checksum"] for g in json.loads((CACHE / "v2/record.json").read_text())["files"]}))  # fmt: skip
+for f_ in sorted(rec["files"], key=lambda f_: f_["key"]):
+    size = f_["size"]
+    size_ = f"{size / 1e9:.2f} GB" if size > 1e9 else f"{size / 1e6:.1f} MB" if size > 1e6 else f"{size / 1e3:.1f} kB"
+    rows.append([tt(f_["key"]), size_, "\\texttt{" + f_["checksum"].split(":")[1] + "}"])
+table("deposits", "@{}lrl@{}", ["File", "Size", "MD5"], rows)
 
 # %% write values
 (SI / "values.json").write_text(json.dumps(V, indent=1, sort_keys=True) + "\n")

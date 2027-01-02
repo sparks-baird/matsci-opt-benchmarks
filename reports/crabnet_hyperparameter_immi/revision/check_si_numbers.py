@@ -5,7 +5,9 @@ Part 1 recomputes key numbers from the data by routes that differ from ``make_si
 hyperparameters, the unseen points from a binomial model instead of the observed share,
 nearest neighbours with a k-d tree, correlations with SciPy) and compares them with
 ``si/values.json``. Part 2 checks that the numbers the manuscript and the response letter
-state agree with ``si/values.json`` at the precision they are given.
+state agree with ``si/values.json`` at the precision they are given. The account of
+version 1 (run record, cross-validation error, order of the surrogate selection) is in
+the appendix of the letter, so those numbers are checked there.
 
 Run from the repository root after ``make_si.py``::
 
@@ -19,6 +21,7 @@ import sys
 import urllib.request
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -133,17 +136,48 @@ a100 = v2[v2["gpu"].str.contains("A100")]
 agree("A100 runs", len(a100), "v2_a100", 0)
 agree("version 2 runs", len(v2), "v2_runs", 0)
 
+# trade-offs under the sum constraint, from the per-problem results, and the surrogate against real runs
+to = pd.read_csv(HERE / "figures/constraint_tradeoff.csv")
+cost = to["sum_best"] - to["box_best"]
+for n_ in (5, 10, 20):
+    k_ = to["n"] == n_
+    agree(f"cost of the sum constraint, n = {n_}", np.median(cost[k_]), f"to_{n_}_cost", 0.0005)
+    agree(f"problems above the noise, n = {n_}", int((cost[k_] > 0.011).sum()), f"to_{n_}_cost_above", 0)
+    agree(f"sum needed, n = {n_}", np.median(to.loc[k_, "budget_needed"]), f"to_{n_}_sum_needed", 0.05)
+    for m_ in ("box", "sum"):
+        h_ = to.loc[k_, f"{m_}_half_runtime"]
+        agree(f"halving the runtime, {m_}, n = {n_}", np.median(h_[h_ <= 0.5]), f"to_{n_}_half_{m_}", 0.0005)
+        agree(f"MAE against runtime, {m_}, n = {n_}", np.median(to.loc[k_, f"{m_}_rho_rt"]), f"to_{n_}_rho_{m_}", 0.005)
+mono_mae = joblib.load(Path("~/.cache/crabnet_si/v3/surrogate_models_hgbr_mono.pkl").expanduser())["mae"]
+real = pd.read_csv(ROOT / "data/processed/crabnet_v2_dummy/results_v2.csv")
+real = real[real["gpu"].str.contains("A100")]
+X_ = pd.get_dummies(real, columns=["elem_prop"], dtype=int).assign(use_RobustL1=(real["criterion"] == "RobustL1").astype(int), mae_rank=0.5)
+X_["bias"] = X_["bias"].astype(int)
+real = real.assign(pred=mono_mae.predict(X_[list(mono_mae.feature_names_in_)]))
+for b_ in ("simplex", "sobol"):
+    e_ = real[real["block"] == b_].groupby("set_id")[["mae", "pred"]].mean()
+    agree(f"surrogate against real runs, {b_}, error", np.abs(e_["pred"] - e_["mae"]).mean(), f"real_{b_}_error", 0.0005)
+    agree(f"surrogate against real runs, {b_}, mean difference", (e_["pred"] - e_["mae"]).mean(), f"real_{b_}_bias", 0.0005)
+    agree(f"surrogate against real runs, {b_}, Spearman", np.corrcoef(e_["mae"].rank(), e_["pred"].rank())[0, 1], f"real_{b_}_rho", 0.005)
+rep_ = v2.groupby("set_id").size()
+first_ = v2.drop_duplicates("set_id").set_index("set_id")
+agree("largest |rho| of repeats with a numerical input", max(abs(np.corrcoef(first_[n].rank(), rep_.rank())[0, 1]) for n in names), "rep_rho_max", 0.0005)
+
 # %% Part 2: the numbers the manuscript (ms) and the letter state
 ms, let, sup = ("manuscript", MS), ("letter", LET), ("SI", SIT)
-stated("runs of version 1", "v1_all_runs", "{:,.0f}", ms)
-stated("scheduled points", "v1_D", "{:,.0f}", ms, let)
-stated("completed share of scheduled runs", "v1_done", "{:.1f}\\%", ms, let)
-stated("scheduled points without a run", "v1_unseen", "an estimated {:.0f}", ms)
+stated("runs of version 1", "v1_all_runs", "{:,.0f}", let)
+stated("scheduled points", "v1_D", "{:,.0f}", let)
+stated("completed share of scheduled runs", "v1_done", "{:.1f}\\%", let)
+stated("scheduled points without a run", "v1_unseen", "an estimated {:.0f}", let)
 # the correction of the submitted value of about 2.6 repeats per set is in the letter, not the paper
 stated("generated points never scheduled (letter)", "v1_dropped", "counts the {:,.0f} generated points", let)
-in_si("generated points never scheduled", "v1_dropped")
 stated("runs of version 1 per generated point (letter)", "v1_all_runs", "({:,.0f} / 65,536)", let)
-stated("mean repeats per set", "rep_mean", "with a mean of {:.2f}", ms)
+stated("mean repeats per set", "rep_mean", "({:.2f}; at most 5;", ms)
+stated("mean repeats per set, one decimal", "rep_mean", "on average {:.1f} repeats", ms, let)
+stated("mean repeats per set, abstract", "rep_mean", "an average of {:.1f} repeats each", ms)
+stated("mean repeats per set (SI)", "rep_mean", "{:.2f} on average", sup)
+stated("repeats against hyperparameters", "rep_rho_max", "at most {:.3f}", ms)
+in_si("repeats against hyperparameters", "rep_rho_max")
 stated("mean repeats per set (letter)", "rep_mean", "repeats per set is {:.2f}", let)
 stated("Ax draw limit", "max_draws", "{:,.0f} draws", sup, let)
 stated("median KS, sets against Sobol", "mg_dr_median", "{:.3f}", sup, let)
@@ -157,20 +191,32 @@ in_si("alpha share of MAE importance", "ct_sum_mae_top")
 in_si("lowest runtime predicted on seconds", "sec_min_19")
 stated("held-out runtime error, log model", "cv_runtime_mae", "{:.1f}~s", ms)
 in_si("held-out runtime error, seconds model", "cv_runtime_seconds_mae")
-in_si("criterion 6 after the refit", "crit6_4252_mono")
+stated("criterion 6 after the refit (letter)", "crit6_4252_mono", "{:.3f}", let)
 for k_ in ["ranksum_all_hgbr_mono", "ranksum_all_hgbr", "ranksum_all_rf"]:
     in_si(f"rank sum, all runs ({k_[12:]})", k_)
 stated("failed BoFire campaigns", "mf_failed_n", "in {:.0f} of its 20 campaigns", ms)
 stated("BoFire proposals at 1/9", "bmf_share_19_proposals", "{:.0f}\\% of its proposals", ms)
 stated("hyperparameter sets", "v2_sets", "{:,.0f}", ms, let)
+# the sum constraint: Section 2.2 and the letter against the SI values
+stated("sum needed, n = 10 and 20", "to_10_sum_needed", "a sum of about {:.1f} or " + SIV["to_20_sum_needed"], ms)
+stated("cost of the constraint, n = 10 and 20", "to_10_cost", "a median of {:.3f} or " + SIV["to_20_cost"] + "~eV", ms)
+stated("cost of the constraint, n = 5", "to_5_cost", "higher by {:.3f}~eV and above the noise in " + SIV["to_5_cost_above"] + " of " + SIV["to_5_problems"] + " problems", ms)
+literal("benchmark problems of the constraint test", f"{len(to)} benchmark problems", "constraint_tradeoff.csv", ms, let)
+literal("surrogate under the constraint, mean difference", f"reads {-si('real_simplex_bias'):.3f}~eV too low", SIV["real_simplex_bias"], ms)
+stated("surrogate under the constraint, Spearman", "real_simplex_rho", "rank correlation {:.2f}", ms)
+stated("surrogate without the constraint, Spearman", "real_sobol_rho", "against {:.2f} without the constraint", ms)
+for k_ in ["to_10_cost", "to_20_cost", "to_5_sum_needed", "to_10_rho_sum", "to_20_half_sum", "real_simplex_error", "real_simplex_bias", "real_sobol_error"]:
+    in_si(f"sum constraint ({k_})", k_)
 
-stated("RTX 2080 Ti GPU-days of version 1", "v1_gpu_days", "{:.0f} RTX 2080 Ti GPU-days", ms)
-stated("A100 GPU-days of version 2", "v2_gpu_days", "{:.1f} A100 GPU-days", ms)
+stated("RTX 2080 Ti GPU-days of version 1", "v1_gpu_days", "{:.0f} RTX 2080 Ti GPU-days", let)
+stated("A100 GPU-days", "v2_gpu_days", "{:.1f} A100 GPU-days", ms)
+literal("A100 GPU-days, abstract", f"({a100['runtime'].sum() / 86400:.0f} NVIDIA A100 GPU-days)", "data", ms)
+literal("median and longest A100 run", f"a median of {a100['runtime'].median():.0f}~s and at most {a100['runtime'].max():,.0f}~s", "data", ms)
 stated("A100 runs", "v2_a100", "{:,.0f} A100 runs", ms)
-stated("median set ratio of MAE, v2 to v1", "cv_set_ratio_mae", "{:.3f}", ms, let)
-stated("median set ratio of RMSE, v2 to v1", "cv_set_ratio_rmse", "{:.3f}", ms)
-stated("runs with higher MAE in v2", "cv_run_up_mae", "{:.1f}\\%", ms, let)
-stated("Spearman of set means, v1 to v2", "cv_set_rho_mae", "is {:.2f} for MAE", ms)
+stated("median set ratio of MAE, v2 to v1", "cv_set_ratio_mae", "{:.3f}", let)
+stated("median set ratio of RMSE, v2 to v1", "cv_set_ratio_rmse", "{:.3f}", let)
+stated("runs with higher MAE in v2", "cv_run_up_mae", "{:.1f}\\%", let)
+stated("Spearman of set means, v1 to v2", "cv_set_rho_mae", "is {:.2f} for MAE", let)
 stated("Spearman of set means, v1 to v2 (letter)", "cv_set_rho_mae", "$\\rho = {:.2f}$ between the two versions", let)
 stated("within-set SD of MAE, 5th percentile", "sd_mae_p5", "{:.4f}", ms)
 stated("within-set SD of MAE, 95th percentile", "sd_mae_p95", "to {:.3f}~eV", ms)
@@ -189,8 +235,16 @@ for k_ in ["cpu_mae_mean", "cpu_mae_se", "cpu_mae_sd", "cpu_mae_rep_sd", "cpu_ma
     in_si(f"CPU against A100 ({k_})", k_)
 stated("held-out error of MAE", "cv_mae_mae", "{:.3f}~eV for MAE", ms)
 stated("held-out error of RMSE", "cv_rmse_mae", "{:.3f}~eV for RMSE", ms)
-stated("rank sum at selection, monotone", "ranksum_sel_hgbr_mono", "rank sum of {:.0f}", ms)
-stated("rank sum at selection, gradient boosting", "ranksum_sel_hgbr", "against {:.0f} for the version 2 gradient boosting", ms)
+stated("rank sum, monotone", "ranksum_all_hgbr_mono", "rank sum of {:.0f} against", ms)
+stated("rank sum, gradient boosting", "ranksum_all_hgbr", "against {:.0f} for the gradient boosting model", ms)
+stated("rank sum, random forest", "ranksum_all_rf", "and {:.0f} for the random forest", ms)
+stated("rank sum at selection, monotone (letter)", "ranksum_sel_hgbr_mono", "rank sum of {:.0f}", let)
+stated("rank sum at selection, gradient boosting (letter)", "ranksum_sel_hgbr", "against {:.0f} for the version 2 gradient boosting", let)
+# Table 1 of the manuscript is the criteria table of the SI
+crit_ = [l_ for l_ in (HERE / "si/tab_criteria.tex").read_text().splitlines() if l_[:2] in ("1.", "2.", "3.", "4.", "5.", "6.", "7.") or l_.startswith("Rank sum")]
+for l_ in crit_:
+    vals_ = " & ".join(c_.strip() for c_ in l_.rstrip("\\ ").split("&")[1:])
+    literal(f"Table 1, {l_.split('&')[0].strip()[:28]}", vals_ + " \\\\", "si/tab_criteria.tex", ms)
 stated("noise ratio, random sets at 1", "noise_ratio_random_1", "{:.1f} times the measured", ms)
 stated("noise ratio, good sets at 1", "noise_ratio_good_1", "{:.1f} times for good sets", ms)
 in_si("noise ratio, random sets at 1/9", "noise_ratio_random_19")

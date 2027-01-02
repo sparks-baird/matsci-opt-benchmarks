@@ -848,7 +848,7 @@ def reference(bench, log_path):
 W_PAPER, W_SI = 372 / 72.27, 16.2 / 2.54
 LABELS = {"random": "Random", "grid": "Grid", "sobol": "Sobol", "lhs": "LHS", "ga": "GA (pymoo)", "ax": "Ax (default)"}
 LABELS |= {"ax_saasbo": "Ax + SAASBO", "bofire": "BoFire"}
-NAMES = {"crabnet": "CrabNet v2", "particle_packing": "Particle packing", "fullerenes": "Fullerenes", "suzuki_i": "Suzuki i"}
+NAMES = {"crabnet": "CrabNet", "particle_packing": "Particle packing", "fullerenes": "Fullerenes", "suzuki_i": "Suzuki i"}
 NAMES |= {"hplc": "HPLC", "oer_plate_3496": "OER plate", "branin": "Branin", "levy": "Levy", "styblinski_tang": "Styblinski-Tang"}
 COLORS = dict(zip(METHODS, ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]))
 MARKERS = dict(zip(METHODS, "osD^vPXh"))
@@ -926,7 +926,7 @@ def fig_comparison(stem, rankings, agreement, noise_effect):
                             ha="center", va="top", fontsize=7, color="#666666")  # fmt: skip
     ax.axhline(0, color="#666666", lw=0.8, ls=":")
     ax.axhline(1, color="#666666", lw=0.8, ls=":")
-    short = {"crabnet": "CrabNet\nv2", "particle_packing": "Particle\npacking", "oer_plate_3496": "OER\nplate", "styblinski_tang": "Styblinski-\nTang"}
+    short = {"particle_packing": "Particle\npacking", "oer_plate_3496": "OER\nplate", "styblinski_tang": "Styblinski-\nTang"}
     ax.set_xticks(range(len(benches)), [short.get(b, NAMES[b]) for b in benches])
     ax.set_ylabel("gain over random search")
     ax.set_xlim(-0.6, len(benches) - 0.4)
@@ -962,7 +962,7 @@ def fig_comparison(stem, rankings, agreement, noise_effect):
     adaptive = ["ga", "ax", "ax_saasbo", "bofire"]
     cats = [(b, own[b], "none", NAMES[b]) for b in benches]
     if "crabnet" in benches:
-        cats.insert(1, ("crabnet", "rank", "gauss", "CrabNet v2, uneven\nminus constant noise"))
+        cats.insert(1, ("crabnet", "rank", "gauss", "CrabNet, uneven\nminus constant noise"))
     for i, (b, nz, base, _) in enumerate(cats):
         r = noise_effect[(noise_effect["benchmark"] == b) & (noise_effect["noise"] == nz) & (noise_effect["baseline"] == base)]
         r = r.set_index("method")
