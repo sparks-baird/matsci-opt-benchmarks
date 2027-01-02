@@ -1025,6 +1025,7 @@ table(
 put("cv_mae_best10", held["mae"]["best10"], "{:.4f}")
 assert abs(held["mae"]["mae"] - sel["criteria"]["hgbr_mono"]["1_heldout_all"]) < 5e-4
 put("sel_crit1_mono", sel["criteria"]["hgbr_mono"]["1_heldout_all"], "{:.4f}")
+put("sel_crit2_mono", sel["criteria"]["hgbr_mono"]["2_heldout_best10pct"], "{:.4f}")
 
 # the runtime model fit on seconds, on all A100 runs, at the deposited sets
 sec_path = DATA / "runtime_seconds_at_sets.parquet"
